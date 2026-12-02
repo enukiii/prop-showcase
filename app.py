@@ -368,6 +368,7 @@ def load_listings():
             "floor_plan": "",
             "video_url": editorial.get("videoUrl", ""),
             "is_launch": bool(record.get("isLaunch", False)),
+            "is_listed": record.get("listed", True) is not False,
             "image": media["image"],
             "gallery": media["gallery"],
             "interior_images": media["interior_images"],
@@ -529,13 +530,14 @@ def page_context(active_page, **extra):
 
 @app.context_processor
 def shared_property_context():
-    featured_property_image = next((listing["image"] for listing in LISTINGS if listing["image"]), "")
-    return {"featured_listings": LISTINGS, "featured_property_image": featured_property_image}
+    listed_properties = [listing for listing in LISTINGS if listing.get("is_listed")]
+    featured_property_image = next((listing["image"] for listing in listed_properties if listing["image"]), "")
+    return {"featured_listings": listed_properties, "featured_property_image": featured_property_image}
 
 
 @app.route("/")
 def home():
-    launch_listings = [listing for listing in LISTINGS if listing.get("is_launch")]
+    launch_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing.get("is_launch")]
     explicitly_branded_new = [
         listing for listing in LISTINGS
         if listing.get("condition", "").casefold() == "brand new"
@@ -552,7 +554,7 @@ def home():
         if listing.get("image")
     ] + [
         listing for listing in LISTINGS
-        if listing.get("image") and not listing.get("is_launch")
+        if listing.get("is_listed") and listing.get("image") and not listing.get("is_launch")
     ]
     carousel_listings = []
     seen_images = set()
@@ -566,12 +568,12 @@ def home():
     brand_new_ids = {listing["id"] for listing in brand_new_listings}
     just_listed = [
         listing for listing in reversed(LISTINGS)
-        if not listing.get("is_launch") and listing["id"] not in brand_new_ids
+        if listing.get("is_listed") and not listing.get("is_launch") and listing["id"] not in brand_new_ids
     ][:4]
-    gcb_listings = [listing for listing in LISTINGS if listing["type"] == "Good Class Bungalow"]
+    gcb_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing["type"] == "Good Class Bungalow"]
     sentosa_listings = [
         listing for listing in LISTINGS
-        if "sentosa" in f"{listing['name']} {listing['location']}".casefold()
+        if listing.get("is_listed") and "sentosa" in f"{listing['name']} {listing['location']}".casefold()
     ]
     return render_template(
         "home.html",
@@ -591,13 +593,13 @@ def listings():
     selected_school = request.args.get("school", "").strip()
     selected_mrt = request.args.get("mrt", "").strip()
     category_types = LANDED_TYPES if selected_category == "landed" else CONDO_TYPES if selected_category == "condo" else None
-    filtered_listings = [listing for listing in LISTINGS if (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_launch")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
+    filtered_listings = [listing for listing in LISTINGS if listing.get("is_listed") and (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_launch")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
     return render_template("listings.html", **page_context("listings", listings=filtered_listings, districts=districts, property_types=property_types, selected_districts=selected_districts, selected_types=selected_types, query=query, selected_school=selected_school, selected_mrt=selected_mrt))
 
 
 @app.route("/new-launches")
 def launches():
-    launch_listings = [listing for listing in LISTINGS if listing.get("is_launch")]
+    launch_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing.get("is_launch")]
     districts = SINGAPORE_DISTRICTS
     property_types = PROPERTY_TYPES
     selected_districts = request.args.getlist("district")
@@ -635,7 +637,7 @@ def search_by_mrt():
 
 @app.route("/property/<path:property_name>")
 def property_detail(property_name):
-    listing = next((item for item in LISTINGS if item["id"] == property_name or item["name"] == property_name), None)
+    listing = next((item for item in LISTINGS if item.get("is_listed") and (item["id"] == property_name or item["name"] == property_name)), None)
     if listing is None:
         return "Property not found", 404
     gallery = listing.get("gallery", [])

@@ -1154,7 +1154,8 @@
           "interior 5.jpg"
         ]
       },
-      "tag": "Brand new"
+      "tag": "Brand new",
+      "listed": false
     },
     {
       "id": "d10-96-farrer-road",
@@ -2696,7 +2697,8 @@
           "interior 11.jpg",
           "interior 12.jpg"
         ]
-      }
+      },
+      "listed": false
     },
     {
       "id": "d10-22a-moonbeam-walk",
@@ -3652,7 +3654,8 @@
           "interior 16.jpg",
           "interior 17.jpg"
         ]
-      }
+      },
+      "listed": false
     },
     {
       "id": "d15-76-lim-ah-woo-road",
@@ -3764,7 +3767,8 @@
           "interior 15.jpg",
           "interior 16.jpg"
         ]
-      }
+      },
+      "listed": false
     },
     {
       "id": "d15-19-kurau-terrace",
@@ -4283,7 +4287,8 @@
           "interior 14.jpg",
           "interior 15.jpg"
         ]
-      }
+      },
+      "listed": false
     },
     {
       "id": "d15-59b-duku-road",
@@ -4422,7 +4427,8 @@
           "interior 8.jpg",
           "interior 9.jpg"
         ]
-      }
+      },
+      "listed": false
     },
     {
       "id": "d15-38-dafne-street",
@@ -4836,7 +4842,8 @@
           "interior 3.jpg",
           "interior 4.jpg"
         ]
-      }
+      },
+      "listed": false
     },
     {
       "id": "d15-9a-crescent-road",
@@ -4925,7 +4932,8 @@
           "interior 11.jpg",
           "interior 12.jpg"
         ]
-      }
+      },
+      "listed": false
     },
     {
       "id": "d15-11-carmen-street",
@@ -6072,7 +6080,8 @@
         ]
       },
       "pricePerSqft": 1760,
-      "tag": "Original condition"
+      "tag": "Original condition",
+      "listed": false
     },
     {
       "id": "d15-22g-tembeling-road",
@@ -6468,7 +6477,8 @@
         ]
       },
       "pricePerSqft": 1704,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d15-89-siglap-road",
@@ -6631,7 +6641,8 @@
         ]
       },
       "pricePerSqft": null,
-      "tag": "Newly renovated"
+      "tag": "Newly renovated",
+      "listed": false
     },
     {
       "id": "d15-24-siglap-avenue",
@@ -6906,7 +6917,8 @@
         ]
       },
       "pricePerSqft": 2314,
-      "tag": "Renovated"
+      "tag": "Renovated",
+      "listed": false
     },
     {
       "id": "d15-12-siglap-plain",
@@ -7013,7 +7025,8 @@
         ]
       },
       "pricePerSqft": 2314,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d15-150-onan-road",
@@ -7357,7 +7370,8 @@
           "interior 3.jpg",
           "interior 4.jpg"
         ]
-      }
+      },
+      "listed": false
     },
     {
       "id": "d15-3-bournemouth-road",
@@ -8099,7 +8113,8 @@
           "interior 7.jpg"
         ]
       },
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d10-3-jalan-pelangi",
@@ -8454,7 +8469,8 @@
         ]
       },
       "pricePerSqft": 1757,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-556-changi-road",
@@ -8543,7 +8559,8 @@
         ]
       },
       "pricePerSqft": 1526,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-23-jalan-grisek",
@@ -8714,7 +8731,8 @@
         ]
       },
       "pricePerSqft": 2563,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-21-jalan-ismail",
@@ -8783,7 +8801,8 @@
         ]
       },
       "pricePerSqft": 1782,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-32a-jalan-kechot",
@@ -8976,7 +8995,8 @@
         ]
       },
       "pricePerSqft": 2457,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-34-jalan-sayang",
@@ -9091,7 +9111,8 @@
         ]
       },
       "pricePerSqft": 1804,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-53-jalan-senang",
@@ -9175,7 +9196,8 @@
         ]
       },
       "pricePerSqft": 1701,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-22-jalan-waringin",
@@ -9272,7 +9294,8 @@
         ]
       },
       "pricePerSqft": 2678,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-43-jalan-waringin",
@@ -9367,7 +9390,8 @@
         ]
       },
       "pricePerSqft": 1706,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-31-lengkong-empat",
@@ -9472,7 +9496,8 @@
         ]
       },
       "pricePerSqft": 2786,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-48a-lorong-marzuki",
@@ -9543,7 +9568,8 @@
         ]
       },
       "pricePerSqft": 1403,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-73d-lorong-marzuki",
@@ -9645,7 +9671,8 @@
         ]
       },
       "pricePerSqft": 2192,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-77-lorong-melayu-plot-2",
@@ -9866,7 +9893,8 @@
         ]
       },
       "pricePerSqft": 1598,
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d14-6-jalan-senang",
@@ -10118,7 +10146,8 @@
           "interior 12.jpg"
         ]
       },
-      "pricePerSqft": 2294
+      "pricePerSqft": 2294,
+      "listed": false
     },
     {
       "id": "d15-9a-boscombe-road",
@@ -10198,7 +10227,8 @@
           "interior 3.jpg"
         ]
       },
-      "pricePerSqft": 3545
+      "pricePerSqft": 3545,
+      "listed": false
     },
     {
       "id": "d15-114-lorong-j-telok-kurau",
@@ -10623,7 +10653,8 @@
           "interior 13.jpg"
         ]
       },
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d15-66-lorong-m-telok-kurau",
@@ -11227,7 +11258,8 @@
           "interior 8.jpg"
         ]
       },
-      "tag": ""
+      "tag": "",
+      "listed": false
     },
     {
       "id": "d15-2-mugliston-road",
@@ -11322,7 +11354,688 @@
           "interior 2.jpg"
         ]
       },
-      "tag": ""
+      "tag": "",
+      "listed": false
+    },
+    {
+      "id": "d16-30-bedok-ria-place",
+      "houseNumber": "30",
+      "address": "Bedok Ria Place",
+      "districtCode": "D16",
+      "propertyType": "Corner Terrace",
+      "condition": "",
+      "tenure": "Freehold",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 4942,
+      "builtUpSqft": 4558,
+      "priceSgd": 8000000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "2-storey corner terrace",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": {
+        "verified": true,
+        "propertyType": "Corner Terrace",
+        "floors": 2,
+        "description": "A freehold 2-storey corner terrace at 30 Bedok Ria Place, offering approximately 4,942 sqft of land and 4,558 sqft of built-up area.",
+        "descriptionParagraphs": [
+          "This 2-storey corner terrace is offered with approximately 4,942 sqft of freehold land and approximately 4,558 sqft of built-up area.",
+          "The asking price is S$8 million. The number of bedrooms, bathrooms and other specifications have not been supplied."
+        ],
+        "highlights": [
+          "2-storey corner terrace",
+          "Freehold tenure",
+          "Land size: approximately 4,942 sqft",
+          "Built-up area: approximately 4,558 sqft",
+          "Asking price: S$8 million"
+        ],
+        "schools": [],
+        "transport": [],
+        "note": "Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty. Some photos or locations are withheld to respect the owner's privacy.",
+        "originalListing": "Bedok Ria Place 30 CT L4942 $8m B4558. 2 Storey Corner Terrace. Land Size: 4,942 sqft (Freehold). Built-Up Area: 4,558 sqft. Note: Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty. Some photos or locations are withheld to respect the owner's privacy."
+      },
+      "images": {
+        "floorPlans": [
+          "floor plan 1.jpg"
+        ],
+        "interiors": [],
+        "gallery": [
+          "landing.jpg"
+        ],
+        "documents": [],
+        "landing": "landing.jpg",
+        "folder": "d16-30-bedok-ria-place",
+        "folderPath": "static/img/HousesIMG/d16-30-bedok-ria-place"
+      }
+    },
+    {
+      "id": "d1534bedokwalk",
+      "houseNumber": "34",
+      "address": "Bedok Walk",
+      "districtCode": "D15",
+      "propertyType": "Inter-Terrace House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 2500,
+      "builtUpSqft": 2994,
+      "priceSgd": 4680000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d15-34-bedok-walk",
+        "folderPath": "static/img/HousesIMG/d15-34-bedok-walk"
+      }
+    },
+    {
+      "id": "d14107chempakakuninglink",
+      "houseNumber": "107",
+      "address": "Chempaka Kuning Link",
+      "districtCode": "D14",
+      "propertyType": "Semi-Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 3604,
+      "builtUpSqft": 4000,
+      "priceSgd": 5500000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d14-107-chempaka-kuning-link",
+        "folderPath": "static/img/HousesIMG/d14-107-chempaka-kuning-link"
+      }
+    },
+    {
+      "id": "d2819eastwooddrive",
+      "houseNumber": "19",
+      "address": "Eastwood Drive",
+      "districtCode": "D28",
+      "propertyType": "Semi-Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 2755,
+      "builtUpSqft": 4500,
+      "priceSgd": 3700000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "listed": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d28-19-eastwood-drive",
+        "folderPath": "static/img/HousesIMG/d28-19-eastwood-drive"
+      }
+    },
+    {
+      "id": "d2837eastwooddrive",
+      "houseNumber": "37",
+      "address": "Eastwood Drive",
+      "districtCode": "D28",
+      "propertyType": "Semi-Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 3096,
+      "builtUpSqft": 5742,
+      "priceSgd": 4200000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d28-37-eastwood-drive",
+        "folderPath": "static/img/HousesIMG/d28-37-eastwood-drive"
+      }
+    },
+    {
+      "id": "d2834eastwoodroad",
+      "houseNumber": "34",
+      "address": "Eastwood Road",
+      "districtCode": "D28",
+      "propertyType": "Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 5636,
+      "builtUpSqft": 10000,
+      "priceSgd": 11800000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "listed": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d28-34-eastwood-road",
+        "folderPath": "static/img/HousesIMG/d28-34-eastwood-road"
+      }
+    },
+    {
+      "id": "d288eastwoodroad",
+      "houseNumber": "8",
+      "address": "Eastwood Road",
+      "districtCode": "D28",
+      "propertyType": "Semi-Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 3272,
+      "builtUpSqft": 5100,
+      "priceSgd": 4000000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "listed": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d28-8-eastwood-road",
+        "folderPath": "static/img/HousesIMG/d28-8-eastwood-road"
+      }
+    },
+    {
+      "id": "d2625aharveyavenue",
+      "houseNumber": "25A",
+      "address": "Harvey Avenue",
+      "districtCode": "D26",
+      "propertyType": "Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 5500,
+      "builtUpSqft": 10300,
+      "priceSgd": 12280000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "listed": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d26-25a-harvey-avenue",
+        "folderPath": "static/img/HousesIMG/d26-25a-harvey-avenue"
+      }
+    },
+    {
+      "id": "d2628harveyavenue",
+      "houseNumber": "28",
+      "address": "Harvey Avenue",
+      "districtCode": "D26",
+      "propertyType": "Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 9720,
+      "builtUpSqft": 10500,
+      "priceSgd": 17500000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d26-28-harvey-avenue",
+        "folderPath": "static/img/HousesIMG/d26-28-harvey-avenue"
+      }
+    },
+    {
+      "id": "d1426jalandemak",
+      "houseNumber": "26",
+      "address": "Jalan Demak",
+      "districtCode": "D14",
+      "propertyType": "Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 6309,
+      "builtUpSqft": 6958,
+      "priceSgd": 8000000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d14-26-jalan-demak",
+        "folderPath": "static/img/HousesIMG/d14-26-jalan-demak"
+      }
+    },
+    {
+      "id": "d1438jalanlimaumanis",
+      "houseNumber": "38",
+      "address": "Jalan Limau Manis",
+      "districtCode": "D14",
+      "propertyType": "Semi-Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 3526,
+      "builtUpSqft": 4800,
+      "priceSgd": 6600000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "listed": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d14-38-jalan-limau-manis",
+        "folderPath": "static/img/HousesIMG/d14-38-jalan-limau-manis"
+      }
+    },
+    {
+      "id": "d1418jalanlimaupurut",
+      "houseNumber": "18",
+      "address": "Jalan Limau Purut",
+      "districtCode": "D14",
+      "propertyType": "Semi-Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 3518,
+      "builtUpSqft": 1720,
+      "priceSgd": 6880000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "listed": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d14-18-jalan-limau-purut",
+        "folderPath": "static/img/HousesIMG/d14-18-jalan-limau-purut"
+      }
+    },
+    {
+      "id": "d1660jalanpariburong",
+      "houseNumber": "60",
+      "address": "Jalan Pari Burong",
+      "districtCode": "D16",
+      "propertyType": "Inter-Terrace House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 2611,
+      "builtUpSqft": 2500,
+      "priceSgd": 4600000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "listed": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d16-60-jalan-pari-burong",
+        "folderPath": "static/img/HousesIMG/d16-60-jalan-pari-burong"
+      }
+    },
+    {
+      "id": "d1678jalanpariburong",
+      "houseNumber": "78",
+      "address": "Jalan Pari Burong",
+      "districtCode": "D16",
+      "propertyType": "Semi-Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 4300,
+      "builtUpSqft": 3300,
+      "priceSgd": 7000000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d16-78-jalan-pari-burong",
+        "folderPath": "static/img/HousesIMG/d16-78-jalan-pari-burong"
+      }
+    },
+    {
+      "id": "d1429jalanparikikis",
+      "houseNumber": "29",
+      "address": "Jalan Pari Kikis",
+      "districtCode": "D14",
+      "propertyType": "Semi-Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 3235,
+      "builtUpSqft": 4500,
+      "priceSgd": 6500000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d14-29-jalan-pari-kikis",
+        "folderPath": "static/img/HousesIMG/d14-29-jalan-pari-kikis"
+      }
+    },
+    {
+      "id": "d1419ajalanremis",
+      "houseNumber": "19A",
+      "address": "Jalan Remis",
+      "districtCode": "D14",
+      "propertyType": "Detached House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 8527,
+      "builtUpSqft": 9298,
+      "priceSgd": 12500000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d14-19a-jalan-remis",
+        "folderPath": "static/img/HousesIMG/d14-19a-jalan-remis"
+      }
+    },
+    {
+      "id": "d16106jalansimpangbedok",
+      "houseNumber": "106",
+      "address": "Jalan Simpang Bedok",
+      "districtCode": "D16",
+      "propertyType": "Inter-Terrace House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 1902,
+      "builtUpSqft": 5264,
+      "priceSgd": 6180000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "listed": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d16-106-jalan-simpang-bedok",
+        "folderPath": "static/img/HousesIMG/d16-106-jalan-simpang-bedok"
+      }
+    },
+    {
+      "id": "d14jalansoobee",
+      "houseNumber": "",
+      "address": "Jalan Soo Bee",
+      "districtCode": "D14",
+      "propertyType": "",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 4000,
+      "builtUpSqft": 3300,
+      "priceSgd": 6380000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d14--jalan-soo-bee",
+        "folderPath": "static/img/HousesIMG/d14--jalan-soo-bee"
+      }
+    },
+    {
+      "id": "d1660jalantanjong",
+      "houseNumber": "60",
+      "address": "Jalan Tanjong",
+      "districtCode": "D16",
+      "propertyType": "Inter-Terrace House",
+      "condition": "",
+      "tenure": "",
+      "bedrooms": null,
+      "bathrooms": null,
+      "landSizeSqft": 2041,
+      "builtUpSqft": 1700,
+      "priceSgd": 4000000,
+      "priceText": "",
+      "top": "",
+      "facing": "",
+      "remarks": "Placeholder entry: details pending manual entry",
+      "developer": "",
+      "lister": "",
+      "isLaunch": false,
+      "listed": false,
+      "source": {
+        "type": "manual",
+        "providedBy": "user"
+      },
+      "editorial": null,
+      "images": {
+        "floorPlans": [],
+        "interiors": [],
+        "gallery": [],
+        "documents": [],
+        "folder": "d16-60-jalan-tanjong",
+        "folderPath": "static/img/HousesIMG/d16-60-jalan-tanjong"
+      }
     }
   ]
 }
