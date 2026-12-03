@@ -5,9 +5,9 @@
     <a class="back-link" href="{{ url_for('listings') }}">← Back to properties</a>
     <div class="property-gallery" data-gallery>
         {% if gallery %}
-            {% for image in gallery %}<div class="gallery-slide wireframe-image {% if loop.first %}active{% endif %}" style="background-image: url('{{ image }}');"><span class="wireframe-label">PROPERTY IMAGE {{ loop.index }}</span></div>{% endfor %}
+            {% for image in gallery %}<div class="gallery-slide wireframe-image {% if loop.first %}active{% endif %}" style="background-image: url('{{ image }}');"></div>{% endfor %}
         {% elif listing.image %}
-            <div class="gallery-slide wireframe-image active" style="background-image: url('{{ listing.image }}');"><span class="wireframe-label">PROPERTY IMAGE</span></div>
+            <div class="gallery-slide wireframe-image active" style="background-image: url('{{ listing.image }}');"></div>
         {% endif %}
         <div class="gallery-overlay"><p class="eyebrow">{{ listing.location }}</p><h1>{{ listing.name }}</h1><div class="property-overlay-meta">{% if listing.condition %}<span>{{ listing.condition }}</span>{% endif %}<span>{{ listing.type }}</span><span>{{ listing.tenure|default('Freehold') }}</span><span>{{ listing.details }}</span><strong>{{ listing.price }}</strong></div></div>
         {% if gallery|length > 1 %}

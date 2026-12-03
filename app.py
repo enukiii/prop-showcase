@@ -78,7 +78,16 @@ LANDED_TYPES = {"Terraced House", "Inter-Terrace House", "Corner Terrace", "Semi
 CONDO_TYPES = {"Condominium", "Executive Condominium", "Luxury Apartment", "Penthouse", "Service Residence"}
 
 IMAGE_ROOT = Path(app.root_path) / "static" / "img" / "HousesIMG"
-IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"}
+IMAGE_FOLDER_PATTERN = re.compile(
+    r"^d\d{1,2}-(?:\d+[a-z]?|plot-\d+|unknown)(?:-(?:\d+[a-z]?|plot-\d+|unknown))*-[a-z0-9]+(?:-[a-z0-9]+)*$",
+    re.IGNORECASE,
+)
+IMAGE_FILENAME_PATTERNS = {
+    "landing": re.compile(r"^landing\.[a-z0-9]+$", re.IGNORECASE),
+    "interiors": re.compile(r"^interior \d+\.[a-z0-9]+$", re.IGNORECASE),
+    "floorPlans": re.compile(r"^floor plan \d+\.[a-z0-9]+$", re.IGNORECASE),
+}
 
 
 def _format_area(value):
@@ -99,183 +108,97 @@ def _format_price(value, fallback=""):
     return fallback.replace("$", "S$", 1) if fallback.startswith("$") else fallback
 
 
-def _normalise_image_text(value):
-    value = str(value).casefold()
-    value = re.sub(r"\brd\b", "road", value)
-    value = re.sub(r"\bave\b", "avenue", value)
-    value = re.sub(r"\bst\b", "street", value)
-    return re.sub(r"[^a-z0-9]", "", value)
-
-
-def _image_address_keys(address):
-    key = _normalise_image_text(address)
-    suffixes = ("road", "avenue", "street", "crescent", "drive", "close", "lane", "walk")
-    reduced_key = next((key[:-len(suffix)] for suffix in suffixes if key.endswith(suffix)), key)
-    return {candidate for candidate in (key, reduced_key) if candidate}
-
-
-
-def _natural_sort_key(value):
-    return tuple(
-        (1, int(part)) if part.isdigit() else (0, part.casefold())
-        for part in re.split(r"(\d+)", str(value))
-    )
-
-
-def _build_image_index():
-    image_index = []
-    if not IMAGE_ROOT.is_dir():
-        return image_index
-
-    for folder in IMAGE_ROOT.iterdir():
-        if not folder.is_dir():
-            continue
-        files = sorted(
-            (
-                path for path in folder.rglob("*")
-                if path.is_file() and path.suffix.casefold() in IMAGE_SUFFIXES
-            ),
-            key=lambda path: _natural_sort_key(path.relative_to(folder).as_posix()),
-        )
-        if files:
-            folder_numbers = {
-                number
-                for number in re.findall(r"\d+[a-z]?", folder.name.casefold())
-                if len(number) < 6
-            }
-            image_index.append({
-                "folder": folder,
-                "key": _normalise_image_text(folder.name),
-                "numbers": folder_numbers,
-                "files": files,
-            })
-    return image_index
-
-
 def _image_url(path):
     relative_path = path.relative_to(Path(app.root_path) / "static").as_posix()
     return f"{app.static_url_path}/{quote(relative_path, safe='/')}"
 
 
-def _listing_images(record, image_index):
+def _listing_images(record):
     image_manifest = record.get("images")
-    if isinstance(image_manifest, dict):
-        listing_id = record.get("id", "unknown")
-        image_root = IMAGE_ROOT.resolve()
-        folder_name = image_manifest.get("folder")
-        if not isinstance(folder_name, str) or not folder_name or Path(folder_name).name != folder_name:
-            raise ValueError(f"Listing {listing_id!r} has an invalid image folder name: {folder_name!r}")
-        folder = (IMAGE_ROOT / folder_name).resolve()
-        try:
-            folder.relative_to(image_root)
-        except ValueError:
-            raise ValueError(f"Listing {listing_id!r} image folder is outside HousesIMG: {folder_name!r}") from None
-        if not folder.is_dir():
-            raise FileNotFoundError(f"Listing {listing_id!r} image folder does not exist: {folder}")
+    empty_media = {"image": "", "gallery": [], "interior_images": [], "floor_plan_images": [], "documents": []}
+    if not isinstance(image_manifest, dict):
+        return empty_media
 
-        def manifest_image_url(relative_path, category):
-            if not relative_path:
-                return ""
+    listing_id = record.get("id", "unknown")
+    image_root = IMAGE_ROOT.resolve()
+    folder_name = image_manifest.get("folder")
+    if not isinstance(folder_name, str) or not IMAGE_FOLDER_PATTERN.fullmatch(folder_name):
+        raise ValueError(f"Listing {listing_id!r} has an invalid image folder name: {folder_name!r}")
+    folder = (IMAGE_ROOT / folder_name).resolve()
+    try:
+        folder.relative_to(image_root)
+    except ValueError:
+        raise ValueError(f"Listing {listing_id!r} image folder is outside HousesIMG: {folder_name!r}") from None
+    if not folder.is_dir():
+        raise FileNotFoundError(f"Listing {listing_id!r} image folder does not exist: {folder}")
+
+    def manifest_image_url(relative_path, category):
+        if not relative_path:
+            return ""
+        if not isinstance(relative_path, str):
+            raise ValueError(f"Listing {listing_id!r} has an invalid {category} image path: {relative_path!r}")
+        filename_pattern = IMAGE_FILENAME_PATTERNS.get(category)
+        filename = Path(relative_path).name
+        if category == "gallery":
+            is_standard_name = any(pattern.fullmatch(filename) for pattern in IMAGE_FILENAME_PATTERNS.values())
+        else:
+            is_standard_name = filename_pattern is None or bool(filename_pattern.fullmatch(filename))
+        if not is_standard_name:
+            raise ValueError(f"Listing {listing_id!r} has a non-standard {category} image name: {relative_path!r}")
+        path = (folder / str(relative_path)).resolve()
+        try:
+            path.relative_to(folder)
+        except ValueError:
+            raise ValueError(f"Listing {listing_id!r} {category} image is outside its folder: {relative_path!r}") from None
+        if not path.is_file() or path.suffix.casefold() not in IMAGE_SUFFIXES:
+            raise FileNotFoundError(f"Listing {listing_id!r} {category} image does not exist or is unsupported: {relative_path!r}")
+        return _image_url(path)
+
+    def manifest_image_list(key):
+        paths = image_manifest.get(key, [])
+        if not isinstance(paths, list):
+            raise ValueError(f"Listing {listing_id!r} image field {key!r} must be a list")
+        return [
+            url for url in (manifest_image_url(item, key) for item in paths)
+            if url
+        ]
+
+    def manifest_document_list():
+        paths = image_manifest.get("documents", [])
+        if not isinstance(paths, list):
+            raise ValueError(f"Listing {listing_id!r} image field 'documents' must be a list")
+        documents = []
+        for relative_path in paths:
             if not isinstance(relative_path, str):
-                raise ValueError(f"Listing {listing_id!r} has an invalid {category} image path: {relative_path!r}")
-            path = (folder / str(relative_path)).resolve()
+                raise ValueError(f"Listing {listing_id!r} has an invalid document path: {relative_path!r}")
+            path = (folder / relative_path).resolve()
             try:
                 path.relative_to(folder)
             except ValueError:
-                raise ValueError(f"Listing {listing_id!r} {category} image is outside its folder: {relative_path!r}") from None
-            if not path.is_file() or path.suffix.casefold() not in IMAGE_SUFFIXES:
-                raise FileNotFoundError(f"Listing {listing_id!r} {category} image does not exist or is unsupported: {relative_path!r}")
-            return _image_url(path)
+                raise ValueError(f"Listing {listing_id!r} document is outside its folder: {relative_path!r}") from None
+            if not path.is_file() or path.suffix.casefold() != ".pdf":
+                raise FileNotFoundError(f"Listing {listing_id!r} PDF document does not exist: {relative_path!r}")
+            documents.append(_image_url(path))
+        return documents
 
-        def manifest_image_list(key):
-            paths = image_manifest.get(key, [])
-            if not isinstance(paths, list):
-                raise ValueError(f"Listing {listing_id!r} image field {key!r} must be a list")
-            return [
-                url for url in (manifest_image_url(item, key) for item in paths)
-                if url
-            ]
-
-        def manifest_document_list():
-            paths = image_manifest.get("documents", [])
-            if not isinstance(paths, list):
-                raise ValueError(f"Listing {listing_id!r} image field 'documents' must be a list")
-            documents = []
-            for relative_path in paths:
-                if not isinstance(relative_path, str):
-                    raise ValueError(f"Listing {listing_id!r} has an invalid document path: {relative_path!r}")
-                path = (folder / relative_path).resolve()
-                try:
-                    path.relative_to(folder)
-                except ValueError:
-                    raise ValueError(f"Listing {listing_id!r} document is outside its folder: {relative_path!r}") from None
-                if not path.is_file() or path.suffix.casefold() != ".pdf":
-                    raise FileNotFoundError(f"Listing {listing_id!r} PDF document does not exist: {relative_path!r}")
-                documents.append(_image_url(path))
-            return documents
-
-        landing = manifest_image_url(image_manifest.get("landing"), "landing")
-        gallery = manifest_image_list("gallery") if "gallery" in image_manifest else ([landing] if landing else [])
-        return {
-            "image": landing or (gallery[0] if gallery else ""),
-            "gallery": gallery,
-            "interior_images": manifest_image_list("interiors"),
-            "floor_plan_images": manifest_image_list("floorPlans"),
-            "documents": manifest_document_list(),
-        }
-
-    house_numbers = {
-        number
-        for number in re.findall(r"\d+[a-z]?", str(record.get("houseNumber", "")).casefold())
-        if len(number) < 6
-    }
-    address_keys = _image_address_keys(record.get("address", ""))
-    address_matches = []
-    exact_matches = []
-    for folder in image_index:
-        matched_key = max((key for key in address_keys if key in folder["key"]), key=len, default="")
-        if matched_key:
-            candidate = (matched_key, folder)
-            address_matches.append(candidate)
-            if not house_numbers or house_numbers.issubset(folder["numbers"]):
-                exact_matches.append(candidate)
-
-    matches = exact_matches or (address_matches if len(address_matches) == 1 else [])
-
-    if not matches:
-        return {"image": "", "gallery": [], "interior_images": [], "floor_plan_images": [], "documents": []}
-
-    _, match = min(
-        matches,
-        key=lambda item: (-len(item[0]), len(item[1]["key"]), item[1]["folder"].name.casefold()),
+    landing = manifest_image_url(image_manifest.get("landing"), "landing")
+    interiors = manifest_image_list("interiors")
+    floor_plans = manifest_image_list("floorPlans")
+    gallery_paths = manifest_image_list("gallery")
+    categorized_images = set(interiors) | set(floor_plans)
+    if landing:
+        categorized_images.add(landing)
+    gallery = [landing] if landing else []
+    gallery.extend(
+        image for image in gallery_paths
+        if image not in categorized_images and image not in gallery
     )
-    folder = match["folder"]
-
-    def is_floor_plan(path):
-        return any(
-            "floor plan" in part.casefold().replace("_", " ")
-            or "floorplan" in part.casefold()
-            for part in path.relative_to(folder).parts
-        )
-
-    gallery_files = [path for path in match["files"] if not is_floor_plan(path)]
-    if not gallery_files:
-        gallery_files = match["files"]
-    gallery_files.sort(key=lambda path: (
-        "landing" not in path.name.casefold() and "cover" not in path.name.casefold(),
-        "video" in path.parent.as_posix().casefold(),
-        _natural_sort_key(path.as_posix()),
-    ))
-    gallery = [_image_url(path) for path in gallery_files]
     return {
         "image": gallery[0] if gallery else "",
         "gallery": gallery,
-        "interior_images": [
-            _image_url(path) for path in gallery_files
-            if "interior" in path.name.casefold() or "interial" in path.name.casefold()
-        ],
-        "floor_plan_images": [_image_url(path) for path in match["files"] if is_floor_plan(path)],
-        "documents": [],
+        "interior_images": interiors,
+        "floor_plan_images": floor_plans,
+        "documents": manifest_document_list(),
     }
 
 
@@ -293,7 +216,6 @@ def load_listings():
         district.split(" ", 1)[0]: district
         for district in SINGAPORE_DISTRICTS
     }
-    image_index = _build_image_index()
     listings = []
     listing_ids = set()
 
@@ -324,8 +246,8 @@ def load_listings():
         highlights = editorial.get("highlights", [])
         schools = editorial.get("schools", [])
         transport = editorial.get("transport", [])
-        media = _listing_images(record, image_index)
-        if not (media["image"] or media["gallery"] or media["interior_images"] or media["floor_plan_images"]):
+        media = _listing_images(record)
+        if not (media["image"] or media["gallery"] or media["interior_images"] or media["floor_plan_images"]) and record.get("listed") is not True:
             continue
 
         listings.append({

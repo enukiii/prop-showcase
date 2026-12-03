@@ -73,7 +73,6 @@
         {% for listing in listings %}
         <article class="listing-card">
             <div class="listing-image wireframe-image"{% if listing.image %} style="background-image: url('{{ listing.image }}');"{% endif %}>
-                {% if not listing.image %}<span class="wireframe-label">PROPERTY IMAGE</span>{% endif %}
                 {% if listing.tag %}<span class="tag">{{ listing.tag }}</span>{% endif %}
             </div>
             <div class="listing-meta">
