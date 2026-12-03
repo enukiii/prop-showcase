@@ -468,8 +468,11 @@ def home():
     launch_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing.get("is_launch")]
     explicitly_branded_new = [
         listing for listing in LISTINGS
-        if listing.get("condition", "").casefold() == "brand new"
-        or str(listing.get("tag", "")).casefold() == "brand new"
+        if listing.get("is_listed")
+        and (
+            listing.get("condition", "").casefold() == "brand new"
+            or str(listing.get("tag", "")).casefold() == "brand new"
+        )
     ]
     explicitly_branded_new_ids = {listing["id"] for listing in explicitly_branded_new}
     brand_new_listings = explicitly_branded_new + [

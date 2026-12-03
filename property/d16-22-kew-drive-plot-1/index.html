@@ -681,15 +681,6 @@
             mainNavigation?.classList.toggle('is-open', !isOpen);
         });
 
-        document.querySelectorAll('.listing-card').forEach(card => {
-            const title = card.querySelector('h3');
-            if (!title) return;
-            card.setAttribute('tabindex', '0');
-            card.setAttribute('role', 'link');
-            const open = () => { window.location.href = '/prop-showcase/property/' + encodeURIComponent(title.textContent.trim()); };
-            card.addEventListener('click', event => { if (!event.target.closest('button')) open(); });
-            card.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); } });
-        });
     </script>
 </body>
 </html>
