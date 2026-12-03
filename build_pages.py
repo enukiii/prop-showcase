@@ -9,6 +9,7 @@ from app import LISTINGS, app
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "site"
 BASE_PATH = "/prop-showcase"
+PAGES_MANIFEST = ROOT / ".github" / "pages-generated-files.txt"
 
 
 def output_path(route_path):
@@ -61,6 +62,47 @@ def export_page(client, route_path, request_path=None):
     rendered = add_base_path(response.get_data(as_text=True))
     destination.write_text(rendered, encoding="utf-8")
     return destination
+
+
+def publish_root_pages(pages):
+    previous_pages = []
+    if PAGES_MANIFEST.exists():
+        previous_pages = [
+            line.strip()
+            for line in PAGES_MANIFEST.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+
+    root = ROOT.resolve()
+    for relative_path in previous_pages:
+        destination = (ROOT / relative_path).resolve()
+        try:
+            destination.relative_to(root)
+        except ValueError:
+            raise ValueError(f"Generated page path escapes the repository: {relative_path}") from None
+        if destination.is_file():
+            destination.unlink()
+        parent = destination.parent
+        while parent != root:
+            try:
+                parent.rmdir()
+            except OSError:
+                break
+            parent = parent.parent
+
+    current_pages = []
+    for page in pages:
+        relative_path = page.relative_to(OUTPUT)
+        destination = ROOT / relative_path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(page, destination)
+        current_pages.append(relative_path.as_posix())
+
+    PAGES_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    PAGES_MANIFEST.write_text(
+        "\n".join(sorted(current_pages)) + "\n",
+        encoding="utf-8",
+    )
 
 
 def build():
@@ -131,7 +173,8 @@ def build():
                     f"Generated URL has no output file: {relative_page} -> {match.group('url')}"
                 )
 
-    print(f"Built {len(written)} pages and copied static assets to {OUTPUT}")
+    publish_root_pages(written)
+    print(f"Built {len(written)} pages in {OUTPUT} and published them to the repository root")
 
 
 if __name__ == "__main__":

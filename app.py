@@ -5,7 +5,7 @@ from urllib.parse import quote
 from flask import Flask, render_template, request
 import re
 
-app = Flask(__name__, template_folder=".")
+app = Flask(__name__, template_folder="_templates")
 
 NAV_ITEMS = [
     ("All Listings", "listings"),

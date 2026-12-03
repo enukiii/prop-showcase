@@ -1,4 +1,4 @@
-name: Deploy GitHub Pages
+name: Build GitHub Pages for main root
 
 on:
   push:
@@ -7,16 +7,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: github-pages
-  cancel-in-progress: true
+  contents: write
 
 jobs:
-  build:
+  generate:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[pages-build]')
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -27,22 +22,16 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-      - name: Build static site
+      - name: Build and validate static pages
         run: python build_pages.py
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Commit generated root pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Generated pages are already up to date."
+          else
+            git commit -m "Generate GitHub Pages files [pages-build]"
+            git push origin HEAD:main
+          fi
