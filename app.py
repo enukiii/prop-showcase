@@ -246,6 +246,12 @@ def load_listings():
         highlights = editorial.get("highlights", [])
         schools = editorial.get("schools", [])
         transport = editorial.get("transport", [])
+        image_manifest = record.get("images")
+        if record.get("listed") is not True and (
+            not isinstance(image_manifest, dict)
+            or not any(image_manifest.get(key) for key in ("landing", "interiors", "floorPlans", "gallery"))
+        ):
+            continue
         media = _listing_images(record)
         if not (media["image"] or media["gallery"] or media["interior_images"] or media["floor_plan_images"]) and record.get("listed") is not True:
             continue

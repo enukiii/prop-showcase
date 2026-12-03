@@ -21,11 +21,6 @@
       "developer": "",
       "lister": "Joyce",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 2
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Semi-Detached House",
@@ -189,11 +184,6 @@
       "developer": "",
       "lister": "Joyce",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 3
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Semi-Detached House",
@@ -304,11 +294,6 @@
       "developer": "",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 4
-      },
       "editorial": null,
       "images": {
         "folder": "d10-41-fernhill-road",
@@ -341,11 +326,6 @@
       "developer": "Owner",
       "lister": "Joyce",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 5
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Semi-Detached House",
@@ -487,11 +467,6 @@
       "developer": "Same owner as 36 FH",
       "lister": "Joyce",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 6
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Semi-Detached House",
@@ -626,11 +601,6 @@
       "developer": "LFC",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 7
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Semi-Detached House",
@@ -752,11 +722,6 @@
       "developer": "LFC",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 8
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Semi-Detached House",
@@ -843,11 +808,6 @@
       "developer": "Anagram Homes",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 9
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Detached House",
@@ -937,11 +897,6 @@
       "developer": "Anagram Homes",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 10
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Detached House",
@@ -1033,11 +988,6 @@
       "developer": "",
       "lister": "Lynn",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 11
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Detached House",
@@ -1199,11 +1149,6 @@
       "developer": "Homestant",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D10.csv",
-        "row": 12
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Detached House",
@@ -1520,11 +1465,6 @@
       "developer": "SL Capital",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 2
-      },
       "editorial": null,
       "images": {
         "folder": "d11-12a-chancery-hill-road",
@@ -1559,11 +1499,6 @@
       "developer": "SL Capital",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 3
-      },
       "editorial": null,
       "images": {
         "folder": "d11-12-chancery-hill-road",
@@ -1598,11 +1533,6 @@
       "developer": "SL Capital",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 4
-      },
       "editorial": null,
       "images": {
         "folder": "d11-10a-chancery-hill-road",
@@ -1637,11 +1567,6 @@
       "developer": "SL Capital",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 5
-      },
       "editorial": null,
       "images": {
         "folder": "d11-10-chancery-hill-road",
@@ -1676,11 +1601,6 @@
       "developer": "SL Capital",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 6
-      },
       "editorial": null,
       "images": {
         "folder": "d11-8a-chancery-hill-road",
@@ -1715,11 +1635,6 @@
       "developer": "SL Capital",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 7
-      },
       "editorial": null,
       "images": {
         "folder": "d11-8-chancery-hill-road",
@@ -1750,11 +1665,6 @@
       "developer": "SL Capital",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 8
-      },
       "editorial": null,
       "images": {
         "folder": "d11-14-dyson-road",
@@ -1789,11 +1699,6 @@
       "developer": "SL Capital",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 9
-      },
       "editorial": null,
       "images": {
         "folder": "d11-16-dyson-road",
@@ -1828,11 +1733,6 @@
       "developer": "ARC Corp",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 10
-      },
       "editorial": null,
       "images": {
         "folder": "d11-62-kheam-hock-road",
@@ -1867,11 +1767,6 @@
       "developer": "ARC Corp",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 11
-      },
       "editorial": null,
       "images": {
         "folder": "d11-64-kheam-hock-road",
@@ -1906,11 +1801,6 @@
       "developer": "",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 12
-      },
       "editorial": null,
       "images": {
         "folder": "d11-2b-vanda-road",
@@ -1945,11 +1835,6 @@
       "developer": "",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 13
-      },
       "editorial": null,
       "images": {
         "folder": "d11-2b-jalan-naga-sari",
@@ -1984,11 +1869,6 @@
       "developer": "Tong Eng",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 14
-      },
       "editorial": null,
       "images": {
         "folder": "d11-50-green-bank-park",
@@ -2019,11 +1899,6 @@
       "developer": "Tong Eng",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 15
-      },
       "editorial": null,
       "images": {
         "folder": "d11-52-green-bank-park",
@@ -2054,11 +1929,6 @@
       "developer": "Tong Eng",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D11.csv",
-        "row": 16
-      },
       "editorial": null,
       "images": {
         "folder": "d11-54-green-bank-park",
@@ -2089,11 +1959,6 @@
       "developer": "",
       "lister": "Joyce",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D13.csv",
-        "row": 2
-      },
       "editorial": null,
       "images": {
         "folder": "d13-34a-mackerrow-road",
@@ -2126,11 +1991,6 @@
       "developer": "",
       "lister": "Joyce",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D13.csv",
-        "row": 3
-      },
       "editorial": null,
       "images": {
         "folder": "d13-34-mackerrow-road",
@@ -2163,11 +2023,6 @@
       "developer": "JG Land",
       "lister": "Lynn",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 2
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Semi-Detached House",
@@ -2380,11 +2235,6 @@
       "developer": "JG Land",
       "lister": "Lynn",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 3
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Semi-Detached House",
@@ -2578,11 +2428,6 @@
       "developer": "Pebble Green",
       "lister": "Lynn",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 4
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Semi-Detached House",
@@ -5250,11 +5095,6 @@
       "developer": "Regin",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 6
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Corner Terrace",
@@ -5443,11 +5283,6 @@
       "developer": "Regin",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 7
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Corner Terrace",
@@ -5586,11 +5421,6 @@
       "developer": "Regin",
       "lister": "Sean",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 8
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Corner Terrace",
@@ -5779,11 +5609,6 @@
       "developer": "Da Vinci",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 9
-      },
       "editorial": null,
       "images": {
         "folder": "d15-23-aida-street",
@@ -5814,11 +5639,6 @@
       "developer": "Da Vinci",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 10
-      },
       "editorial": null,
       "images": {
         "folder": "d15-23a-aida-street",
@@ -5984,11 +5804,6 @@
       "developer": "7's",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 12
-      },
       "editorial": null,
       "images": {
         "folder": "d15-26c-siglap-road",
@@ -7140,11 +6955,6 @@
       "developer": "7's",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 14
-      },
       "editorial": null,
       "images": {
         "folder": "d15-150-onan-road",
@@ -7486,11 +7296,6 @@
       "lister": "",
       "isLaunch": false,
       "tag": "",
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D15.csv",
-        "row": 17
-      },
       "editorial": {
         "verified": true,
         "propertyType": "Detached House",
@@ -7674,11 +7479,6 @@
       "lister": "Sean",
       "isLaunch": false,
       "listed": true,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D16.csv",
-        "row": 2
-      },
       "originalListing": "58A Meragi Road, corner terrace. Land area 3,239.96 sq ft; built-up area 6,413.73 sq ft; 5 bedrooms; asking price S$7.3m; TOP June 2026. 1F: parking for three cars, pond, pool, living lounge, dining, powder room, lift, open dry kitchen, wet kitchen room, household shelter, helper's room/toilet and yard. 2F: three ensuite bedrooms, lift and roof terrace. 3F: master bedroom, one ensuite bedroom and lift. Attic: roof deck, lift and bathroom. Upper Changi MRT: 4 minutes' walk. Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract or warranty. Images are illustrative; actual photos/location withheld to protect owner privacy.",
       "editorial": {
         "verified": false,
@@ -7889,11 +7689,6 @@
       "developer": "Tian Yue Development",
       "lister": "Lynn",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D19.csv",
-        "row": 2
-      },
       "editorial": null,
       "images": {
         "folder": "d19-1-taman-sireh",
@@ -7924,11 +7719,6 @@
       "developer": "JS Home",
       "lister": "Lynn/Joyce",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D20.csv",
-        "row": 2
-      },
       "editorial": null,
       "images": {
         "folder": "d20-62-jalan-kuras",
@@ -7961,11 +7751,6 @@
       "developer": "",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D20.csv",
-        "row": 3
-      },
       "editorial": null,
       "images": {
         "folder": "d20-38-casuarina-road",
@@ -7998,11 +7783,6 @@
       "developer": "",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D20.csv",
-        "row": 4
-      },
       "editorial": null,
       "images": {
         "folder": "d20-88-casuarina-road",
@@ -8035,11 +7815,6 @@
       "developer": "",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D20.csv",
-        "row": 5
-      },
       "editorial": null,
       "images": {
         "folder": "d20-82-jalan-chengam",
@@ -8072,11 +7847,6 @@
       "developer": "",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D20.csv",
-        "row": 6
-      },
       "editorial": null,
       "images": {
         "folder": "d20-48-jalan-gelenggang",
@@ -8109,11 +7879,6 @@
       "developer": "",
       "lister": "",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D20.csv",
-        "row": 7
-      },
       "editorial": null,
       "images": {
         "folder": "d20-34-jalan-leban",
@@ -9850,11 +9615,6 @@
       "developer": "",
       "lister": "Lynn",
       "isLaunch": false,
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D23.csv",
-        "row": 2
-      },
       "editorial": null,
       "images": {
         "folder": "d23-23-jalan-zamrud",
@@ -9888,11 +9648,6 @@
       "isLaunch": false,
       "listed": false,
       "sourceMarker": "SOLD",
-      "source": {
-        "type": "csv",
-        "file": "SSP Listing - D23.csv",
-        "row": 3
-      },
       "originalListing": "SOLD Hillview Crescent 99, inter-terrace, land 2,653 sqft, asking $7.18m, built-up 7,240 sqft, $2,706 psf.",
       "editorial": null,
       "images": {
