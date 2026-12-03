@@ -10,7 +10,7 @@
     <a class="button button-dark" href="{{ url_for('contact') }}">Find my property <span>↗</span></a>
 </section>
 <section class="listing-toolbar">
-    <strong>{{ listings|length }} properties found</strong>
+    <strong data-listing-count>{{ listings|length }} properties found</strong>
     <form method="get" class="listing-filters">
         <div class="district-filter property-type-filter">
             <span class="property-type-label" id="district-filter-label">District</span>
@@ -69,26 +69,24 @@
     </form>
 </section>
 <section class="listing-grid listing-page-grid">
-    {% if listings %}
-        {% for listing in listings %}
-        <article class="listing-card">
+    {% for listing in listings %}
+        <article class="listing-card" data-listing-card data-district="{{ listing.location }}" data-type="{{ listing.type }}" data-category="{% if listing.type in ['Terraced House', 'Inter-Terrace House', 'Corner Terrace', 'Semi-Detached House', 'Detached House', 'Detached Bungalow', 'Good Class Bungalow', 'Cluster House', 'Strata Landed'] %}landed{% elif listing.type in ['Condominium', 'Executive Condominium', 'Luxury Apartment', 'Penthouse', 'Service Residence'] %}condo{% else %}hdb{% endif %}" data-launch="{{ 'true' if listing.is_launch else 'false' }}" data-schools="{{ listing.schools_list }}" data-mrt="{{ listing.mrt }}" data-search="{{ (listing.name ~ ' ' ~ listing.location ~ ' ' ~ listing.type ~ ' ' ~ listing.tenure ~ ' ' ~ listing.price ~ ' ' ~ listing.details ~ ' ' ~ listing.description ~ ' ' ~ listing.features ~ ' ' ~ listing.schools_list ~ ' ' ~ listing.mrt)|lower }}">
             <div class="listing-image wireframe-image"{% if listing.image %} style="background-image: url('{{ listing.image }}');"{% endif %}>
                 {% if listing.tag %}<span class="tag">{{ listing.tag }}</span>{% endif %}
             </div>
             <div class="listing-meta">
                 <div>
                     <p class="listing-location">{{ listing.location }}</p>
-                    <h3>{{ listing.name }}</h3>
+                    <h3><a href="{{ url_for('property_detail', property_name=listing.id) }}">{{ listing.name }}</a></h3>
                     <div class="property-pills"><span>{{ listing.type }}</span><span>{{ listing.tenure|default('Freehold') }}</span></div>
                     <small>{{ listing.details }}</small>
                 </div>
                 <strong>{{ listing.price }}</strong>
             </div>
         </article>
-        {% endfor %}
-    {% else %}
-        <div class="empty-results"><h2>No properties found</h2><p>Try a different district or property type.</p></div>
-    {% endif %}
+    {% endfor %}
+    <div class="empty-results" data-empty-results hidden><h2>No properties found</h2><p>Try a different district or property type.</p></div>
 </section>
 <script src="{{ url_for('static', filename='property-type-multiselect.js', v='2') }}" defer></script>
+<script src="{{ url_for('static', filename='listing-filters.js', v='1') }}" defer></script>
 {% endblock %}

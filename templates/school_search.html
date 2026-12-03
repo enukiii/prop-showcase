@@ -35,8 +35,9 @@
     const directory = document.querySelector('[data-school-directory]');
     const count = document.querySelector('[data-school-count]');
     if (!input || !directory || !count) return;
+    input.value = new URLSearchParams(window.location.search).get('q') || input.value;
     const items = [...directory.querySelectorAll('[data-school-name]')];
-    input.addEventListener('input', () => {
+    const filterSchools = () => {
         const query = input.value.trim().toLowerCase();
         const matches = items.filter(item => {
             const visible = item.dataset.schoolName.includes(query);
@@ -44,7 +45,9 @@
             return visible;
         });
         count.textContent = matches.length;
-    });
+    };
+    input.addEventListener('input', filterSchools);
+    filterSchools();
 })();
 </script>
 {% endblock %}

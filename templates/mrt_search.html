@@ -21,7 +21,7 @@
         <div class="mrt-line-heading"><span class="mrt-line-badge" style="background:{{ line.color }}">{{ line.code }}</span><h2>{{ line.name }}</h2></div>
         <div class="school-directory">
         {% for station in line.stations %}
-        <a class="school-directory-item" href="{{ url_for('listings', mrt=station) }}">
+        <a class="school-directory-item" href="{{ url_for('listings', mrt=station) }}" data-mrt-station="{{ station|lower }}">
             <span class="item-number">{{ '%02d'|format(loop.index) }}</span>
             <h2>{{ station }}</h2>
             <span class="school-arrow" aria-hidden="true">↗</span>
@@ -34,5 +34,28 @@
     <div class="school-search-empty"><h2>No MRT stations found</h2><p>Try another station name.</p></div>
     {% endif %}
 </section>
+<script>
+(() => {
+    const input = document.querySelector('#mrt-search-input');
+    const stations = [...document.querySelectorAll('[data-mrt-station]')];
+    const count = document.querySelector('.school-directory-toolbar strong');
+    if (!input || !count) return;
+    input.value = new URLSearchParams(window.location.search).get('q') || input.value;
+    const filterStations = () => {
+        const query = input.value.trim().toLowerCase();
+        let visible = 0;
+        for (const station of stations) {
+            station.hidden = !station.dataset.mrtStation.includes(query);
+            if (!station.hidden) visible += 1;
+        }
+        count.textContent = visible;
+        for (const group of document.querySelectorAll('.mrt-line-group')) {
+            group.hidden = !group.querySelector('[data-mrt-station]:not([hidden])');
+        }
+    };
+    input.addEventListener('input', filterStations);
+    filterStations();
+})();
+</script>
 {% endblock %}
 
