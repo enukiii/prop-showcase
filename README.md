@@ -1,5 +1,7 @@
 # SS Property Showcase
 
+[View the live site](https://enukiii.github.io/prop-showcase/)
+
 A small Flask/Jinja property showcase with seven navigation tabs:
 
 - Home
@@ -12,10 +14,23 @@ A small Flask/Jinja property showcase with seven navigation tabs:
 
 ## Run the website
 
-Double-click `run.bat`. It installs the dependency, opens the website, and starts the local server.
+Double-click `run.bat`. It creates a local virtual environment if needed, installs the dependencies, opens the website, and starts the local server.
 Website address: `http://127.0.0.1:5000`
 
 Keep the black terminal window open while using the website. Press `Ctrl+C` in that window to stop it.
+
+## GitHub Pages
+
+The GitHub Pages workflow builds the Flask templates into a static site and deploys it to the repository's Pages URL after pushes to `main`. Listing filters, school/MRT search, calculators, galleries and property pages work client-side on the static site. Enquiry forms open the visitor's email application.
+
+To build the same deployable site locally, run:
+
+```powershell
+python -m pip install -r requirements.txt
+python build_pages.py
+```
+
+The generated site is written to `site/`. In repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**.
 
 ## Property listing data
 
