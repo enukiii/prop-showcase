@@ -1,7 +1,9 @@
 import json
 from pathlib import Path
+from urllib.parse import quote
 
 from flask import Flask, render_template, request
+import re
 
 app = Flask(__name__)
 
@@ -75,160 +77,374 @@ PSF_BENCHMARKS = json.loads((Path(app.root_path) / "static" / "psf_benchmarks.js
 LANDED_TYPES = {"Terraced House", "Inter-Terrace House", "Corner Terrace", "Semi-Detached House", "Detached House", "Detached Bungalow", "Good Class Bungalow", "Cluster House", "Strata Landed"}
 CONDO_TYPES = {"Condominium", "Executive Condominium", "Luxury Apartment", "Penthouse", "Service Residence"}
 
-LISTINGS = [
-    {
-        "name": "7 Coronation Road",
-        "location": "D10 Tanglin / Holland / Bukit Timah",
-        "type": "Semi-Detached House",
-        "tenure": "Freehold",
-        "price": "S$13,200,000",
-        "details": "4 en-suite bedrooms · 4 storey · Land 2,539 sq ft",
-        "description": "A 4-storey semi-detached home with a private lift serving all floors, a swimming pool and a functional layout, just 6 minutes' walk to Tan Kah Kee MRT and within 1km of Raffles Girls' and Nanyang Primary.",
-        "land_size": "2,539 sq ft",
-        "built_up": "7,000 sq ft",
-        "top": "Q3 2026",
-        "features": "Private lift serving all floors (wheelchair accessible), 4 en-suite bedrooms, 1 en-suite helper's room, 2 family living areas, garden terrace sitting area, double volume high ceiling living area, functional layout",
-        "parking": "Park 3 cars",
-        "schools": "Nanyang Primary and Raffles Girls' Primary within 1km; nearby Hwa Chong, Singapore Chinese Girls' School, ACS, SJI and Nanyang Kindergarten",
-        "schools_list": "Nanyang Primary|Raffles Girls' Primary|Hwa Chong|Singapore Chinese Girls' School|ACS|SJI|Nanyang Kindergarten",
-        "mrt": "1 min walk to Coronation Shopping Plaza; 6 mins walk to Tan Kah Kee MRT; 5 mins drive to Orchard Road",
-        "note": "Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty. Some photos or locations are withheld to respect the owner's privacy.",
-        "image": "/static/img/HousesIMG/Coronation%20B7000/Coronation%20B7000%20Landing.PNG",
-        "gallery": ["/static/img/HousesIMG/Coronation%20B7000/Coronation%20B7000%20Landing.PNG"],
-        "floor_plan_images": [
-            "/static/img/HousesIMG/Coronation%20B7000/floor%20plan%201.jpg",
-            "/static/img/HousesIMG/Coronation%20B7000/floor%20plan%202.jpg",
-            "/static/img/HousesIMG/Coronation%20B7000/floor%20plan%203.jpg",
-            "/static/img/HousesIMG/Coronation%20B7000/floor%20plan%204.jpg",
-        ],
-        "interior_images": [
-            "/static/img/HousesIMG/Coronation%20B7000/interial%201.jpg",
-            "/static/img/HousesIMG/Coronation%20B7000/interial%202.jpg",
-            "/static/img/HousesIMG/Coronation%20B7000/interial%203.jpg",
-            "/static/img/HousesIMG/Coronation%20B7000/interial%204.jpg",
-            "/static/img/HousesIMG/Coronation%20B7000/interial%205.jpg",
-            "/static/img/HousesIMG/Coronation%20B7000/interial%206.jpg",
-            "/static/img/HousesIMG/Coronation%20B7000/interial%207.jpg",
-        ],
-        "video_url": "https://www.instagram.com/p/Da4FCIAvkNY/embed/",
-        "is_launch": True,
-    },
-    {
-        "name": "Fir Ave 1",
-        "location": "D10 Tanglin / Holland / Bukit Timah",
-        "type": "Semi-Detached House",
-        "tenure": "Available on request",
-        "price": "S$9,500,000",
-        "details": "6 bedrooms · 7 bathrooms · Land 3,175 sq ft",
-        "description": "Modern luxury meets family comfort in this stunning 5,000 sq ft semi-detached home, where space, style and convenience come together.",
-        "land_size": "3,175 sq ft",
-        "built_up": "Approx. 5,000 sq ft",
-        "top": "Available on request",
-        "features": "Basement entertainment room or private gym, Grand living and dining area, Kitchen and powder room, Helper's room with bathroom, 4 bedrooms on Level 2 (2 en-suite and 2 sharing a bathroom), 2 en-suite bedrooms on Level 3, Bright and well-proportioned spaces for modern family living",
-        "parking": "Wide frontage with parking for 2 cars",
-        "schools": "Within 1km of Methodist Girls' School (Primary); close to Nanyang Primary, Henry Park Primary and Raffles Girls' Primary",
-        "schools_list": "Methodist Girls' School (Primary)|Nanyang Primary|Henry Park Primary|Raffles Girls' Primary",
-        "mrt": "650m from Sixth Avenue MRT",
-        "note": "Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty. Some photos or locations are withheld to respect the owner's privacy.",
-        "image": "/static/img/HousesIMG/Fir%20Ave%201%20B5000/Fir%20Ave%201%20B5000%20landing.jpeg",
-        "gallery": ["/static/img/HousesIMG/Fir%20Ave%201%20B5000/Fir%20Ave%201%20B5000%20landing.jpeg"],
-    },
-    {
-        "name": "20 Dafne Street",
-        "location": "D16 Bedok / Upper East Coast",
-        "type": "Inter-Terrace House",
-        "tenure": "Freehold",
-        "price": "S$5,913,000",
-        "details": "5+1 bedrooms · 6 bathrooms · Land 1,319 sq ft",
-        "description": "Opera Estate: a brand-new 2.5-storey inter-terrace home with a mezzanine, attic and private home lift, designed for modern family living.",
-        "land_size": "1,319 sq ft",
-        "built_up": "4,263 sq ft",
-        "top": "Q4 2026",
-        "features": "5 bedrooms (2 en-suite), Bedroom 1 with dual-access bathroom, Helper's room with attached bathroom, Powder room, Double-volume living room ceiling, Household shelter, Mezzanine and attic, Private home lift, 1st Storey: living area, dining area, dry kitchen, wet kitchen, household shelter, powder room and helper's room, 2nd Storey: get-together corner, Bedroom 1 with dual-access bathroom and balcony, 3rd Storey: master bedroom, junior master bedroom, tea room and spacious family area, Attic: Bedrooms 4 and 5 with balconies and a common bathroom",
-        "parking": "Car porch for 2 cars",
-        "schools": "Within 1km of Opera Estate Primary School and St. Stephen's School; within 2km of Bedok Green Primary, Fengshan Primary, Ngee Ann Primary, Red Swastika School, Telok Kurau Primary and Yu Neng Primary",
-        "schools_list": "Opera Estate Primary School|St. Stephen's School|Bedok Green Primary School|Fengshan Primary School|Ngee Ann Primary School|Red Swastika School|Telok Kurau Primary School|Yu Neng Primary School",
-        "mrt": "9 mins walk to Bedok MRT; 1 min walk to Before Tosca St bus stop; close to Bedok Mall, Siglap Shopping Centre, East Coast Park and nearby parks",
-        "note": "Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty.",
-        "image": "/static/img/HousesIMG/Dafne%20Street%2020/Defne%20Street%20Landing.png",
-        "gallery": ["/static/img/HousesIMG/Dafne%20Street%2020/Defne%20Street%20Landing.png"],
-        "is_launch": True,
-    },
-    {
-        "name": "Upper East Coast Road",
-        "location": "D16 Bedok / Upper East Coast",
-        "type": "Corner Terrace",
-        "tenure": "Available on request",
-        "price": "S$5,500,000",
-        "details": "3 storey · 9m frontage · Land 3,100 sq ft",
-        "description": "A generously sized three-storey corner terrace on Upper East Coast Road, offering a 9m frontage, approximately 4,000 sq ft of floor space and easy access to East Coast lifestyle amenities.",
-        "land_size": "3,100 sq ft",
-        "built_up": "Est. 4,000 sq ft",
-        "top": "Available on request",
-        "features": "3 storey home with 9m frontage, East Coast Park nearby for cycling, jogging and outdoor dining, East Coast Lagoon Food Village nearby, Siglap South Community Centre and Bedok Community Centre nearby, Future Bedok South integrated community hub planned with sports and community facilities",
-        "schools": "Temasek Primary and Temasek Secondary nearby; close to Chai Chee Secondary, Opera Estate Primary, Rosemount International School, GIIS Singapore and St. Andrew's Autism School",
-        "schools_list": "Temasek Primary School|Temasek Secondary School|Chai Chee Secondary School|Opera Estate Primary School|Rosemount International School|GIIS Singapore|St. Andrew's Autism School",
-        "mrt": "Near Siglap MRT, Tanah Merah MRT, Bayshore MRT and Bedok South MRT (opening in 2026); close to Siglap Centre, Siglap V, Bedok Point, Bedok Mall and Kaki Bukit Mall",
-        "note": "Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty.",
-        "image": "/static/img/HousesIMG/Upper%20East%20Coast%20Road%20B4000/Upper%20East%20Coast%20Landing.JPG",
-        "gallery": ["/static/img/HousesIMG/Upper%20East%20Coast%20Road%20B4000/Upper%20East%20Coast%20Landing.JPG"],
-    },
-    {
-        "name": "28 Jalan Zamrud",
-        "location": "D23 Hillview / Dairy Farm / Bukit Batok",
-        "type": "Inter-Terrace House",
-        "tenure": "Freehold",
-        "price": "S$6,580,000",
-        "details": "5+1 bedrooms · 6 bathrooms · Land 1,868 sq ft",
-        "description": "Hillview Green Estate: a brand-new three-level inter-terrace home with an attic, generous family spaces and unblocked greenery views.",
-        "land_size": "1,868 sq ft",
-        "built_up": "3,875 sq ft",
-        "top": "2026",
-        "features": "5 bedrooms, Helper's room with attached bathroom, Open-concept dry kitchen, Enclosed wet kitchen, Double-volume dining ceiling, Family area or entertainment room, Household shelter, Greenery unblocked views, Solar panels, Isolator provision for EV charger",
-        "parking": "Car porch for 2 cars",
-        "mrt": "12 mins walk to Hillview MRT; 7 mins walk to Hillbrooks bus stop; 8 mins walk to Hillington Green Condo bus stop; 9 mins walk to Opp Hillbrooks bus stop",
-        "note": "Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty.",
-        "image": "/static/img/HousesIMG/Jalan%20Zamrud%2028/Jalan%20Zamrud%2028%20Landing.png",
-        "gallery": ["/static/img/HousesIMG/Jalan%20Zamrud%2028/Jalan%20Zamrud%2028%20Landing.png"],
-        "is_launch": True,
-    },
-    {
-        "name": "34A Mackerrow Road",
-        "location": "D19 Serangoon / Kovan",
-        "type": "Semi-Detached House",
-        "tenure": "Available on request",
-        "price": "S$9,480,000",
-        "details": "7 en-suite bedrooms · 4 levels · Land 3,106 sq ft",
-        "description": "The Duo in the heart of Braddell Heights Estate: a brand-new luxury semi-detached home designed as a modern multi-generational residence with exceptional space, privacy and contemporary architecture.",
-        "land_size": "Approx. 3,106 sq ft",
-        "built_up": "Approx. 7,200 sq ft",
-        "top": "Estimated Q2 2027",
-        "features": "Brand-new luxury semi-detached home, Prestigious Braddell Heights Estate, 4 expansive levels of living, 7 en-suite bedrooms, Designed for multi-generational living, Architectural design by LAB Architects, Designed by award-winning architect Brenda Ang",
-        "parking": "Parking for up to 5 cars",
-        "note": "Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty.",
-        "image": "/static/img/HousesIMG/Mackerrow%20Road%2034A/Mackerrow%20Road%2034A%20Landing.png",
-        "gallery": ["/static/img/HousesIMG/Mackerrow%20Road%2034A/Mackerrow%20Road%2034A%20Landing.png"],
-        "is_launch": True,
-    },
-    {
-        "name": "34 Mackerrow Road",
-        "location": "D19 Serangoon / Kovan",
-        "type": "Semi-Detached House",
-        "tenure": "Available on request",
-        "price": "S$9,680,000",
-        "details": "7 en-suite bedrooms · 4 levels · Land 3,209 sq ft",
-        "description": "The Duo in the heart of Braddell Heights Estate: a brand-new luxury semi-detached home designed as a modern multi-generational residence with exceptional space, privacy and contemporary architecture.",
-        "land_size": "Approx. 3,209 sq ft",
-        "built_up": "Approx. 7,200 sq ft",
-        "top": "Estimated Q2 2027",
-        "features": "Brand-new luxury semi-detached home, Prestigious Braddell Heights Estate, 4 expansive levels of living, 7 en-suite bedrooms, Designed for multi-generational living, Architectural design by LAB Architects, Designed by award-winning architect Brenda Ang",
-        "parking": "Parking for up to 5 cars",
-        "note": "Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty.",
-        "image": "/static/img/HousesIMG/Mackerrow%20Road%2034A/Mackerrow%20Road%2034A%20Landing.png",
-        "gallery": ["/static/img/HousesIMG/Mackerrow%20Road%2034A/Mackerrow%20Road%2034A%20Landing.png"],
-        "is_launch": True,
-    },
-]
+IMAGE_ROOT = Path(app.root_path) / "static" / "img" / "HousesIMG"
+IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"}
+IMAGE_FOLDER_PATTERN = re.compile(
+    r"^d\d{1,2}-(?:\d+[a-z]?|plot-\d+|unknown)(?:-(?:\d+[a-z]?|plot-\d+|unknown))*-[a-z0-9]+(?:-[a-z0-9]+)*$",
+    re.IGNORECASE,
+)
+IMAGE_FILENAME_PATTERNS = {
+    "landing": re.compile(r"^landing\.[a-z0-9]+$", re.IGNORECASE),
+    "interiors": re.compile(r"^interior \d+\.[a-z0-9]+$", re.IGNORECASE),
+    "floorPlans": re.compile(r"^floor plan \d+\.[a-z0-9]+$", re.IGNORECASE),
+}
+
+
+def _format_area(value):
+    if value is None or str(value).strip() == "":
+        return "Available on request"
+    try:
+        return f"{int(float(value)):,} sq ft"
+    except (TypeError, ValueError):
+        return f"{value} sq ft"
+
+
+def _format_price(value, fallback=""):
+    if value is not None:
+        return f"S${int(value):,}"
+    fallback = str(fallback).strip()
+    if not fallback:
+        return "Price on request"
+    return fallback.replace("$", "S$", 1) if fallback.startswith("$") else fallback
+
+
+def _image_url(path):
+    relative_path = path.relative_to(Path(app.root_path) / "static").as_posix()
+    return f"{app.static_url_path}/{quote(relative_path, safe='/')}"
+
+
+def _listing_images(record):
+    image_manifest = record.get("images")
+    empty_media = {"image": "", "gallery": [], "interior_images": [], "floor_plan_images": [], "documents": []}
+    if not isinstance(image_manifest, dict):
+        return empty_media
+
+    listing_id = record.get("id", "unknown")
+    image_root = IMAGE_ROOT.resolve()
+    folder_name = image_manifest.get("folder")
+    if not isinstance(folder_name, str) or not IMAGE_FOLDER_PATTERN.fullmatch(folder_name):
+        raise ValueError(f"Listing {listing_id!r} has an invalid image folder name: {folder_name!r}")
+    folder = (IMAGE_ROOT / folder_name).resolve()
+    try:
+        folder.relative_to(image_root)
+    except ValueError:
+        raise ValueError(f"Listing {listing_id!r} image folder is outside HousesIMG: {folder_name!r}") from None
+    if not folder.is_dir():
+        raise FileNotFoundError(f"Listing {listing_id!r} image folder does not exist: {folder}")
+
+    def manifest_image_url(relative_path, category):
+        if not relative_path:
+            return ""
+        if not isinstance(relative_path, str):
+            raise ValueError(f"Listing {listing_id!r} has an invalid {category} image path: {relative_path!r}")
+        filename_pattern = IMAGE_FILENAME_PATTERNS.get(category)
+        filename = Path(relative_path).name
+        if category == "gallery":
+            is_standard_name = any(pattern.fullmatch(filename) for pattern in IMAGE_FILENAME_PATTERNS.values())
+        else:
+            is_standard_name = filename_pattern is None or bool(filename_pattern.fullmatch(filename))
+        if not is_standard_name:
+            raise ValueError(f"Listing {listing_id!r} has a non-standard {category} image name: {relative_path!r}")
+        path = (folder / str(relative_path)).resolve()
+        try:
+            path.relative_to(folder)
+        except ValueError:
+            raise ValueError(f"Listing {listing_id!r} {category} image is outside its folder: {relative_path!r}") from None
+        if not path.is_file() or path.suffix.casefold() not in IMAGE_SUFFIXES:
+            raise FileNotFoundError(f"Listing {listing_id!r} {category} image does not exist or is unsupported: {relative_path!r}")
+        return _image_url(path)
+
+    def manifest_image_list(key):
+        paths = image_manifest.get(key, [])
+        if not isinstance(paths, list):
+            raise ValueError(f"Listing {listing_id!r} image field {key!r} must be a list")
+        return [
+            url for url in (manifest_image_url(item, key) for item in paths)
+            if url
+        ]
+
+    def manifest_document_list():
+        paths = image_manifest.get("documents", [])
+        if not isinstance(paths, list):
+            raise ValueError(f"Listing {listing_id!r} image field 'documents' must be a list")
+        documents = []
+        for relative_path in paths:
+            if not isinstance(relative_path, str):
+                raise ValueError(f"Listing {listing_id!r} has an invalid document path: {relative_path!r}")
+            path = (folder / relative_path).resolve()
+            try:
+                path.relative_to(folder)
+            except ValueError:
+                raise ValueError(f"Listing {listing_id!r} document is outside its folder: {relative_path!r}") from None
+            if not path.is_file() or path.suffix.casefold() != ".pdf":
+                raise FileNotFoundError(f"Listing {listing_id!r} PDF document does not exist: {relative_path!r}")
+            documents.append(_image_url(path))
+        return documents
+
+    landing = manifest_image_url(image_manifest.get("landing"), "landing")
+    interiors = manifest_image_list("interiors")
+    floor_plans = manifest_image_list("floorPlans")
+    gallery_paths = manifest_image_list("gallery")
+    categorized_images = set(interiors) | set(floor_plans)
+    if landing:
+        categorized_images.add(landing)
+    gallery = [landing] if landing else []
+    gallery.extend(
+        image for image in gallery_paths
+        if image not in categorized_images and image not in gallery
+    )
+    return {
+        "image": gallery[0] if gallery else "",
+        "gallery": gallery,
+        "interior_images": interiors,
+        "floor_plan_images": floor_plans,
+        "documents": manifest_document_list(),
+    }
+
+
+def _display_count(value):
+    return "" if value is None or str(value).strip() == "" else str(value)
+
+
+def load_listings():
+    data_path = Path(app.root_path) / "data" / "listings.json"
+    payload = json.loads(data_path.read_text(encoding="utf-8"))
+    if payload.get("schemaVersion") != 1 or not isinstance(payload.get("listings"), list):
+        raise ValueError(f"Unsupported listing data format in {data_path}")
+
+    district_names = {
+        district.split(" ", 1)[0]: district
+        for district in SINGAPORE_DISTRICTS
+    }
+    listings = []
+    listing_ids = set()
+
+    for record in payload["listings"]:
+        listing_id = record["id"]
+        if listing_id in listing_ids:
+            raise ValueError(f"Duplicate listing id: {listing_id}")
+        listing_ids.add(listing_id)
+
+        editorial = record.get("editorial") or {}
+        editorial_is_verified = editorial.get("verified") is True
+        has_editorial_content = bool(editorial)
+        house_number = str(record.get("houseNumber", "")).strip()
+        address = str(record.get("address", "")).strip()
+        property_type = editorial.get("propertyType") or record.get("propertyType", "")
+        condition = str(record.get("condition", "")).strip()
+        bedrooms = _display_count(record.get("bedrooms"))
+        bathrooms = _display_count(record.get("bathrooms"))
+        land_size = _format_area(record.get("landSizeSqft"))
+        built_up = _format_area(record.get("builtUpSqft"))
+        district_code = str(record.get("districtCode", "")).upper()
+        location = district_names.get(district_code, district_code)
+        price = _format_price(record.get("priceSgd"), record.get("priceText", ""))
+        description = editorial.get("description", "")
+        if not description:
+            description = f"A {condition.lower()} {str(property_type).lower()} at {address}." if condition else f"A {str(property_type).lower()} at {address}."
+        description_paragraphs = editorial.get("descriptionParagraphs") or [description]
+        highlights = editorial.get("highlights", [])
+        schools = editorial.get("schools", [])
+        transport = editorial.get("transport", [])
+        media = _listing_images(record)
+        if not (media["image"] or media["gallery"] or media["interior_images"] or media["floor_plan_images"]) and record.get("listed") is not True:
+            continue
+
+        listings.append({
+            "id": listing_id,
+            "name": f"{house_number} {address}".strip(),
+            "location": location,
+            "district_code": district_code,
+            "address": address,
+            "type": property_type,
+            "condition": condition,
+            "tenure": record.get("tenure", ""),
+            "price": price,
+            "price_sgd": record.get("priceSgd"),
+            "price_psf": record.get("pricePerSqft") if record.get("pricePerSqft") is not None else round(record["priceSgd"] / record["landSizeSqft"]) if record.get("priceSgd") and record.get("landSizeSqft") else None,
+            "details": f"{bedrooms or '—'} beds  ·  {bathrooms or '—'} baths  ·  Land {land_size}",
+            "description": description,
+            "description_paragraphs": description_paragraphs,
+            "land_size": land_size,
+            "built_up": built_up,
+            "top": record.get("top", ""),
+            "features": ", ".join(highlights),
+            "highlights": highlights,
+            "schools": schools,
+            "schools_list": "|".join(school.get("name", "") for school in schools),
+            "transport": transport,
+            "mrt": next((item.get("destination", "") for item in transport if "mrt" in item.get("destination", "").casefold()), ""),
+            "facing": record.get("facing", ""),
+            "developer": record.get("developer", ""),
+            "lister": record.get("lister", ""),
+            "collection": editorial.get("collection", ""),
+            "note": editorial.get("note", ""),
+            "floor_plan_description": editorial.get("floorPlanDescription", ""),
+            "floors": editorial.get("floors"),
+            "has_mezzanine": editorial.get("mezzanine", False),
+            "frontage_meters": editorial.get("frontageMeters"),
+            "width_meters": editorial.get("widthMeters"),
+            "depth_meters": editorial.get("depthMeters"),
+            "editorial_status": "verified" if editorial_is_verified else "draft" if has_editorial_content else "",
+            "verification_notes": editorial.get("verificationNotes", []),
+            "floor_plan": "",
+            "video_url": editorial.get("videoUrl", ""),
+            "is_launch": bool(record.get("isLaunch", False)),
+            "is_listed": record.get("listed", True) is not False,
+            "image": media["image"],
+            "gallery": media["gallery"],
+            "interior_images": media["interior_images"],
+            "floor_plan_images": media["floor_plan_images"],
+            "documents": media["documents"],
+            "tag": record.get("tag", ""),
+            "is_featured": bool(record.get("isFeatured", False)),
+        })
+
+    return listings
+
+
+LISTINGS = load_listings()
+
+# LISTINGS = [
+#     {
+#         "name": "96 Farrer Road",
+#         "location": "D10 Tanglin / Holland / Bukit Timah",
+#         "type": "Detached House",
+#         "tenure": "Freehold",
+#         "price": "S$17,500,000",
+#         "details": "5 ensuite bedrooms  ·  5 baths  ·  Land 4,224 sq ft",
+#         "description": "A brand-new 2.5-storey detached home in Gallop Park Road with a private swimming pool, home lift and generous built-up space.",
+#         "land_size": "4,224 sq ft",
+#         "built_up": "7,250 sq ft",
+#         "top": "June 2026",
+#         "features": "5 ensuite bedrooms, home lift, swimming pool",
+#         "parking": "3 cars on site; outside street parking available",
+#         "schools": "Nanyang Primary within 1km; Raffles Girls' Primary and Singapore Chinese Girls within 1-2km",
+#         "mrt": "550m to Botanic Gardens MRT",
+#         "collection": "Gallop Park Road Collection: Plot 2 Semi-Detached House, Land 2,583 sq ft / Built-up approx. 5,231 sq ft, S$12.5 million.",
+#         "note": "Information and measurements are approximate and subject to final survey; they do not form part of any offer, contract, or warranty.",
+#         "image": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "Featured",
+#     },
+#     {
+#         "name": "Aster Penthouse",
+#         "location": "D03 Alexandra / Commonwealth / Tiong Bahru",
+#         "type": "Penthouse",
+#         "price": "S$2,100,000",
+#         "details": "3 beds  ·  2 baths  ·  1,840 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "New",
+#     },
+#     {
+#         "name": "Cedar Ridge",
+#         "location": "D28 Seletar / Yio Chu Kang",
+#         "type": "Detached Bungalow",
+#         "price": "S$1,750,000",
+#         "details": "5 beds  ·  4 baths  ·  3,110 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "Private",
+#     },
+#     {
+#         "name": "Maple Grove House",
+#         "location": "D11 Newton / Novena / Watten Estate",
+#         "type": "Detached House",
+#         "tenure": "Freehold",
+#         "price": "S$2,950,000",
+#         "details": "4 beds  ·  3 baths  ·  2,680 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "Just listed",
+#     },
+#     {
+#         "name": "Willow Lane",
+#         "location": "D15 East Coast / Marine Parade",
+#         "type": "Semi-Detached House",
+#         "tenure": "Freehold",
+#         "price": "S$1,980,000",
+#         "details": "4 beds  ·  2 baths  ·  2,110 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "Just listed",
+#     },
+#     {
+#         "name": "The Orchard",
+#         "location": "D19 Serangoon / Kovan",
+#         "type": "Terraced House",
+#         "tenure": "Freehold",
+#         "price": "S$895,000",
+#         "details": "3 beds  ·  2 baths  ·  1,540 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "New",
+#     },
+#     {
+#         "name": "Ashwood Place",
+#         "location": "D16 Bedok / Upper East Coast",
+#         "type": "Detached Bungalow",
+#         "tenure": "Freehold",
+#         "price": "S$1,425,000",
+#         "details": "5 beds  ·  3 baths  ·  2,940 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "Just listed",
+#     },
+#     {
+#         "name": "Linden Mews",
+#         "location": "D20 Ang Mo Kio / Bishan / Thomson",
+#         "type": "Townhouse",
+#         "tenure": "Freehold",
+#         "price": "S$1,675,000",
+#         "details": "3 beds  ·  2 baths  ·  1,720 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "Featured",
+#     },
+#     {
+#         "name": "Rosewood Court",
+#         "location": "D09 Orchard / River Valley",
+#         "type": "Corner Terrace",
+#         "tenure": "Freehold",
+#         "price": "S$2,250,000",
+#         "details": "4 beds  ·  3 baths  ·  2,280 sq ft",
+#         "image": "https://images.unsplash.com/photo-1605146769289-440113cc3d00?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "Featured",
+#     },
+#     {
+#         "name": "Oakfield Manor",
+#         "location": "D21 Upper Bukit Timah / Clementi Park",
+#         "type": "Good Class Bungalow",
+#         "tenure": "Freehold",
+#         "price": "S$3,200,000",
+#         "details": "6 beds  ·  4 baths  ·  3,680 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "New",
+#     },
+#     {
+#         "name": "Elm Park House",
+#         "location": "D14 Eunos / Geylang / Paya Lebar",
+#         "type": "Terraced House",
+#         "tenure": "Freehold",
+#         "price": "S$1,350,000",
+#         "details": "3 beds  ·  2 baths  ·  1,690 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "Featured",
+#     },
+#     {
+#         "name": "Meadow View",
+#         "location": "D23 Hillview / Dairy Farm / Bukit Batok",
+#         "type": "Cluster House",
+#         "tenure": "Freehold",
+#         "price": "S$2,700,000",
+#         "details": "5 beds  ·  4 baths  ·  3,250 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "Featured",
+#     },
+#     {
+#         "name": "Marina One Residence",
+#         "location": "D01 Raffles Place / Marina Bay",
+#         "type": "Luxury Apartment",
+#         "tenure": "99-year Leasehold",
+#         "price": "S$2,480,000",
+#         "details": "2 beds  ·  2 baths  ·  1,120 sq ft",
+#         "image": "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85",
+#         "tag": "New",
+#     },
+# ]
 
 
 def page_context(active_page, **extra):
@@ -236,17 +452,54 @@ def page_context(active_page, **extra):
 
 @app.context_processor
 def shared_property_context():
-    return {"featured_listings": LISTINGS}
+    listed_properties = [listing for listing in LISTINGS if listing.get("is_listed")]
+    featured_property_image = next((listing["image"] for listing in listed_properties if listing["image"]), "")
+    return {"featured_listings": listed_properties, "featured_property_image": featured_property_image}
 
 
 @app.route("/")
 def home():
-    launch_listings = [listing for listing in LISTINGS if listing.get("is_launch")]
-    just_listed = [listing for listing in reversed(LISTINGS) if not listing.get("is_launch")][:4]
-    gcb_listings = [listing for listing in LISTINGS if listing["type"] == "Good Class Bungalow"]
+    launch_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing.get("is_launch")]
+    explicitly_branded_new = [
+        listing for listing in LISTINGS
+        if listing.get("condition", "").casefold() == "brand new"
+        or str(listing.get("tag", "")).casefold() == "brand new"
+    ]
+    explicitly_branded_new_ids = {listing["id"] for listing in explicitly_branded_new}
+    brand_new_listings = explicitly_branded_new + [
+        listing for listing in launch_listings
+        if listing["id"] not in explicitly_branded_new_ids
+    ]
+    brand_new_listings.sort(key=lambda listing: not listing.get("is_featured", False))
+    carousel_candidates = [
+        listing for listing in launch_listings
+        if listing.get("image")
+    ] + [
+        listing for listing in LISTINGS
+        if listing.get("is_listed") and listing.get("image") and not listing.get("is_launch")
+    ]
+    carousel_listings = []
+    seen_images = set()
+    for listing in carousel_candidates:
+        if listing["image"] in seen_images:
+            continue
+        seen_images.add(listing["image"])
+        carousel_listings.append(listing)
+        if len(carousel_listings) == 4:
+            break
+    brand_new_ids = {listing["id"] for listing in brand_new_listings}
+    just_listed = [
+        listing for listing in reversed(LISTINGS)
+        if listing.get("is_listed") and not listing.get("is_launch") and listing["id"] not in brand_new_ids
+    ][:4]
+    gcb_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing["type"] == "Good Class Bungalow"]
+    sentosa_listings = [
+        listing for listing in LISTINGS
+        if listing.get("is_listed") and "sentosa" in f"{listing['name']} {listing['location']}".casefold()
+    ]
     return render_template(
         "home.html",
-        **page_context("home", launch_listings=launch_listings, just_listed_listings=just_listed, gcb_listings=gcb_listings),
+        **page_context("home", launch_listings=launch_listings, brand_new_listings=brand_new_listings, carousel_listings=carousel_listings, just_listed_listings=just_listed, gcb_listings=gcb_listings, sentosa_listings=sentosa_listings),
     )
 
 
@@ -262,13 +515,13 @@ def listings():
     selected_school = request.args.get("school", "").strip()
     selected_mrt = request.args.get("mrt", "").strip()
     category_types = LANDED_TYPES if selected_category == "landed" else CONDO_TYPES if selected_category == "condo" else None
-    filtered_listings = [listing for listing in LISTINGS if (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_launch")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
+    filtered_listings = [listing for listing in LISTINGS if listing.get("is_listed") and (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_launch")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
     return render_template("listings.html", **page_context("listings", listings=filtered_listings, districts=districts, property_types=property_types, selected_districts=selected_districts, selected_types=selected_types, query=query, selected_school=selected_school, selected_mrt=selected_mrt))
 
 
 @app.route("/new-launches")
 def launches():
-    launch_listings = [listing for listing in LISTINGS if listing.get("is_launch")]
+    launch_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing.get("is_launch")]
     districts = SINGAPORE_DISTRICTS
     property_types = PROPERTY_TYPES
     selected_districts = request.args.getlist("district")
@@ -306,10 +559,10 @@ def search_by_mrt():
 
 @app.route("/property/<path:property_name>")
 def property_detail(property_name):
-    listing = next((item for item in LISTINGS if item["name"] == property_name), None)
+    listing = next((item for item in LISTINGS if item.get("is_listed") and (item["id"] == property_name or item["name"] == property_name)), None)
     if listing is None:
         return "Property not found", 404
-    gallery = listing.get("gallery", [listing["image"]])
+    gallery = listing.get("gallery", [])
     return render_template("property_detail.html", **page_context("listings", listing=listing, gallery=gallery))
 
 

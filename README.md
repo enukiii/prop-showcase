@@ -16,3 +16,11 @@ Double-click `run.bat`. It installs the dependency, opens the website, and start
 Website address: `http://127.0.0.1:5000`
 
 Keep the black terminal window open while using the website. Press `Ctrl+C` in that window to stop it.
+
+## Property listing data
+
+The app reads property listings from `data/listings.json`. The original district CSV files are retained, but are no longer loaded by the app.
+
+Each JSON listing has a stable `id` for its detail-page URL. Edit its facts in the JSON record. Add optional marketing copy, highlights, nearby schools, and transport under `editorial`; keep `verified` set to `false` until those details have been checked. The app only displays editorial fields after `verified` is set to `true`.
+
+Listing media remains under `static/img/HousesIMG`. Name each folder `d<district>-<house-number>-<street-slug>` (for example, `d15-1-siglap-avenue`); use `unknown` when the house number is not supplied and `plot-<number>` for a named plot. Reference folders explicitly from the listing's `images` object in `data/listings.json`; images are never matched to listings by address. Use only `landing.<extension>`, `interior <number>.<extension>`, and `floor plan <number>.<extension>` filenames. Put the cover image in `landing`, property photos in `interiors`, and plans in `floorPlans`; the landing is not repeated in interiors, and interior images are not repeated in the main gallery. Supported formats are JPEG, PNG, WebP, GIF, and SVG.

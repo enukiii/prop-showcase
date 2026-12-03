@@ -46,7 +46,7 @@
         <div class="listing-grid home-card-grid" data-comps-grid>
         {% for listing in listings %}
         <article class="listing-card" data-district="{{ listing.location }}" data-category="{{ listing.category }}" hidden>
-            <div class="listing-image wireframe-image"{% if listing.image %} style="background-image: url('{{ listing.image }}');"{% endif %}>{% if not listing.image %}<span class="wireframe-label">PROPERTY IMAGE</span>{% endif %}</div>
+            <div class="listing-image wireframe-image"{% if listing.image %} style="background-image: url('{{ listing.image }}');"{% endif %}></div>
             <div class="listing-meta">
                 <div>
                     <p class="listing-location">{{ listing.location }}</p>
