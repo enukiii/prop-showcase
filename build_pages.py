@@ -1,7 +1,7 @@
 import re
 import shutil
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote, urlsplit
 
 from app import LISTINGS, app
 
@@ -24,9 +24,27 @@ def add_base_path(html):
         html,
         flags=re.IGNORECASE,
     )
-    return re.sub(
+    html = re.sub(
         r"""url\((?P<quote>["'])/(?!/|prop-showcase/)""",
         rf"url(\g<quote>{BASE_PATH}/",
+        html,
+        flags=re.IGNORECASE,
+    )
+
+    def add_route_slash(match):
+        url = match.group("url")
+        last_segment = url.rsplit("/", 1)[-1]
+        if (
+            url.startswith(f"{BASE_PATH}/static/")
+            or url.endswith("/")
+            or "." in last_segment
+        ):
+            return match.group(0)
+        return f"{match.group('prefix')}{url}/{match.group('suffix') or ''}"
+
+    return re.sub(
+        r"""(?P<prefix>\b(?:href|action)\s*=\s*["'])(?P<url>/prop-showcase/[^"'?#]*)(?P<suffix>[?#][^"']*)?""",
+        add_route_slash,
         html,
         flags=re.IGNORECASE,
     )
@@ -71,6 +89,10 @@ def build():
         r"""<link\b[^>]*\bhref=["'](?P<url>[^"']+\.css(?:\?[^"']*)?)["']""",
         re.IGNORECASE,
     )
+    internal_url_pattern = re.compile(
+        r"""\b(?:href|src|action|poster)=["'](?P<url>[^"']+)["']""",
+        re.IGNORECASE,
+    )
     css_prefix = f"{BASE_PATH}/static/"
     for page in written:
         html = page.read_text(encoding="utf-8")
@@ -86,6 +108,28 @@ def build():
             css_path = OUTPUT / url[len(BASE_PATH) + 1:].split("?", 1)[0]
             if not css_path.is_file():
                 raise FileNotFoundError(f"Generated stylesheet does not exist: {css_path}")
+
+        for match in internal_url_pattern.finditer(html):
+            path = urlsplit(match.group("url")).path
+            if path != BASE_PATH and not path.startswith(f"{BASE_PATH}/"):
+                continue
+            if path == BASE_PATH or path == f"{BASE_PATH}/":
+                target = OUTPUT / "index.html"
+            else:
+                relative_target = unquote(path[len(BASE_PATH) + 1:])
+                target = (OUTPUT / relative_target).resolve()
+                try:
+                    target.relative_to(OUTPUT.resolve())
+                except ValueError:
+                    raise ValueError(f"Generated URL escapes the site output: {match.group('url')}") from None
+                if target.is_dir():
+                    target /= "index.html"
+                elif not target.is_file() and not Path(relative_target).suffix:
+                    target /= "index.html"
+            if not target.is_file():
+                raise FileNotFoundError(
+                    f"Generated URL has no output file: {relative_page} -> {match.group('url')}"
+                )
 
     print(f"Built {len(written)} pages and copied static assets to {OUTPUT}")
 
