@@ -3,11 +3,9 @@ from pathlib import Path
 from urllib.parse import quote
 
 from flask import Flask, render_template, request
-from jinja2 import ChoiceLoader, FileSystemLoader
 import re
 
-app = Flask(__name__)
-app.jinja_loader = ChoiceLoader([FileSystemLoader(app.root_path), app.jinja_loader])
+app = Flask(__name__, template_folder=".")
 
 NAV_ITEMS = [
     ("All Listings", "listings"),
