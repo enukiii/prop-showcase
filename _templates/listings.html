@@ -71,13 +71,14 @@
 <section class="listing-grid listing-page-grid">
     {% for listing in listings %}
         <article class="listing-card" data-listing-card data-district="{{ listing.location }}" data-type="{{ listing.type }}" data-category="{% if listing.type in ['Terraced House', 'Inter-Terrace House', 'Corner Terrace', 'Semi-Detached House', 'Detached House', 'Detached Bungalow', 'Good Class Bungalow', 'Cluster House', 'Strata Landed'] %}landed{% elif listing.type in ['Condominium', 'Executive Condominium', 'Luxury Apartment', 'Penthouse', 'Service Residence'] %}condo{% else %}hdb{% endif %}" data-launch="{{ 'true' if listing.is_launch else 'false' }}" data-schools="{{ listing.schools_list }}" data-mrt="{{ listing.mrt }}" data-search="{{ (listing.name ~ ' ' ~ listing.location ~ ' ' ~ listing.type ~ ' ' ~ listing.tenure ~ ' ' ~ listing.price ~ ' ' ~ listing.details ~ ' ' ~ listing.description ~ ' ' ~ listing.features ~ ' ' ~ listing.schools_list ~ ' ' ~ listing.mrt)|lower }}">
+            <a class="listing-card-link" href="{{ url_for('property_detail', property_name=listing.id) }}" aria-label="View property: {{ listing.name }}"></a>
             <div class="listing-image wireframe-image"{% if listing.image %} style="background-image: url('{{ listing.image }}');"{% endif %}>
                 {% if listing.tag %}<span class="tag">{{ listing.tag }}</span>{% endif %}
             </div>
             <div class="listing-meta">
                 <div>
                     <p class="listing-location">{{ listing.location }}</p>
-                    <h3><a href="{{ url_for('property_detail', property_name=listing.id) }}">{{ listing.name }}</a></h3>
+                    <h3>{{ listing.name }}</h3>
                     <div class="property-pills"><span>{{ listing.type }}</span><span>{{ listing.tenure|default('Freehold') }}</span></div>
                     <small>{{ listing.details }}</small>
                 </div>
