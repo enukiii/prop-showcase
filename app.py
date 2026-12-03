@@ -498,7 +498,7 @@ def home():
         if listing.get("is_listed") and "sentosa" in f"{listing['name']} {listing['location']}".casefold()
     ]
     return render_template(
-        "home.html",
+        "index.html",
         **page_context("home", launch_listings=launch_listings, brand_new_listings=brand_new_listings, carousel_listings=carousel_listings, just_listed_listings=just_listed, gcb_listings=gcb_listings, sentosa_listings=sentosa_listings),
     )
 
