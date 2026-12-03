@@ -220,7 +220,6 @@
         <button type="submit" aria-label="Search properties">↗</button>
     </form>
     <main>{% block content %}{% endblock %}</main>
-    {% if active_page not in ['home', 'postal-districts'] %}{% include '_just_listed.html' %}{% endif %}
     <footer class="site-footer">
         <nav class="footer-property-links" aria-label="Property listings">
             <section class="footer-link-group">

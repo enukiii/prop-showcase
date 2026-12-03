@@ -67,6 +67,26 @@ def build():
             request_path = f"/property/{listing_id}"
             written.append(export_page(client, request_path, request_path))
 
+    css_link_pattern = re.compile(
+        r"""<link\b[^>]*\bhref=["'](?P<url>[^"']+\.css(?:\?[^"']*)?)["']""",
+        re.IGNORECASE,
+    )
+    css_prefix = f"{BASE_PATH}/static/"
+    for page in written:
+        html = page.read_text(encoding="utf-8")
+        relative_page = page.relative_to(OUTPUT)
+        if re.search(r"\{%|\{\{", html):
+            raise RuntimeError(f"Generated page contains unrendered Jinja syntax: {relative_page}")
+
+        css_urls = [match.group("url") for match in css_link_pattern.finditer(html)]
+        local_css_urls = [url for url in css_urls if url.startswith(css_prefix)]
+        if not local_css_urls:
+            raise RuntimeError(f"Generated page has no local stylesheet links: {relative_page}")
+        for url in local_css_urls:
+            css_path = OUTPUT / url[len(BASE_PATH) + 1:].split("?", 1)[0]
+            if not css_path.is_file():
+                raise FileNotFoundError(f"Generated stylesheet does not exist: {css_path}")
+
     print(f"Built {len(written)} pages and copied static assets to {OUTPUT}")
 
 
