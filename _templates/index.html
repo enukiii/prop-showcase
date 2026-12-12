@@ -34,13 +34,6 @@
 		</div>
 		{% endif %}
 	</section>
-	<section class="home-listing-section home-seo-intro">
-		<div class="home-section-heading">
-			<h1>Landed Property for Sale in Singapore</h1>
-			<p>Explore Singapore landed homes, including terrace, semi-detached and detached houses, as well as luxury homes and Good Class Bungalows. Browse current listings by neighbourhood and property type.</p>
-			<p><a href="{{ url_for('landed_properties') }}">Browse landed homes</a> · <a href="{{ url_for('good_class_bungalows') }}">Explore Good Class Bungalows</a></p>
-		</div>
-	</section>
 	{% if brand_new_listings %}
 	<section class="home-listing-section">
 		<div class="home-section-heading"><h2>Brand-New Landed Properties <em>For Sale</em></h2><a class="button button-dark" href="{{ url_for('landed_properties') }}">View all listings <span>↗</span></a></div>

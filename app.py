@@ -497,12 +497,12 @@ def home():
         and listing.get("is_brand_new")
     ]
     brand_new_listings.sort(key=lambda listing: not listing.get("is_featured", False))
+    homepage_brand_new_ids = {listing["id"] for listing in brand_new_listings[:4]}
     carousel_candidates = [
-        listing for listing in launch_listings
-        if listing.get("image")
-    ] + [
-        listing for listing in LISTINGS
-        if listing.get("is_listed") and listing.get("image") and not listing.get("is_launch")
+        listing for listing in brand_new_listings
+        if listing["id"] not in homepage_brand_new_ids
+        and listing["type"] in LANDED_TYPES
+        and listing.get("image")
     ]
     carousel_listings = []
     seen_images = set()
