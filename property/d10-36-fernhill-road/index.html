@@ -67,8 +67,8 @@
     <link rel="stylesheet" href="/static/resources-dark-final.css">
     <link rel="stylesheet" href="/static/logo-final.css">
     <link rel="stylesheet" href="/static/header-final.css">
-    <link rel="stylesheet" href="/static/mobile-final.css">
-    <link rel="stylesheet" href="/static/nav-dropdown-theme.css?v=5">
+    <link rel="stylesheet" href="/static/mobile-final.css?v=8">
+    <link rel="stylesheet" href="/static/nav-dropdown-theme.css?v=10">
     <link rel="stylesheet" href="/static/school-search.css">
     <link rel="stylesheet" href="/static/contact-faq.css">
     <link rel="stylesheet" href="/static/buy-with-us.css">
@@ -110,6 +110,10 @@
             
             <a class="mega-item" href="/all-listings/?category=landed&amp;status=brand-new">
                 <span class="mega-item-text"><strong>Brand-New Landed</strong><span>Newly built homes, ready for a new chapter.</span></span>
+            </a>
+            
+            <a class="mega-item mega-item-mobile-only" href="/new-launches/">
+                <span class="mega-item-text"><strong>New Launches</strong><span>Explore new homes and developments.</span></span>
             </a>
             
             <a class="mega-item" href="/all-listings/?category=landed&amp;status=resale">
@@ -159,7 +163,7 @@
             
             
             
-            <div class="nav-dropdown">
+            <div class="nav-dropdown nav-dropdown-launches">
                 <a class="" href="/new-launches/">New Launches</a>
                 <div class="nav-dropdown-menu">
                     
@@ -345,9 +349,7 @@
             <a class="" href="/contact/">Contact</a>
             
             
-            <a class="mobile-menu-action" href="/contact/">Book a conversation <span>↗</span></a>
         </nav>
-        <a class="header-action" href="/contact/">Book a conversation <span>↗</span></a>
     </header>
     <form class="site-search" id="site-search" action="/all-listings/" method="get" role="search">
         <label for="site-search-input">Search properties</label>
@@ -716,11 +718,60 @@
 
         const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
         const mainNavigation = document.querySelector('.main-nav');
+        const mobileNavMedia = window.matchMedia('(max-width: 700px)');
+        const closeMobileNavigation = () => {
+            mobileMenuToggle?.setAttribute('aria-expanded', 'false');
+            mobileMenuToggle?.setAttribute('aria-label', 'Open navigation');
+            mainNavigation?.classList.remove('is-open');
+            mainNavigation?.querySelectorAll('.nav-dropdown.is-open').forEach((dropdown) => {
+                dropdown.classList.remove('is-open');
+                dropdown.querySelector(':scope > a')?.setAttribute('aria-expanded', 'false');
+            });
+        };
+
         mobileMenuToggle?.addEventListener('click', () => {
             const isOpen = mobileMenuToggle.getAttribute('aria-expanded') === 'true';
-            mobileMenuToggle.setAttribute('aria-expanded', String(!isOpen));
-            mobileMenuToggle.setAttribute('aria-label', isOpen ? 'Open navigation' : 'Close navigation');
-            mainNavigation?.classList.toggle('is-open', !isOpen);
+            if (isOpen) {
+                closeMobileNavigation();
+                return;
+            }
+            mobileMenuToggle.setAttribute('aria-expanded', 'true');
+            mobileMenuToggle.setAttribute('aria-label', 'Close navigation');
+            mainNavigation?.classList.add('is-open');
+        });
+
+        mainNavigation?.querySelectorAll('.nav-dropdown > a').forEach((dropdownToggle) => {
+            dropdownToggle.setAttribute('aria-haspopup', 'true');
+            dropdownToggle.setAttribute('aria-expanded', 'false');
+            dropdownToggle.addEventListener('click', (event) => {
+                if (!mobileNavMedia.matches) return;
+                event.preventDefault();
+                const dropdown = dropdownToggle.parentElement;
+                const isOpen = dropdown?.classList.contains('is-open');
+                mainNavigation.querySelectorAll('.nav-dropdown.is-open').forEach((openDropdown) => {
+                    openDropdown.classList.remove('is-open');
+                    openDropdown.querySelector(':scope > a')?.setAttribute('aria-expanded', 'false');
+                });
+                if (!isOpen && dropdown) {
+                    dropdown.classList.add('is-open');
+                    dropdownToggle.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
+
+        mainNavigation?.querySelectorAll('a').forEach((link) => {
+            const isDropdownToggle = link.parentElement?.classList.contains('nav-dropdown')
+                && link.parentElement.parentElement === mainNavigation;
+            if (isDropdownToggle) return;
+            link.addEventListener('click', () => {
+                if (mobileNavMedia.matches) closeMobileNavigation();
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && mobileNavMedia.matches) {
+                closeMobileNavigation();
+            }
         });
 
     </script>
