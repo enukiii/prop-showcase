@@ -53,6 +53,67 @@
     min-height: 44px;
 }
 
+@media (min-width: 851px) {
+    .property-portal .mobile-search-toggle {
+        align-items: center;
+        background: transparent;
+        border: 1px solid #6d5a37;
+        color: #e0c27e;
+        cursor: pointer;
+        display: flex;
+        font-size: 24px;
+        height: 32px;
+        justify-content: center;
+        line-height: 1;
+        padding: 0 6px 2px;
+        width: 32px;
+    }
+
+    .property-portal .site-search.is-open {
+        align-items: center;
+        background: #0b0b0b;
+        border-bottom: 1px solid #40382b;
+        display: flex;
+        gap: 10px;
+        padding: 14px max(calc(5vw + 12px), calc((100% - 1280px) / 2));
+        position: relative;
+        z-index: 9;
+    }
+
+    .property-portal .site-search label {
+        clip: rect(0 0 0 0);
+        height: 1px;
+        overflow: hidden;
+        position: absolute;
+        width: 1px;
+    }
+
+    .property-portal .site-search input {
+        background: #201f1c;
+        border: 1px solid #6d5a37;
+        color: #f4efe5;
+        flex: 1;
+        font-family: var(--sans);
+        font-size: 14px;
+        min-width: 0;
+        padding: 12px;
+    }
+
+    .property-portal .site-search input::placeholder {
+        color: var(--muted);
+    }
+
+    .property-portal .site-search button {
+        background: var(--gold-soft, #e0c27e);
+        border: 0;
+        color: #17130d;
+        cursor: pointer;
+        font-size: 18px;
+        height: 38px;
+        width: 42px;
+    }
+}
+
 @media (max-width: 700px) {
     html,
     body,
