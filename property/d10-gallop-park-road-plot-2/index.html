@@ -37,6 +37,7 @@
     <link rel="stylesheet" href="/static/toolbar-alignment-final.css">
     <link rel="stylesheet" href="/static/listing-layout-final.css">
     <link rel="stylesheet" href="/static/listing-unified-final.css">
+    <link rel="stylesheet" href="/static/property-share.css?v=1">
     <link rel="stylesheet" href="/static/contact-final.css">
     <link rel="stylesheet" href="/static/luxury-theme.css">
     <link rel="stylesheet" href="/static/blue-luxury-theme.css">
@@ -93,16 +94,16 @@
         <div class="mega-column">
             <p class="mega-column-heading">By property type</p>
             
-            <a class="mega-item" href="/new-launches/?category=landed">
+            <a class="mega-item" href="/all-listings/?category=landed&amp;status=brand-new">
                 <span class="mega-item-text"><strong>Brand-New Landed</strong><span>Newly built homes, ready for a new chapter.</span></span>
             </a>
             
-            <a class="mega-item" href="/all-listings/?category=landed">
+            <a class="mega-item" href="/all-listings/?category=landed&amp;status=resale">
                 <span class="mega-item-text"><strong>Resale Landed</strong><span>Established homes in familiar neighbourhoods.</span></span>
             </a>
             
             <a class="mega-item" href="/all-listings/?category=condo">
-                <span class="mega-item-text"><strong>Condos &amp; Apartments</strong><span>Find your next city or neighbourhood home.</span></span>
+                <span class="mega-item-text"><strong>Condominium</strong><span>Find your next city or neighbourhood home.</span></span>
             </a>
             
             <a class="mega-item" href="/all-listings/?type=Good+Class+Bungalow">
@@ -157,12 +158,12 @@
         <div class="mega-column">
             <p class="mega-column-heading">New homes</p>
             
-            <a class="mega-item" href="/new-launches/?category=landed">
+            <a class="mega-item" href="/all-listings/?category=landed&amp;status=brand-new">
                 <span class="mega-item-text"><strong>Brand-New Landed</strong><span>Newly built terraces, semi-Ds and bungalows.</span></span>
             </a>
             
             <a class="mega-item" href="/new-launches/?category=condo">
-                <span class="mega-item-text"><strong>Condos &amp; Apartments</strong><span>Explore new residential developments.</span></span>
+                <span class="mega-item-text"><strong>Condominium</strong><span>Explore new residential developments.</span></span>
             </a>
             
         </div>
@@ -347,8 +348,12 @@
             <div class="gallery-slide wireframe-image active" style="background-image: url('/static/img/HousesIMG/d10-plot-2-gallop-park-road/landing.jpg');"></div>
         
         <div class="gallery-overlay"><p class="eyebrow">D10 Tanglin / Holland / Bukit Timah</p><h1>Plot 2 Gallop Park Road</h1><div class="property-overlay-meta"><span>Brand new</span><span>Semi-Detached House</span><span>Freehold</span><span>5 beds  ·  — baths  ·  Land 2,583 sq ft</span><strong>S$12,500,000</strong></div></div>
+        <button class="property-share-button" type="button" data-share-property data-share-title="Plot 2 Gallop Park Road" aria-label="Share Plot 2 Gallop Park Road">
+            <span aria-hidden="true">↗</span> Share
+        </button>
         
     </div>
+    <p class="property-share-status" data-share-status role="status" aria-live="polite" aria-atomic="true"></p>
     <section class="property-overview">
         <div><p class="eyebrow">Property overview</p><h2>About this property</h2></div>
         <div class="property-overview-copy">
@@ -435,19 +440,25 @@
             </ul>
         </div>
         <form class="property-enquiry-form" data-enquiry-form>
+            <div class="property-whatsapp-option">
+                <a class="button button-dark property-whatsapp-button" href="https://wa.me/6592977999?text=Hi%20Gary%2C%20I%20am%20interested%20in%20Plot%202%20Gallop%20Park%20Road%20%28Semi-Detached%20House%29%20listed%20at%20S%2412%2C500%2C000.%20Could%20you%20please%20share%20more%20details%20and%20arrange%20a%20viewing%3F" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp <span aria-hidden="true">↗</span></a>
+                <p class="property-whatsapp-note">Opens WhatsApp with a property-specific message. Review it and send it to the agent.</p>
+            </div>
+            <div class="property-enquiry-divider"><span>Or send an email enquiry</span></div>
             <label><span>Name</span><input name="name" type="text" required minlength="2" autocomplete="name" placeholder="Name"><small class="field-error" data-error-for="name"></small></label>
             <label><span>Email</span><input name="email" type="email" required autocomplete="email" placeholder="Email"><small class="field-error" data-error-for="email"></small></label>
             <label><span>Phone</span><input name="phone" type="tel" required minlength="8" maxlength="20" autocomplete="tel" placeholder="Phone"><small class="field-error" data-error-for="phone"></small></label>
             <label><span>Message</span><textarea name="message" rows="3" minlength="10" required placeholder="Message">I am interested in Plot 2 Gallop Park Road.</textarea><small class="field-error" data-error-for="message"></small></label>
             <div class="property-enquiry-actions">
                 <label class="property-enquiry-consent"><input name="consent" type="checkbox" required><span>I agree to be contacted about this property.</span></label>
-                <button class="button button-dark" type="submit">Submit <span>↗</span></button>
+                <button class="button button-dark" type="submit">Email about this property <span>↗</span></button>
             </div>
             <small class="field-error consent-error" data-error-for="consent"></small>
-            <p class="property-enquiry-note" data-enquiry-note>Submitting opens your email app with the enquiry ready to send.</p>
+            <p class="property-enquiry-note" data-enquiry-note>Submitting opens your email app; review the message there and send it.</p>
         </form>
     </section>
 </section>
+<script src="/static/property-share.js?v=1" defer></script>
 <script>
 (() => {
     const lightbox = document.querySelector('[data-floor-plan-lightbox]');
@@ -591,13 +602,13 @@
             </section>
             <section class="footer-link-group">
                 <h2>Buy brand new landed homes in Singapore</h2>
-                <a href="/new-launches/?category=landed">All Brand New Landed Properties</a>
-                <a href="/new-launches/?category=landed&amp;type=Inter-Terrace+House">Brand New Inter Terraces</a>
-                <a href="/new-launches/?category=landed&amp;type=Corner+Terrace">Brand New Corner Terraces</a>
-                <a href="/new-launches/?category=landed&amp;type=Semi-Detached+House">Brand New Semi-Detached Houses</a>
-                <a href="/new-launches/?category=landed&amp;type=Detached+House">Brand New Detached Houses</a>
-                <a href="/new-launches/?category=landed&amp;type=Detached+Bungalow">Brand New Detached Bungalows</a>
-                <a href="/new-launches/?category=landed&amp;type=Good+Class+Bungalow">Brand New Good Class Bungalows</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new">All Brand New Landed Properties</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Inter-Terrace+House">Brand New Inter Terraces</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Corner+Terrace">Brand New Corner Terraces</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Semi-Detached+House">Brand New Semi-Detached Houses</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Detached+House">Brand New Detached Houses</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Detached+Bungalow">Brand New Detached Bungalows</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Good+Class+Bungalow">Brand New Good Class Bungalows</a>
             </section>
             <section class="footer-link-group">
                 <h2>Buy resale landed homes in Singapore</h2>

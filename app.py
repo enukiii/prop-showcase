@@ -16,6 +16,13 @@ NAV_ITEMS = [
     ("Contact", "contact"),
 ]
 
+AGENT_WHATSAPP_NUMBERS = {
+    "Gary": "6592977999",
+    "Sean": "6588008688",
+    "Joyce": "6598238282",
+    "Lynn": "6592283805",
+}
+
 SINGAPORE_DISTRICTS = [
     "D01 Raffles Place / Marina Bay",
     "D02 Shenton Way / Tanjong Pagar",
@@ -232,6 +239,11 @@ def load_listings():
         address = str(record.get("address", "")).strip()
         property_type = editorial.get("propertyType") or record.get("propertyType", "")
         condition = str(record.get("condition", "")).strip()
+        tag = str(record.get("tag", "")).strip()
+        lister = str(record.get("lister") or "").strip()
+        agent_name = lister if lister in AGENT_WHATSAPP_NUMBERS else "Gary"
+        is_launch = bool(record.get("isLaunch", False))
+        is_brand_new = tag.casefold() == "brand new"
         bedrooms = _display_count(record.get("bedrooms"))
         bathrooms = _display_count(record.get("bathrooms"))
         land_size = _format_area(record.get("landSizeSqft"))
@@ -282,7 +294,9 @@ def load_listings():
             "mrt": next((item.get("destination", "") for item in transport if "mrt" in item.get("destination", "").casefold()), ""),
             "facing": record.get("facing", ""),
             "developer": record.get("developer", ""),
-            "lister": record.get("lister", ""),
+            "lister": lister,
+            "agent_name": agent_name,
+            "agent_whatsapp_number": AGENT_WHATSAPP_NUMBERS[agent_name],
             "collection": editorial.get("collection", ""),
             "note": editorial.get("note", ""),
             "floor_plan_description": editorial.get("floorPlanDescription", ""),
@@ -295,14 +309,15 @@ def load_listings():
             "verification_notes": editorial.get("verificationNotes", []),
             "floor_plan": "",
             "video_url": editorial.get("videoUrl", ""),
-            "is_launch": bool(record.get("isLaunch", False)),
+            "is_launch": is_launch,
+            "is_brand_new": is_brand_new,
             "is_listed": record.get("listed", True) is not False,
             "image": media["image"],
             "gallery": media["gallery"],
             "interior_images": media["interior_images"],
             "floor_plan_images": media["floor_plan_images"],
             "documents": media["documents"],
-            "tag": record.get("tag", ""),
+            "tag": tag,
             "is_featured": bool(record.get("isFeatured", False)),
         })
 
@@ -466,18 +481,10 @@ def shared_property_context():
 @app.route("/")
 def home():
     launch_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing.get("is_launch")]
-    explicitly_branded_new = [
+    brand_new_listings = [
         listing for listing in LISTINGS
         if listing.get("is_listed")
-        and (
-            listing.get("condition", "").casefold() == "brand new"
-            or str(listing.get("tag", "")).casefold() == "brand new"
-        )
-    ]
-    explicitly_branded_new_ids = {listing["id"] for listing in explicitly_branded_new}
-    brand_new_listings = explicitly_branded_new + [
-        listing for listing in launch_listings
-        if listing["id"] not in explicitly_branded_new_ids
+        and listing.get("is_brand_new")
     ]
     brand_new_listings.sort(key=lambda listing: not listing.get("is_featured", False))
     carousel_candidates = [
@@ -496,10 +503,9 @@ def home():
         carousel_listings.append(listing)
         if len(carousel_listings) == 4:
             break
-    brand_new_ids = {listing["id"] for listing in brand_new_listings}
     just_listed = [
         listing for listing in reversed(LISTINGS)
-        if listing.get("is_listed") and not listing.get("is_launch") and listing["id"] not in brand_new_ids
+        if listing.get("is_listed") and not listing.get("is_brand_new")
     ][:4]
     gcb_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing["type"] == "Good Class Bungalow"]
     sentosa_listings = [
@@ -517,25 +523,32 @@ def listings():
     districts = SINGAPORE_DISTRICTS
     property_types = PROPERTY_TYPES
     selected_districts = request.args.getlist("district")
-    selected_types = request.args.getlist("type")
     selected_category = request.args.get("category", "").strip().casefold()
+    selected_types = request.args.getlist("type")
+    if selected_category == "condo" and not selected_types:
+        selected_types = ["Condominium"]
     sale_status = request.args.get("status", "").strip().casefold()
     query = request.args.get("q", "").strip()
     selected_school = request.args.get("school", "").strip()
     selected_mrt = request.args.get("mrt", "").strip()
     category_types = LANDED_TYPES if selected_category == "landed" else CONDO_TYPES if selected_category == "condo" else None
-    filtered_listings = [listing for listing in LISTINGS if listing.get("is_listed") and (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_launch")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
-    return render_template("listings.html", **page_context("listings", listings=filtered_listings, districts=districts, property_types=property_types, selected_districts=selected_districts, selected_types=selected_types, query=query, selected_school=selected_school, selected_mrt=selected_mrt))
+    filtered_listings = [listing for listing in LISTINGS if listing.get("is_listed") and (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_brand_new")) and (sale_status != "brand-new" or listing.get("is_brand_new")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
+    return render_template("listings.html", **page_context("listings", listings=filtered_listings, districts=districts, property_types=property_types, selected_districts=selected_districts, selected_types=selected_types, selected_category=selected_category, query=query, selected_school=selected_school, selected_mrt=selected_mrt, sale_status=sale_status))
 
 
 @app.route("/new-launches")
 def launches():
-    launch_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing.get("is_launch")]
+    launch_listings = [
+        listing for listing in LISTINGS
+        if listing.get("is_listed") and (listing.get("is_launch") or listing.get("is_brand_new"))
+    ]
     districts = SINGAPORE_DISTRICTS
     property_types = PROPERTY_TYPES
     selected_districts = request.args.getlist("district")
-    selected_types = request.args.getlist("type")
     launch_category = request.args.get("category", "").strip().casefold()
+    selected_types = request.args.getlist("type")
+    if launch_category == "condo" and not selected_types:
+        selected_types = ["Condominium"]
     query = request.args.get("q", "").strip()
     category_types = LANDED_TYPES if launch_category == "landed" else CONDO_TYPES if launch_category == "condo" else None
     filtered_listings = [listing for listing in launch_listings if (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold())]

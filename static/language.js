@@ -2,6 +2,10 @@
     const translations = {
         'SS Property — Properties For Sale': 'SS Property — 新加坡房产',
         'All Listings - SS Property': '全部房源 - SS Property',
+        'All Resale Properties - SS Property': '全部转售房源 - SS Property',
+        'All Brand-New Landed Properties - SS Property': '全部全新有地房产 - SS Property',
+        'All Brand-New Properties - SS Property': '全部全新房产 - SS Property',
+        'All Condominium Properties - SS Property': '全部共管公寓房源 - SS Property',
         'Properties for Rent - SS Property': '出租房源 - SS Property',
         'Property Resources | SS Property': '房产资讯 | SS Property',
         'Market trends. | SS Property': '市场趋势 | SS Property',
@@ -19,6 +23,7 @@
         'Search properties': '搜索房产',
         'Search by name, district or property type': '按名称、区域或房产类型搜索',
         'Switch language': '切换语言',
+        'Share': '分享',
         'Open search': '打开搜索',
         'Open navigation': '打开导航',
         'Close navigation': '关闭导航',
@@ -28,6 +33,10 @@
         'Legal information': '法律信息',
         'Legal information': '法律信息',
         'All Listings': '全部房源',
+        'All Resale Properties': '全部转售房源',
+        'All Brand-New Landed Properties': '全部全新有地房产',
+        'All Brand-New Properties': '全部全新房产',
+        'All Condominium Properties': '全部共管公寓房源',
         'New Launches': '新楼盘',
         'Services': '服务',
         'Resources': '资讯',
@@ -43,7 +52,7 @@
         'Newly built homes, ready for a new chapter.': '崭新的住宅，开启生活新篇章。',
         'Resale Landed': '转售有地住宅',
         'Established homes in familiar neighbourhoods.': '坐落于成熟社区的住宅。',
-        'Condos & Apartments': '公寓与共管公寓',
+        'Condominium': '私人公寓',
         'Find your next city or neighbourhood home.': '寻找您在市区或心仪社区的理想居所。',
         "Explore Singapore's most exclusive landed homes.": '探索新加坡最尊贵的有地住宅。',
         'Properties for Rent': '出租房产',
@@ -498,7 +507,11 @@
         'Could': '这里会是',
         'be your next home?': '您的下一个家吗？',
         'SS Property / Enquire': 'SS Property / 房产咨询',
-        'Submitting opens your email app with the enquiry ready to send.': '提交后将打开您的电子邮件应用，并载入待发送的咨询内容。',
+        'Opens WhatsApp with a property-specific message. Review it and send it to the agent.': 'WhatsApp 将载入关于此房产的预设消息，您可检查后发送给房产顾问。',
+        'Or send an email enquiry': '或通过电子邮件咨询',
+        'Enquire on WhatsApp': '通过 WhatsApp 咨询',
+        'Email about this property': '通过电子邮件咨询此房产',
+        'Submitting opens your email app; review the message there and send it.': '提交后将打开您的电子邮件应用，请检查消息并发送。',
         'Nearby MRT and transport details available on request.': '附近地铁与交通详情请洽询。',
         'Private lift serving all floors (wheelchair accessible)': '私人电梯贯穿各层（适合轮椅通行）',
         '4 en-suite bedrooms': '4 间套房卧室',
@@ -522,7 +535,6 @@
         'Personal support from viewing to completion': '从看房到成交，全程提供专属支持',
         'Direct buyers and co-broke partners are welcome': '欢迎直接买家及合作经纪联系',
         'Message': '留言',
-        'Submit': '提交',
         'Please enter your name.': '请输入您的姓名。',
         'Please enter a valid email address.': '请输入有效的电子邮件地址。',
         'Please enter a valid phone number.': '请输入有效的电话号码。',
@@ -770,7 +782,9 @@
         if (Object.prototype.hasOwnProperty.call(translations, trimmed)) {
             return text.replace(trimmed, translations[trimmed]);
         }
-        let match = trimmed.match(/^(\d+) properties found$/);
+        let match = trimmed.match(/^Share (.+)$/);
+        if (match) return text.replace(trimmed, `分享${match[1]}`);
+        match = trimmed.match(/^(\d+) properties found$/);
         if (match) return text.replace(trimmed, `找到 ${match[1]} 套房源`);
         match = trimmed.match(/^(\d+) districts selected$/);
         if (match) return text.replace(trimmed, `已选择 ${match[1]} 个区域`);

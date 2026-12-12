@@ -35,7 +35,7 @@
 	</section>
 	{% if brand_new_listings %}
 	<section class="home-listing-section">
-		<div class="home-section-heading"><h2>Brand-New Landed Properties <em>For Sale</em></h2><a class="button button-dark" href="{{ url_for('listings') }}">View all listings <span>↗</span></a></div>
+		<div class="home-section-heading"><h2>Brand-New Landed Properties <em>For Sale</em></h2><a class="button button-dark" href="{{ url_for('listings', category='landed', status='brand-new') }}">View all listings <span>↗</span></a></div>
 		<div class="listing-grid home-card-grid">{% for listing in brand_new_listings[0:4] %}<article class="listing-card"><a class="listing-card-link" href="{{ url_for('property_detail', property_name=listing.id) }}" aria-label="View property: {{ listing.name }}"></a><div class="listing-image wireframe-image"{% if listing.image %} style="background-image: url('{{ listing.image }}');"{% endif %}>{% if listing.tag %}<span class="tag">{{ listing.tag }}</span>{% endif %}</div><div class="listing-meta"><div><p class="listing-location">{{ listing.location }}</p><h3>{{ listing.name }}</h3><div class="property-pills"><span>{{ listing.type }}</span><span>{{ listing.tenure|default('Freehold') }}</span></div><small>{{ listing.details }}</small></div><strong>{{ listing.price }}</strong></div></article>{% endfor %}</div>
 	</section>
 	{% endif %}

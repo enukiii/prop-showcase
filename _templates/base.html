@@ -37,6 +37,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='toolbar-alignment-final.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='listing-layout-final.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='listing-unified-final.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='property-share.css', v='1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='contact-final.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='luxury-theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='blue-luxury-theme.css') }}">
@@ -89,9 +90,9 @@
                         view_all_url=url_for('listings'),
                         col1_heading="By property type",
                         col1_items=[
-                            {"icon": "home", "title": "Brand-New Landed", "text": "Newly built homes, ready for a new chapter.", "url": url_for('launches', category='landed')},
-                            {"icon": "refresh", "title": "Resale Landed", "text": "Established homes in familiar neighbourhoods.", "url": url_for('listings', category='landed')},
-                            {"icon": "building", "title": "Condos & Apartments", "text": "Find your next city or neighbourhood home.", "url": url_for('listings', category='condo')},
+                            {"icon": "home", "title": "Brand-New Landed", "text": "Newly built homes, ready for a new chapter.", "url": url_for('listings', category='landed', status='brand-new')},
+                            {"icon": "refresh", "title": "Resale Landed", "text": "Established homes in familiar neighbourhoods.", "url": url_for('listings', category='landed', status='resale')},
+                            {"icon": "building", "title": "Condominium", "text": "Find your next city or neighbourhood home.", "url": url_for('listings', category='condo')},
                             {"icon": "gem", "title": "Good Class Bungalows", "text": "Explore Singapore's most exclusive landed homes.", "url": url_for('listings', type='Good Class Bungalow')},
                         ],
                         col2_heading="More ways to explore",
@@ -118,8 +119,8 @@
                         view_all_url=url_for('launches'),
                         col1_heading="New homes",
                         col1_items=[
-                            {"icon": "home", "title": "Brand-New Landed", "text": "Newly built terraces, semi-Ds and bungalows.", "url": url_for('launches', category='landed')},
-                            {"icon": "building", "title": "Condos & Apartments", "text": "Explore new residential developments.", "url": url_for('launches', category='condo')},
+                            {"icon": "home", "title": "Brand-New Landed", "text": "Newly built terraces, semi-Ds and bungalows.", "url": url_for('listings', category='landed', status='brand-new')},
+                            {"icon": "building", "title": "Condominium", "text": "Explore new residential developments.", "url": url_for('launches', category='condo')},
                         ],
                         col2_heading="More project types",
                         col2_items=[
@@ -235,13 +236,13 @@
             </section>
             <section class="footer-link-group">
                 <h2>Buy brand new landed homes in Singapore</h2>
-                <a href="{{ url_for('launches', category='landed') }}">All Brand New Landed Properties</a>
-                <a href="{{ url_for('launches', category='landed', type='Inter-Terrace House') }}">Brand New Inter Terraces</a>
-                <a href="{{ url_for('launches', category='landed', type='Corner Terrace') }}">Brand New Corner Terraces</a>
-                <a href="{{ url_for('launches', category='landed', type='Semi-Detached House') }}">Brand New Semi-Detached Houses</a>
-                <a href="{{ url_for('launches', category='landed', type='Detached House') }}">Brand New Detached Houses</a>
-                <a href="{{ url_for('launches', category='landed', type='Detached Bungalow') }}">Brand New Detached Bungalows</a>
-                <a href="{{ url_for('launches', category='landed', type='Good Class Bungalow') }}">Brand New Good Class Bungalows</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new') }}">All Brand New Landed Properties</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Inter-Terrace House') }}">Brand New Inter Terraces</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Corner Terrace') }}">Brand New Corner Terraces</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Semi-Detached House') }}">Brand New Semi-Detached Houses</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Detached House') }}">Brand New Detached Houses</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Detached Bungalow') }}">Brand New Detached Bungalows</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Good Class Bungalow') }}">Brand New Good Class Bungalows</a>
             </section>
             <section class="footer-link-group">
                 <h2>Buy resale landed homes in Singapore</h2>
