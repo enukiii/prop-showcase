@@ -4,7 +4,35 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}SS Property{% endblock %}</title>
+    <title>{% block title %}SS Property | Singapore Property{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}Explore Singapore landed homes, luxury properties and Good Class Bungalows for sale with SS Property.{% endblock %}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SS Property">
+    <meta property="og:title" content="{{ self.title()|striptags|trim }}">
+    <meta property="og:description" content="{{ self.meta_description()|striptags|trim }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta property="og:image" content="{{ site_url }}{{ url_for('static', filename='img/ssPropertyLOGO.png') }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ self.title()|striptags|trim }}">
+    <meta name="twitter:description" content="{{ self.meta_description()|striptags|trim }}">
+    <script type="application/ld+json">
+        {{ {
+            "@context": "https://schema.org",
+            "@type": "RealEstateAgent",
+            "@id": site_url ~ "/#real-estate-agent",
+            "name": "SS Property",
+            "url": site_url ~ "/",
+            "logo": site_url ~ url_for("static", filename="img/ssPropertyLOGO.png"),
+            "areaServed": {"@type": "Country", "name": "Singapore"},
+            "knowsAbout": [
+                "Singapore landed property",
+                "Good Class Bungalows",
+                "Singapore luxury homes",
+                "Singapore property sales"
+            ]
+        }|tojson }}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">

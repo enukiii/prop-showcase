@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ listing.name }} — SS Property{% endblock %}
+{% block meta_description %}{{ listing.type }} in {{ listing.location }}, Singapore. {{ listing.details }} Asking price: {{ listing.price }}. View property details with SS Property.{% endblock %}
 {% block content %}
 <section class="property-detail-page">
     <a class="back-link" href="{{ url_for('listings') }}">← Back to properties</a>

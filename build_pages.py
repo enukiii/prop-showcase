@@ -1,9 +1,10 @@
 import re
 import shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
-from app import LISTINGS, app
+from app import LISTINGS, SITE_URL, app
 
 
 ROOT = Path(__file__).resolve().parent
@@ -110,6 +111,31 @@ def publish_root_pages(pages):
     )
 
 
+def write_search_files(pages):
+    namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
+    ET.register_namespace("", namespace)
+    sitemap = ET.Element(f"{{{namespace}}}urlset")
+    for page in pages:
+        relative_path = page.relative_to(OUTPUT).as_posix()
+        if relative_path == "index.html":
+            route = "/"
+        elif relative_path.endswith("/index.html"):
+            route = f"/{relative_path[:-len('index.html')]}"
+        else:
+            continue
+        url = ET.SubElement(sitemap, f"{{{namespace}}}url")
+        ET.SubElement(url, f"{{{namespace}}}loc").text = f"{SITE_URL}{route}"
+
+    sitemap_path = OUTPUT / "sitemap.xml"
+    ET.ElementTree(sitemap).write(sitemap_path, encoding="utf-8", xml_declaration=True)
+    robots_path = OUTPUT / "robots.txt"
+    robots_path.write_text(
+        f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n",
+        encoding="utf-8",
+    )
+    return [sitemap_path, robots_path]
+
+
 def build():
     if OUTPUT.exists():
         shutil.rmtree(OUTPUT)
@@ -185,6 +211,7 @@ def build():
                     f"Generated URL has no output file: {relative_page} -> {match.group('url')}"
                 )
 
+    written.extend(write_search_files(written))
     publish_root_pages(written)
     print(f"Built {len(written)} pages in {OUTPUT} and published them to the repository root")
 

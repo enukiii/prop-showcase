@@ -6,6 +6,7 @@ from flask import Flask, render_template, request
 import re
 
 app = Flask(__name__, template_folder="_templates")
+SITE_URL = "https://ssproperty.sg"
 
 NAV_ITEMS = [
     ("All Listings", "listings"),
@@ -469,7 +470,16 @@ LISTINGS = load_listings()
 
 
 def page_context(active_page, **extra):
-    return {"active_page": active_page, "nav_items": NAV_ITEMS, **extra}
+    path = request.path
+    if path != "/" and not path.endswith("/") and "." not in path.rsplit("/", 1)[-1]:
+        path += "/"
+    return {
+        "active_page": active_page,
+        "nav_items": NAV_ITEMS,
+        "site_url": SITE_URL,
+        "canonical_url": f"{SITE_URL}{path}",
+        **extra,
+    }
 
 @app.context_processor
 def shared_property_context():
@@ -534,6 +544,64 @@ def listings():
     category_types = LANDED_TYPES if selected_category == "landed" else CONDO_TYPES if selected_category == "condo" else None
     filtered_listings = [listing for listing in LISTINGS if listing.get("is_listed") and (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_brand_new")) and (sale_status != "brand-new" or listing.get("is_brand_new")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
     return render_template("listings.html", **page_context("listings", listings=filtered_listings, districts=districts, property_types=property_types, selected_districts=selected_districts, selected_types=selected_types, selected_category=selected_category, query=query, selected_school=selected_school, selected_mrt=selected_mrt, sale_status=sale_status))
+
+
+@app.route("/landed-properties-for-sale")
+def landed_properties():
+    landed_listings = [
+        listing for listing in LISTINGS
+        if listing.get("is_listed") and listing["type"] in LANDED_TYPES
+    ]
+    return render_template(
+        "listings.html",
+        **page_context(
+            "listings",
+            listings=landed_listings,
+            districts=SINGAPORE_DISTRICTS,
+            property_types=PROPERTY_TYPES,
+            selected_districts=[],
+            selected_types=sorted(LANDED_TYPES),
+            selected_category="landed",
+            query="",
+            selected_school="",
+            selected_mrt="",
+            sale_status="",
+            seo_landing=True,
+            seo_title="Landed Property for Sale in Singapore | SS Property",
+            seo_description="Browse landed homes for sale in Singapore, including terrace houses, semi-detached homes, detached houses and Good Class Bungalows.",
+            seo_heading="Landed Property for Sale in Singapore",
+            seo_intro="Explore Singapore landed homes for sale, from terrace and semi-detached houses to detached homes and Good Class Bungalows. Browse current listings by district, property type and asking price.",
+        ),
+    )
+
+
+@app.route("/good-class-bungalows")
+def good_class_bungalows():
+    gcb_listings = [
+        listing for listing in LISTINGS
+        if listing.get("is_listed") and listing["type"] == "Good Class Bungalow"
+    ]
+    return render_template(
+        "listings.html",
+        **page_context(
+            "listings",
+            listings=gcb_listings,
+            districts=SINGAPORE_DISTRICTS,
+            property_types=PROPERTY_TYPES,
+            selected_districts=[],
+            selected_types=["Good Class Bungalow"],
+            selected_category="gcb",
+            query="",
+            selected_school="",
+            selected_mrt="",
+            sale_status="",
+            seo_landing=True,
+            seo_title="Good Class Bungalows for Sale in Singapore | SS Property",
+            seo_description="Explore current Good Class Bungalow (GCB) listings in Singapore. Contact SS Property for details on exclusive landed homes and private viewings.",
+            seo_heading="Good Class Bungalows for Sale in Singapore",
+            seo_intro="Explore Good Class Bungalow (GCB) listings in Singapore, with property details and viewing enquiries. Speak with SS Property about buying or selling an exclusive landed home.",
+        ),
+    )
 
 
 @app.route("/new-launches")
