@@ -5,8 +5,10 @@ contact/index.html
 data-protection/index.html
 disclaimer/index.html
 for-rent/index.html
+good-class-bungalows/index.html
 home-valuation/index.html
 index.html
+landed-properties-for-sale/index.html
 new-launches/index.html
 our-people/index.html
 privacy-policy/index.html
@@ -160,7 +162,9 @@ resources/news-articles/index.html
 resources/postal-districts/index.html
 resources/property-types/index.html
 resources/property-value-calculator/index.html
+robots.txt
 search-by-mrt/index.html
 search-by-school/index.html
 sell-with-us/index.html
 services/index.html
+sitemap.xml

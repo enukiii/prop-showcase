@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://ssproperty.sg/sitemap.xml
