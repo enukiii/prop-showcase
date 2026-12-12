@@ -1,17 +1,20 @@
 {% extends "base.html" %}
-{% block title %}{% if active_page == 'rent' %}Properties for Rent - SS Property{% else %}All Listings - SS Property{% endif %}{% endblock %}
+{% block title %}{% if seo_title|default('') %}{{ seo_title }}{% elif active_page == 'rent' %}Properties for Rent - SS Property{% elif sale_status|default('') == 'resale' %}All Resale Properties - SS Property{% elif sale_status|default('') == 'brand-new' %}{% if selected_category|default('') == 'landed' %}All Brand-New Landed Properties - SS Property{% else %}All Brand-New Properties - SS Property{% endif %}{% elif selected_category|default('') == 'condo' %}All Condominium Properties - SS Property{% else %}All Listings - SS Property{% endif %}{% endblock %}
+{% block meta_description %}{{ seo_description|default('Browse properties for sale in Singapore with SS Property. Explore current listings by district, property type and price.') }}{% endblock %}
 {% block content %}
 <section class="listing-page-head">
     <div>
         <p class="eyebrow">SS Property / Properties</p>
-        <h1>{% if active_page == 'launches' %}Newly Launched Properties <em>For Sale</em>{% elif active_page == 'rent' %}Properties <em>for rent.</em>{% else %}All properties <em>For Sale.</em>{% endif %}</h1>
-        <p>{% if active_page == 'launches' %}Browse our latest new launch homes and developments.{% elif active_page == 'rent' %}Explore homes available to rent across Singapore.{% else %}Explore our selection of homes across Singapore, chosen for their location, quality and potential.{% endif %}</p>
+        <h1 data-listing-page-title data-listing-page-type="{{ active_page }}">{% if seo_heading|default('') %}{{ seo_heading }}{% elif active_page == 'launches' %}Newly Launched Properties <em>For Sale</em>{% elif active_page == 'rent' %}Properties <em>for rent.</em>{% elif sale_status|default('') == 'resale' %}All Resale Properties <em>For Sale.</em>{% elif sale_status|default('') == 'brand-new' %}All Brand-New{% if selected_category|default('') == 'landed' %} Landed{% endif %} Properties <em>For Sale.</em>{% elif selected_category|default('') == 'condo' %}All Condominium Properties <em>For Sale.</em>{% else %}All properties <em>For Sale.</em>{% endif %}</h1>
+        <p>{% if seo_intro|default('') %}{{ seo_intro }}{% elif active_page == 'launches' %}Browse our latest new launch homes and developments.{% elif active_page == 'rent' %}Explore homes available to rent across Singapore.{% else %}Explore our selection of homes across Singapore, chosen for their location, quality and potential.{% endif %}</p>
     </div>
     <a class="button button-dark" href="{{ url_for('contact') }}">Find my property <span>↗</span></a>
 </section>
 <section class="listing-toolbar">
     <strong data-listing-count>{{ listings|length }} properties found</strong>
     <form method="get" class="listing-filters">
+        {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+        {% if sale_status %}<input type="hidden" name="status" value="{{ sale_status }}">{% endif %}
         <div class="district-filter property-type-filter">
             <span class="property-type-label" id="district-filter-label">District</span>
             <details class="property-type-picker property-district-picker" data-multiselect-picker="district">
@@ -70,7 +73,7 @@
 </section>
 <section class="listing-grid listing-page-grid">
     {% for listing in listings %}
-        <article class="listing-card" data-listing-card data-district="{{ listing.location }}" data-type="{{ listing.type }}" data-category="{% if listing.type in ['Terraced House', 'Inter-Terrace House', 'Corner Terrace', 'Semi-Detached House', 'Detached House', 'Detached Bungalow', 'Good Class Bungalow', 'Cluster House', 'Strata Landed'] %}landed{% elif listing.type in ['Condominium', 'Executive Condominium', 'Luxury Apartment', 'Penthouse', 'Service Residence'] %}condo{% else %}hdb{% endif %}" data-launch="{{ 'true' if listing.is_launch else 'false' }}" data-schools="{{ listing.schools_list }}" data-mrt="{{ listing.mrt }}" data-search="{{ (listing.name ~ ' ' ~ listing.location ~ ' ' ~ listing.type ~ ' ' ~ listing.tenure ~ ' ' ~ listing.price ~ ' ' ~ listing.details ~ ' ' ~ listing.description ~ ' ' ~ listing.features ~ ' ' ~ listing.schools_list ~ ' ' ~ listing.mrt)|lower }}">
+        <article class="listing-card" data-listing-card data-district="{{ listing.location }}" data-type="{{ listing.type }}" data-category="{% if listing.type in ['Terraced House', 'Inter-Terrace House', 'Corner Terrace', 'Semi-Detached House', 'Detached House', 'Detached Bungalow', 'Good Class Bungalow', 'Cluster House', 'Strata Landed'] %}landed{% elif listing.type in ['Condominium', 'Executive Condominium', 'Luxury Apartment', 'Penthouse', 'Service Residence'] %}condo{% else %}hdb{% endif %}" data-brand-new="{{ 'true' if listing.is_brand_new else 'false' }}" data-schools="{{ listing.schools_list }}" data-mrt="{{ listing.mrt }}" data-search="{{ (listing.name ~ ' ' ~ listing.location ~ ' ' ~ listing.type ~ ' ' ~ listing.tenure ~ ' ' ~ listing.price ~ ' ' ~ listing.details ~ ' ' ~ listing.description ~ ' ' ~ listing.features ~ ' ' ~ listing.schools_list ~ ' ' ~ listing.mrt)|lower }}">
             <a class="listing-card-link" href="{{ url_for('property_detail', property_name=listing.id) }}" aria-label="View property: {{ listing.name }}"></a>
             <div class="listing-image wireframe-image"{% if listing.image %} style="background-image: url('{{ listing.image }}');"{% endif %}>
                 {% if listing.tag %}<span class="tag">{{ listing.tag }}</span>{% endif %}

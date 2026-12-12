@@ -5,6 +5,20 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>News articles. | SS Property</title>
+    <meta name="description" content="Explore Singapore landed homes, luxury properties and Good Class Bungalows for sale with SS Property.">
+    <link rel="canonical" href="https://ssproperty.sg/resources/news-articles/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SS Property">
+    <meta property="og:title" content="News articles. | SS Property">
+    <meta property="og:description" content="Explore Singapore landed homes, luxury properties and Good Class Bungalows for sale with SS Property.">
+    <meta property="og:url" content="https://ssproperty.sg/resources/news-articles/">
+    <meta property="og:image" content="https://ssproperty.sg/static/img/ssPropertyLOGO.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="News articles. | SS Property">
+    <meta name="twitter:description" content="Explore Singapore landed homes, luxury properties and Good Class Bungalows for sale with SS Property.">
+    <script type="application/ld+json">
+        {"@context": "https://schema.org", "@id": "https://ssproperty.sg/#real-estate-agent", "@type": "RealEstateAgent", "areaServed": {"@type": "Country", "name": "Singapore"}, "knowsAbout": ["Singapore landed property", "Good Class Bungalows", "Singapore luxury homes", "Singapore property sales"], "logo": "https://ssproperty.sg/static/img/ssPropertyLOGO.png", "name": "SS Property", "url": "https://ssproperty.sg/"}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
@@ -37,6 +51,7 @@
     <link rel="stylesheet" href="/static/toolbar-alignment-final.css">
     <link rel="stylesheet" href="/static/listing-layout-final.css">
     <link rel="stylesheet" href="/static/listing-unified-final.css">
+    <link rel="stylesheet" href="/static/property-share.css?v=1">
     <link rel="stylesheet" href="/static/contact-final.css">
     <link rel="stylesheet" href="/static/luxury-theme.css">
     <link rel="stylesheet" href="/static/blue-luxury-theme.css">
@@ -52,8 +67,8 @@
     <link rel="stylesheet" href="/static/resources-dark-final.css">
     <link rel="stylesheet" href="/static/logo-final.css">
     <link rel="stylesheet" href="/static/header-final.css">
-    <link rel="stylesheet" href="/static/mobile-final.css">
-    <link rel="stylesheet" href="/static/nav-dropdown-theme.css?v=5">
+    <link rel="stylesheet" href="/static/mobile-final.css?v=10">
+    <link rel="stylesheet" href="/static/nav-dropdown-theme.css?v=11">
     <link rel="stylesheet" href="/static/school-search.css">
     <link rel="stylesheet" href="/static/contact-faq.css">
     <link rel="stylesheet" href="/static/buy-with-us.css">
@@ -93,16 +108,20 @@
         <div class="mega-column">
             <p class="mega-column-heading">By property type</p>
             
-            <a class="mega-item" href="/new-launches/?category=landed">
+            <a class="mega-item" href="/all-listings/?category=landed&amp;status=brand-new">
                 <span class="mega-item-text"><strong>Brand-New Landed</strong><span>Newly built homes, ready for a new chapter.</span></span>
             </a>
             
-            <a class="mega-item" href="/all-listings/?category=landed">
+            <a class="mega-item mega-item-mobile-only" href="/new-launches/">
+                <span class="mega-item-text"><strong>New Launches</strong><span>Explore new homes and developments.</span></span>
+            </a>
+            
+            <a class="mega-item" href="/all-listings/?category=landed&amp;status=resale">
                 <span class="mega-item-text"><strong>Resale Landed</strong><span>Established homes in familiar neighbourhoods.</span></span>
             </a>
             
             <a class="mega-item" href="/all-listings/?category=condo">
-                <span class="mega-item-text"><strong>Condos &amp; Apartments</strong><span>Find your next city or neighbourhood home.</span></span>
+                <span class="mega-item-text"><strong>Condominium</strong><span>Find your next city or neighbourhood home.</span></span>
             </a>
             
             <a class="mega-item" href="/all-listings/?type=Good+Class+Bungalow">
@@ -144,7 +163,7 @@
             
             
             
-            <div class="nav-dropdown">
+            <div class="nav-dropdown nav-dropdown-launches">
                 <a class="" href="/new-launches/">New Launches</a>
                 <div class="nav-dropdown-menu">
                     
@@ -157,12 +176,12 @@
         <div class="mega-column">
             <p class="mega-column-heading">New homes</p>
             
-            <a class="mega-item" href="/new-launches/?category=landed">
+            <a class="mega-item" href="/all-listings/?category=landed&amp;status=brand-new">
                 <span class="mega-item-text"><strong>Brand-New Landed</strong><span>Newly built terraces, semi-Ds and bungalows.</span></span>
             </a>
             
             <a class="mega-item" href="/new-launches/?category=condo">
-                <span class="mega-item-text"><strong>Condos &amp; Apartments</strong><span>Explore new residential developments.</span></span>
+                <span class="mega-item-text"><strong>Condominium</strong><span>Explore new residential developments.</span></span>
             </a>
             
         </div>
@@ -305,10 +324,6 @@
         <div class="mega-column">
             <p class="mega-column-heading">Get to know us</p>
             
-            <a class="mega-item" href="/about-us/">
-                <span class="mega-item-text"><strong>Our Company</strong><span>Get to know SS Property and our approach.</span></span>
-            </a>
-            
             <a class="mega-item" href="/our-people/">
                 <span class="mega-item-text"><strong>Our Team</strong><span>Meet the people behind your next move.</span></span>
             </a>
@@ -330,9 +345,7 @@
             <a class="" href="/contact/">Contact</a>
             
             
-            <a class="mobile-menu-action" href="/contact/">Book a conversation <span>↗</span></a>
         </nav>
-        <a class="header-action" href="/contact/">Book a conversation <span>↗</span></a>
     </header>
     <form class="site-search" id="site-search" action="/all-listings/" method="get" role="search">
         <label for="site-search-input">Search properties</label>
@@ -378,13 +391,13 @@
             </section>
             <section class="footer-link-group">
                 <h2>Buy brand new landed homes in Singapore</h2>
-                <a href="/new-launches/?category=landed">All Brand New Landed Properties</a>
-                <a href="/new-launches/?category=landed&amp;type=Inter-Terrace+House">Brand New Inter Terraces</a>
-                <a href="/new-launches/?category=landed&amp;type=Corner+Terrace">Brand New Corner Terraces</a>
-                <a href="/new-launches/?category=landed&amp;type=Semi-Detached+House">Brand New Semi-Detached Houses</a>
-                <a href="/new-launches/?category=landed&amp;type=Detached+House">Brand New Detached Houses</a>
-                <a href="/new-launches/?category=landed&amp;type=Detached+Bungalow">Brand New Detached Bungalows</a>
-                <a href="/new-launches/?category=landed&amp;type=Good+Class+Bungalow">Brand New Good Class Bungalows</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new">All Brand New Landed Properties</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Inter-Terrace+House">Brand New Inter Terraces</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Corner+Terrace">Brand New Corner Terraces</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Semi-Detached+House">Brand New Semi-Detached Houses</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Detached+House">Brand New Detached Houses</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Detached+Bungalow">Brand New Detached Bungalows</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Good+Class+Bungalow">Brand New Good Class Bungalows</a>
             </section>
             <section class="footer-link-group">
                 <h2>Buy resale landed homes in Singapore</h2>
@@ -446,11 +459,60 @@
 
         const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
         const mainNavigation = document.querySelector('.main-nav');
+        const mobileNavMedia = window.matchMedia('(max-width: 700px)');
+        const closeMobileNavigation = () => {
+            mobileMenuToggle?.setAttribute('aria-expanded', 'false');
+            mobileMenuToggle?.setAttribute('aria-label', 'Open navigation');
+            mainNavigation?.classList.remove('is-open');
+            mainNavigation?.querySelectorAll('.nav-dropdown.is-open').forEach((dropdown) => {
+                dropdown.classList.remove('is-open');
+                dropdown.querySelector(':scope > a')?.setAttribute('aria-expanded', 'false');
+            });
+        };
+
         mobileMenuToggle?.addEventListener('click', () => {
             const isOpen = mobileMenuToggle.getAttribute('aria-expanded') === 'true';
-            mobileMenuToggle.setAttribute('aria-expanded', String(!isOpen));
-            mobileMenuToggle.setAttribute('aria-label', isOpen ? 'Open navigation' : 'Close navigation');
-            mainNavigation?.classList.toggle('is-open', !isOpen);
+            if (isOpen) {
+                closeMobileNavigation();
+                return;
+            }
+            mobileMenuToggle.setAttribute('aria-expanded', 'true');
+            mobileMenuToggle.setAttribute('aria-label', 'Close navigation');
+            mainNavigation?.classList.add('is-open');
+        });
+
+        mainNavigation?.querySelectorAll('.nav-dropdown > a').forEach((dropdownToggle) => {
+            dropdownToggle.setAttribute('aria-haspopup', 'true');
+            dropdownToggle.setAttribute('aria-expanded', 'false');
+            dropdownToggle.addEventListener('click', (event) => {
+                if (!mobileNavMedia.matches) return;
+                event.preventDefault();
+                const dropdown = dropdownToggle.parentElement;
+                const isOpen = dropdown?.classList.contains('is-open');
+                mainNavigation.querySelectorAll('.nav-dropdown.is-open').forEach((openDropdown) => {
+                    openDropdown.classList.remove('is-open');
+                    openDropdown.querySelector(':scope > a')?.setAttribute('aria-expanded', 'false');
+                });
+                if (!isOpen && dropdown) {
+                    dropdown.classList.add('is-open');
+                    dropdownToggle.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
+
+        mainNavigation?.querySelectorAll('a').forEach((link) => {
+            const isDropdownToggle = link.parentElement?.classList.contains('nav-dropdown')
+                && link.parentElement.parentElement === mainNavigation;
+            if (isDropdownToggle) return;
+            link.addEventListener('click', () => {
+                if (mobileNavMedia.matches) closeMobileNavigation();
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && mobileNavMedia.matches) {
+                closeMobileNavigation();
+            }
         });
 
     </script>

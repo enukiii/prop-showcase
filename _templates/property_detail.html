@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ listing.name }} — SS Property{% endblock %}
+{% block meta_description %}{{ listing.type }} in {{ listing.location }}, Singapore. {{ listing.details }} Asking price: {{ listing.price }}. View property details with SS Property.{% endblock %}
 {% block content %}
 <section class="property-detail-page">
     <a class="back-link" href="{{ url_for('listings') }}">← Back to properties</a>
@@ -10,11 +11,15 @@
             <div class="gallery-slide wireframe-image active" style="background-image: url('{{ listing.image }}');"></div>
         {% endif %}
         <div class="gallery-overlay"><p class="eyebrow">{{ listing.location }}</p><h1>{{ listing.name }}</h1><div class="property-overlay-meta">{% if listing.condition %}<span>{{ listing.condition }}</span>{% endif %}<span>{{ listing.type }}</span><span>{{ listing.tenure|default('Freehold') }}</span><span>{{ listing.details }}</span><strong>{{ listing.price }}</strong></div></div>
+        <button class="property-share-button" type="button" data-share-property data-share-title="{{ listing.name }}" aria-label="Share {{ listing.name }}">
+            <span aria-hidden="true">↗</span> Share
+        </button>
         {% if gallery|length > 1 %}
         <button class="gallery-arrow gallery-prev" type="button" aria-label="Previous image">←</button><button class="gallery-arrow gallery-next" type="button" aria-label="Next image">→</button>
         <div class="gallery-count"><span class="gallery-current">01</span> / {{ gallery|length }}</div>
         {% endif %}
     </div>
+    <p class="property-share-status" data-share-status role="status" aria-live="polite" aria-atomic="true"></p>
     <section class="property-overview">
         <div><p class="eyebrow">Property overview</p><h2>About this property</h2></div>
         <div class="property-overview-copy">
@@ -120,19 +125,25 @@
             </ul>
         </div>
         <form class="property-enquiry-form" data-enquiry-form>
+            <div class="property-whatsapp-option">
+                <a class="button button-dark property-whatsapp-button" href="https://wa.me/{{ listing.agent_whatsapp_number }}?text={{ ('Hi ' ~ listing.agent_name ~ ', I am interested in ' ~ listing.name ~ ' (' ~ listing.type ~ ') listed at ' ~ listing.price ~ '. Could you please share more details and arrange a viewing?')|urlencode }}" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp <span aria-hidden="true">↗</span></a>
+                <p class="property-whatsapp-note">Opens WhatsApp with a property-specific message. Review it and send it to the agent.</p>
+            </div>
+            <div class="property-enquiry-divider"><span>Or send an email enquiry</span></div>
             <label><span>Name</span><input name="name" type="text" required minlength="2" autocomplete="name" placeholder="Name"><small class="field-error" data-error-for="name"></small></label>
             <label><span>Email</span><input name="email" type="email" required autocomplete="email" placeholder="Email"><small class="field-error" data-error-for="email"></small></label>
             <label><span>Phone</span><input name="phone" type="tel" required minlength="8" maxlength="20" autocomplete="tel" placeholder="Phone"><small class="field-error" data-error-for="phone"></small></label>
             <label><span>Message</span><textarea name="message" rows="3" minlength="10" required placeholder="Message">I am interested in {{ listing.name }}.</textarea><small class="field-error" data-error-for="message"></small></label>
             <div class="property-enquiry-actions">
                 <label class="property-enquiry-consent"><input name="consent" type="checkbox" required><span>I agree to be contacted about this property.</span></label>
-                <button class="button button-dark" type="submit">Submit <span>↗</span></button>
+                <button class="button button-dark" type="submit">Email about this property <span>↗</span></button>
             </div>
             <small class="field-error consent-error" data-error-for="consent"></small>
-            <p class="property-enquiry-note" data-enquiry-note>Submitting opens your email app with the enquiry ready to send.</p>
+            <p class="property-enquiry-note" data-enquiry-note>Submitting opens your email app; review the message there and send it.</p>
         </form>
     </section>
 </section>
+<script src="{{ url_for('static', filename='property-share.js', v='1') }}" defer></script>
 <script>
 (() => {
     const lightbox = document.querySelector('[data-floor-plan-lightbox]');

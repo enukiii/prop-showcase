@@ -1,6 +1,5 @@
 /* Shared mobile layout: keep the desktop composition, reduce density where space is limited. */
 .property-portal .mobile-menu-toggle,
-.property-portal .mobile-menu-action,
 .property-portal .mobile-search-toggle,
 .property-portal .language-toggle,
 .property-portal .site-search {
@@ -54,6 +53,67 @@
     min-height: 44px;
 }
 
+@media (min-width: 851px) {
+    .property-portal .mobile-search-toggle {
+        align-items: center;
+        background: transparent;
+        border: 1px solid #6d5a37;
+        color: #e0c27e;
+        cursor: pointer;
+        display: flex;
+        font-size: 24px;
+        height: 32px;
+        justify-content: center;
+        line-height: 1;
+        padding: 0 6px 2px;
+        width: 32px;
+    }
+
+    .property-portal .site-search.is-open {
+        align-items: center;
+        background: #0b0b0b;
+        border-bottom: 1px solid #40382b;
+        display: flex;
+        gap: 10px;
+        padding: 14px max(calc(5vw + 12px), calc((100% - 1280px) / 2));
+        position: relative;
+        z-index: 9;
+    }
+
+    .property-portal .site-search label {
+        clip: rect(0 0 0 0);
+        height: 1px;
+        overflow: hidden;
+        position: absolute;
+        width: 1px;
+    }
+
+    .property-portal .site-search input {
+        background: #201f1c;
+        border: 1px solid #6d5a37;
+        color: #f4efe5;
+        flex: 1;
+        font-family: var(--sans);
+        font-size: 14px;
+        min-width: 0;
+        padding: 12px;
+    }
+
+    .property-portal .site-search input::placeholder {
+        color: var(--muted);
+    }
+
+    .property-portal .site-search button {
+        background: var(--gold-soft, #e0c27e);
+        border: 0;
+        color: #17130d;
+        cursor: pointer;
+        font-size: 18px;
+        height: 38px;
+        width: 42px;
+    }
+}
+
 @media (max-width: 700px) {
     html,
     body,
@@ -70,7 +130,7 @@
     }
 
     .property-portal {
-        overflow-x: hidden;
+        overflow-x: clip;
     }
 
     .property-portal .site-header {
@@ -102,7 +162,7 @@
         align-items: center;
         background: transparent;
         border: 1px solid #6d5a37;
-        color: #e0c27e;
+        color: #f4efe5;
         cursor: pointer;
         display: flex;
         height: 36px;
@@ -110,10 +170,17 @@
     }
 
     .property-portal .mobile-search-toggle {
+        color: #e0c27e;
         font-size: 24px;
         line-height: 1;
         padding: 0 8px 4px;
         width: 36px;
+    }
+
+    .property-portal .language-toggle,
+    .property-portal .language-toggle.is-zh {
+        background: transparent;
+        color: #e0c27e;
     }
 
     .property-portal .mobile-menu-toggle {
@@ -160,7 +227,12 @@
         flex-direction: column;
         gap: 0;
         left: 0;
-        padding: 0 0 12px;
+        max-height: calc(100vh - 64px);
+        max-height: calc(100dvh - 64px);
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        overscroll-behavior: contain;
+        padding: 0;
         position: absolute;
         right: 0;
         top: 100%;
@@ -175,40 +247,133 @@
         width: 100%;
     }
 
+    .property-portal .main-nav .nav-dropdown-launches {
+        display: none;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu {
+        background: #111;
+        border: 0;
+        box-shadow: none;
+        display: none;
+        left: auto;
+        margin: 0;
+        min-width: 0;
+        opacity: 1;
+        padding: 0 12px 8px;
+        pointer-events: auto;
+        position: static;
+        right: auto;
+        transform: none;
+        visibility: visible;
+        width: 100%;
+    }
+
+    .property-portal .main-nav .nav-dropdown:hover > .nav-dropdown-menu,
+    .property-portal .main-nav .nav-dropdown:focus-within > .nav-dropdown-menu {
+        display: none;
+    }
+
+    .property-portal .main-nav .nav-dropdown.is-open > .nav-dropdown-menu {
+        display: block;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-menu {
+        margin: 0;
+        max-width: none;
+        padding: 0;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-menu-top {
+        align-items: center;
+        border-bottom: 1px solid #2d2a24;
+        display: flex;
+        justify-content: flex-start;
+        margin: 0;
+        max-width: none;
+        padding: 0 12px 6px;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-eyebrow {
+        display: none;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-view-all {
+        color: #f4efe5 !important;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 10px 0 !important;
+        width: auto;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu a {
+        min-height: 44px;
+        padding: 12px 12px 12px 18px;
+        text-transform: none;
+        white-space: normal;
+    }
+
     .property-portal .main-nav .nav-dropdown > a {
         align-items: center;
         display: flex;
         justify-content: space-between;
+        padding: 14px 18px;
     }
 
     .property-portal .main-nav > a,
     .property-portal .main-nav .nav-dropdown > a {
-        background: #232323;
+        background: #191919;
         box-sizing: border-box;
         letter-spacing: .06em;
         text-transform: uppercase;
     }
 
+    .property-portal .main-nav .nav-dropdown > a::after {
+        background: none;
+        border-bottom: 1px solid currentColor;
+        border-right: 1px solid currentColor;
+        content: "";
+        height: 7px;
+        position: static;
+        transform: rotate(45deg) translateY(-2px);
+        transition: transform .18s ease;
+        width: 7px;
+    }
+
+    .property-portal .main-nav .nav-dropdown.is-open > a::after {
+        transform: rotate(225deg) translate(-2px, -1px);
+    }
+
+    .property-portal .main-nav .nav-dropdown > a.active::after {
+        background: none !important;
+        display: block !important;
+        height: 7px;
+        left: auto;
+        right: auto;
+        width: 7px;
+    }
+
     .property-portal .main-nav a {
-        border-bottom: 1px solid #101010;
+        border-bottom: 1px solid #292929;
         color: #f4efe5 !important;
         font-size: 14px;
-        padding: 14px 2px;
+        padding: 14px 18px;
         width: 100%;
     }
 
-    .property-portal .main-nav a.active {
-        color: var(--gold-soft, #e0c27e) !important;
+    .property-portal .main-nav > a:last-child {
+        border-bottom: 0;
     }
 
-    .property-portal .main-nav .mobile-menu-action {
-        background: #0b0b0b;
-        border-bottom: 0;
-        border-top: 1px solid #2d2a24;
-        color: var(--gold-soft, #e0c27e) !important;
-        display: block;
-        margin-top: 8px;
-        padding: 17px 2px 8px;
+    .property-portal .main-nav a.active {
+        color: #f4efe5 !important;
+    }
+
+    .property-portal .main-nav a.active::after {
+        background: none;
+        bottom: auto;
+        height: auto;
+        right: auto;
     }
 
     .property-portal .site-search {
@@ -356,7 +521,7 @@
         padding-bottom: 10px;
         scroll-snap-type: x mandatory;
         scrollbar-width: none;
-        touch-action: pan-x;
+        touch-action: auto;
         width: calc(100% - 12vw);
     }
 
@@ -379,6 +544,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         overflow: visible;
         padding-bottom: 18px;
+        touch-action: auto;
     }
 
     .property-portal .home-listings-only .home-card-grid {
@@ -387,6 +553,7 @@
         grid-template-columns: repeat(2, minmax(0, 1fr));
         overflow: visible;
         padding-bottom: 18px;
+        touch-action: auto;
         width: 100%;
     }
 
@@ -416,7 +583,7 @@
         padding: 0 6vw 8px;
         scroll-snap-type: x mandatory;
         scrollbar-width: none;
-        touch-action: pan-x;
+        touch-action: auto;
     }
 
     .property-portal .about-image-grid::-webkit-scrollbar {

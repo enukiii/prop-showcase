@@ -18,6 +18,10 @@
     color: var(--ink, #f4efe5) !important;
 }
 
+.property-portal .mega-item-mobile-only {
+    display: none !important;
+}
+
 .property-portal .nav-dropdown-arrow {
     display: none;
 }
@@ -25,6 +29,12 @@
 @media (max-width: 850px) {
     .property-portal .nav-dropdown-arrow {
         display: inline-block;
+    }
+
+    @media (max-width: 700px) {
+        .property-portal .main-nav .nav-dropdown-menu .mega-item-mobile-only {
+            display: flex !important;
+        }
     }
 }
 
@@ -225,13 +235,19 @@
     .property-portal .mega-menu-footer p {
         color: #a99f91;
         font-size: 13px;
+        line-height: 1.5;
         margin: 0;
     }
 
     .property-portal .mega-menu .mega-menu-footer a {
+        align-items: center;
         color: var(--gold-soft, #e0c27e) !important;
+        display: inline-flex;
         font-size: 13px;
         font-weight: 600;
+        line-height: 1.5;
+        min-height: 0 !important;
+        padding: 0 16px !important;
     }
 }
 
@@ -254,6 +270,71 @@
         display: flex;
         gap: 0;
         padding: 10px 2px !important;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-menu-top {
+        border-bottom: 1px solid #292929;
+        justify-content: stretch;
+        margin: 0;
+        padding: 0;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-view-all {
+        align-items: center;
+        border: 0;
+        background-color: transparent !important;
+        color: var(--gold-soft, #e0c27e) !important;
+        display: flex;
+        font-size: 14px;
+        font-weight: 600;
+        justify-content: flex-start;
+        line-height: 1.35;
+        min-height: 48px;
+        padding: 0 16px !important;
+        text-decoration: none;
+        width: 100%;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-view-all span {
+        display: none;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-menu-columns {
+        padding: 0;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-item {
+        align-items: center;
+        border: 0;
+        border-bottom: 1px solid #292929;
+        border-radius: 0;
+        background-color: transparent !important;
+        box-sizing: border-box;
+        color: var(--gold-soft, #e0c27e) !important;
+        display: flex;
+        justify-content: flex-start;
+        margin: 0;
+        min-height: 48px;
+        padding: 0 16px !important;
+        text-decoration: none;
+        width: 100%;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-view-all:hover,
+    .property-portal .main-nav .nav-dropdown-menu .mega-view-all:focus,
+    .property-portal .main-nav .nav-dropdown-menu .mega-view-all:focus-visible,
+    .property-portal .main-nav .nav-dropdown-menu .mega-item:hover,
+    .property-portal .main-nav .nav-dropdown-menu .mega-item:focus,
+    .property-portal .main-nav .nav-dropdown-menu .mega-item:focus-visible {
+        background-color: transparent !important;
+        color: var(--gold-soft, #e0c27e) !important;
+    }
+
+    .property-portal .main-nav .nav-dropdown-menu .mega-item-text strong {
+        color: var(--gold-soft, #e0c27e);
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1.35;
     }
 }
 

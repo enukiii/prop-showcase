@@ -1,0 +1,48 @@
+.property-portal .property-share-button {
+    align-items: center;
+    background: #171513;
+    border: 1px solid #d5b66d;
+    border-radius: 999px;
+    color: #fff8ea;
+    cursor: pointer;
+    display: inline-flex;
+    font: 600 12px/1 var(--sans);
+    gap: 7px;
+    min-height: 40px;
+    padding: 0 15px;
+    position: absolute;
+    right: 22px;
+    top: 22px;
+    z-index: 3;
+}
+
+.property-portal .property-share-button:hover,
+.property-portal .property-share-button:focus-visible {
+    background: #d5b66d;
+    color: #171513;
+}
+
+.property-portal .property-share-button:focus-visible {
+    outline: 2px solid #fff8ea;
+    outline-offset: 3px;
+}
+
+.property-portal .property-share-status {
+    color: var(--ink);
+    font-size: 13px;
+    margin: 12px auto 0;
+    max-width: 1280px;
+    min-height: 18px;
+}
+
+@media (max-width: 600px) {
+    .property-portal .property-share-button {
+        right: 12px;
+        top: 12px;
+    }
+
+    .property-portal .property-share-status {
+        margin-left: 0;
+        margin-right: 0;
+    }
+}

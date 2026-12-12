@@ -4,7 +4,21 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>SS Property — Properties For Sale</title>
+    <title>Singapore Landed Property for Sale | SS Property</title>
+    <meta name="description" content="Find landed property for sale in Singapore with SS Property. Explore terrace houses, semi-detached homes, detached houses, luxury homes and Good Class Bungalows.">
+    <link rel="canonical" href="https://ssproperty.sg/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SS Property">
+    <meta property="og:title" content="Singapore Landed Property for Sale | SS Property">
+    <meta property="og:description" content="Find landed property for sale in Singapore with SS Property. Explore terrace houses, semi-detached homes, detached houses, luxury homes and Good Class Bungalows.">
+    <meta property="og:url" content="https://ssproperty.sg/">
+    <meta property="og:image" content="https://ssproperty.sg/static/img/ssPropertyLOGO.png">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Singapore Landed Property for Sale | SS Property">
+    <meta name="twitter:description" content="Find landed property for sale in Singapore with SS Property. Explore terrace houses, semi-detached homes, detached houses, luxury homes and Good Class Bungalows.">
+    <script type="application/ld+json">
+        {"@context": "https://schema.org", "@id": "https://ssproperty.sg/#real-estate-agent", "@type": "RealEstateAgent", "areaServed": {"@type": "Country", "name": "Singapore"}, "knowsAbout": ["Singapore landed property", "Good Class Bungalows", "Singapore luxury homes", "Singapore property sales"], "logo": "https://ssproperty.sg/static/img/ssPropertyLOGO.png", "name": "SS Property", "url": "https://ssproperty.sg/"}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
@@ -37,6 +51,7 @@
     <link rel="stylesheet" href="/static/toolbar-alignment-final.css">
     <link rel="stylesheet" href="/static/listing-layout-final.css">
     <link rel="stylesheet" href="/static/listing-unified-final.css">
+    <link rel="stylesheet" href="/static/property-share.css?v=1">
     <link rel="stylesheet" href="/static/contact-final.css">
     <link rel="stylesheet" href="/static/luxury-theme.css">
     <link rel="stylesheet" href="/static/blue-luxury-theme.css">
@@ -52,8 +67,8 @@
     <link rel="stylesheet" href="/static/resources-dark-final.css">
     <link rel="stylesheet" href="/static/logo-final.css">
     <link rel="stylesheet" href="/static/header-final.css">
-    <link rel="stylesheet" href="/static/mobile-final.css">
-    <link rel="stylesheet" href="/static/nav-dropdown-theme.css?v=5">
+    <link rel="stylesheet" href="/static/mobile-final.css?v=10">
+    <link rel="stylesheet" href="/static/nav-dropdown-theme.css?v=11">
     <link rel="stylesheet" href="/static/school-search.css">
     <link rel="stylesheet" href="/static/contact-faq.css">
     <link rel="stylesheet" href="/static/buy-with-us.css">
@@ -93,16 +108,20 @@
         <div class="mega-column">
             <p class="mega-column-heading">By property type</p>
             
-            <a class="mega-item" href="/new-launches/?category=landed">
+            <a class="mega-item" href="/all-listings/?category=landed&amp;status=brand-new">
                 <span class="mega-item-text"><strong>Brand-New Landed</strong><span>Newly built homes, ready for a new chapter.</span></span>
             </a>
             
-            <a class="mega-item" href="/all-listings/?category=landed">
+            <a class="mega-item mega-item-mobile-only" href="/new-launches/">
+                <span class="mega-item-text"><strong>New Launches</strong><span>Explore new homes and developments.</span></span>
+            </a>
+            
+            <a class="mega-item" href="/all-listings/?category=landed&amp;status=resale">
                 <span class="mega-item-text"><strong>Resale Landed</strong><span>Established homes in familiar neighbourhoods.</span></span>
             </a>
             
             <a class="mega-item" href="/all-listings/?category=condo">
-                <span class="mega-item-text"><strong>Condos &amp; Apartments</strong><span>Find your next city or neighbourhood home.</span></span>
+                <span class="mega-item-text"><strong>Condominium</strong><span>Find your next city or neighbourhood home.</span></span>
             </a>
             
             <a class="mega-item" href="/all-listings/?type=Good+Class+Bungalow">
@@ -144,7 +163,7 @@
             
             
             
-            <div class="nav-dropdown">
+            <div class="nav-dropdown nav-dropdown-launches">
                 <a class="" href="/new-launches/">New Launches</a>
                 <div class="nav-dropdown-menu">
                     
@@ -157,12 +176,12 @@
         <div class="mega-column">
             <p class="mega-column-heading">New homes</p>
             
-            <a class="mega-item" href="/new-launches/?category=landed">
+            <a class="mega-item" href="/all-listings/?category=landed&amp;status=brand-new">
                 <span class="mega-item-text"><strong>Brand-New Landed</strong><span>Newly built terraces, semi-Ds and bungalows.</span></span>
             </a>
             
             <a class="mega-item" href="/new-launches/?category=condo">
-                <span class="mega-item-text"><strong>Condos &amp; Apartments</strong><span>Explore new residential developments.</span></span>
+                <span class="mega-item-text"><strong>Condominium</strong><span>Explore new residential developments.</span></span>
             </a>
             
         </div>
@@ -305,10 +324,6 @@
         <div class="mega-column">
             <p class="mega-column-heading">Get to know us</p>
             
-            <a class="mega-item" href="/about-us/">
-                <span class="mega-item-text"><strong>Our Company</strong><span>Get to know SS Property and our approach.</span></span>
-            </a>
-            
             <a class="mega-item" href="/our-people/">
                 <span class="mega-item-text"><strong>Our Team</strong><span>Meet the people behind your next move.</span></span>
             </a>
@@ -330,9 +345,7 @@
             <a class="" href="/contact/">Contact</a>
             
             
-            <a class="mobile-menu-action" href="/contact/">Book a conversation <span>↗</span></a>
         </nav>
-        <a class="header-action" href="/contact/">Book a conversation <span>↗</span></a>
     </header>
     <form class="site-search" id="site-search" action="/all-listings/" method="get" role="search">
         <label for="site-search-input">Search properties</label>
@@ -344,69 +357,69 @@
 	<section class="home-image-carousel" data-home-carousel aria-label="Featured properties" aria-roledescription="carousel">
 		<div class="home-image-carousel-track">
 			
-			<article class="home-image-slide is-active" data-home-slide role="group" aria-roledescription="slide" aria-label="1 of 4: 33A Jalan Lokam" aria-hidden="false">
+			<article class="home-image-slide is-active" data-home-slide role="group" aria-roledescription="slide" aria-label="1 of 4: 1A Tan Boon Chong Ave" aria-hidden="false">
 				<div class="home-image-photo">
-					<img src="/static/img/HousesIMG/d19-33a-jalan-lokam/landing.jpg" alt="33A Jalan Lokam" fetchpriority="high">
-					<span class="home-image-location">D19 Serangoon / Kovan</span>
-					<a class="home-image-view" href="/property/d19-33a-jalan-lokam/">View property <span aria-hidden="true">↗</span></a>
-					<div class="home-image-specs"><span>FEATURES</span><strong>Semi-Detached House</strong><small>6+1 beds  ·  — baths  ·  Land 4,212 sq ft</small></div>
-				</div>
-				<div class="home-image-promo">
-					<p class="home-image-script">Discover</p>
-					<h2>Your<br><span>Dream Home.</span></h2>
-					<p class="home-image-listing-name">33A Jalan Lokam</p>
-					<p class="home-image-price">S$11,000,000</p>
-					<a class="home-image-book" href="/contact/">Book a viewing <span aria-hidden="true">↗</span></a>
-					<a class="home-image-phone" href="tel:+6591093781">Call +65 9109 3781</a>
-				</div>
-			</article>
-			
-			<article class="home-image-slide" data-home-slide role="group" aria-roledescription="slide" aria-label="2 of 4: 33 Jalan Lokam" aria-hidden="true">
-				<div class="home-image-photo">
-					<img src="/static/img/HousesIMG/d19-33-jalan-lokam/landing.jpg" alt="33 Jalan Lokam" loading="eager">
-					<span class="home-image-location">D19 Serangoon / Kovan</span>
-					<a class="home-image-view" href="/property/d19-33-jalan-lokam/">View property <span aria-hidden="true">↗</span></a>
-					<div class="home-image-specs"><span>FEATURES</span><strong>Semi-Detached House</strong><small>6+1 beds  ·  — baths  ·  Land 3,279 sq ft</small></div>
-				</div>
-				<div class="home-image-promo">
-					<p class="home-image-script">Discover</p>
-					<h2>Your<br><span>Dream Home.</span></h2>
-					<p class="home-image-listing-name">33 Jalan Lokam</p>
-					<p class="home-image-price">S$9,380,000</p>
-					<a class="home-image-book" href="/contact/">Book a viewing <span aria-hidden="true">↗</span></a>
-					<a class="home-image-phone" href="tel:+6591093781">Call +65 9109 3781</a>
-				</div>
-			</article>
-			
-			<article class="home-image-slide" data-home-slide role="group" aria-roledescription="slide" aria-label="3 of 4: 79 Hillcrest Road" aria-hidden="true">
-				<div class="home-image-photo">
-					<img src="/static/img/HousesIMG/d10-79-hillcrest-road/landing.jpg" alt="79 Hillcrest Road" loading="eager">
-					<span class="home-image-location">D11 Newton / Novena / Watten Estate</span>
-					<a class="home-image-view" href="/property/d10-79-hillcrest-road/">View property <span aria-hidden="true">↗</span></a>
-					<div class="home-image-specs"><span>FEATURES</span><strong>Semi-Detached House</strong><small>5 beds  ·  6 baths  ·  Land 3,129 sq ft</small></div>
-				</div>
-				<div class="home-image-promo">
-					<p class="home-image-script">Discover</p>
-					<h2>Your<br><span>Dream Home.</span></h2>
-					<p class="home-image-listing-name">79 Hillcrest Road</p>
-					<p class="home-image-price">S$14,800,000</p>
-					<a class="home-image-book" href="/contact/">Book a viewing <span aria-hidden="true">↗</span></a>
-					<a class="home-image-phone" href="tel:+6591093781">Call +65 9109 3781</a>
-				</div>
-			</article>
-			
-			<article class="home-image-slide" data-home-slide role="group" aria-roledescription="slide" aria-label="4 of 4: 36 Fernhill Road" aria-hidden="true">
-				<div class="home-image-photo">
-					<img src="/static/img/HousesIMG/d10-36-fernhill-road/landing.jpg" alt="36 Fernhill Road" loading="eager">
+					<img src="/static/img/HousesIMG/d10-1a-tan-boon-chong-ave/landing.jpg" alt="1A Tan Boon Chong Ave" fetchpriority="high">
 					<span class="home-image-location">D10 Tanglin / Holland / Bukit Timah</span>
-					<a class="home-image-view" href="/property/d10-36-fernhill-road/">View property <span aria-hidden="true">↗</span></a>
-					<div class="home-image-specs"><span>FEATURES</span><strong>Semi-Detached House</strong><small>5 beds  ·  6 baths  ·  Land 3,896 sq ft</small></div>
+					<a class="home-image-view" href="/property/d10-1a-tan-boon-chong-ave/">View property <span aria-hidden="true">↗</span></a>
+					<div class="home-image-specs"><span>FEATURES</span><strong>Detached House</strong><small>5 beds  ·  7 baths  ·  Land 4,661 sq ft</small></div>
 				</div>
 				<div class="home-image-promo">
 					<p class="home-image-script">Discover</p>
 					<h2>Your<br><span>Dream Home.</span></h2>
-					<p class="home-image-listing-name">36 Fernhill Road</p>
-					<p class="home-image-price">S$20,000,000</p>
+					<p class="home-image-listing-name">1A Tan Boon Chong Ave</p>
+					<p class="home-image-price">S$19,800,000</p>
+					<a class="home-image-book" href="/contact/">Book a viewing <span aria-hidden="true">↗</span></a>
+					<a class="home-image-phone" href="tel:+6591093781">Call +65 9109 3781</a>
+				</div>
+			</article>
+			
+			<article class="home-image-slide" data-home-slide role="group" aria-roledescription="slide" aria-label="2 of 4: 65 Duchess Avenue" aria-hidden="true">
+				<div class="home-image-photo">
+					<img src="/static/img/HousesIMG/d10-65-duchess-avenue/landing.jpg" alt="65 Duchess Avenue" loading="eager">
+					<span class="home-image-location">D10 Tanglin / Holland / Bukit Timah</span>
+					<a class="home-image-view" href="/property/d10-65-duchess-avenue/">View property <span aria-hidden="true">↗</span></a>
+					<div class="home-image-specs"><span>FEATURES</span><strong>Detached House</strong><small>6 beds  ·  7 baths  ·  Land 4,355 sq ft</small></div>
+				</div>
+				<div class="home-image-promo">
+					<p class="home-image-script">Discover</p>
+					<h2>Your<br><span>Dream Home.</span></h2>
+					<p class="home-image-listing-name">65 Duchess Avenue</p>
+					<p class="home-image-price">S$19,800,000</p>
+					<a class="home-image-book" href="/contact/">Book a viewing <span aria-hidden="true">↗</span></a>
+					<a class="home-image-phone" href="tel:+6591093781">Call +65 9109 3781</a>
+				</div>
+			</article>
+			
+			<article class="home-image-slide" data-home-slide role="group" aria-roledescription="slide" aria-label="3 of 4: 96 Farrer Road" aria-hidden="true">
+				<div class="home-image-photo">
+					<img src="/static/img/HousesIMG/d10-96-farrer-road/landing.jpg" alt="96 Farrer Road" loading="eager">
+					<span class="home-image-location">D10 Tanglin / Holland / Bukit Timah</span>
+					<a class="home-image-view" href="/property/d10-96-farrer-road/">View property <span aria-hidden="true">↗</span></a>
+					<div class="home-image-specs"><span>FEATURES</span><strong>Detached House</strong><small>5 beds  ·  7 baths  ·  Land 4,224 sq ft</small></div>
+				</div>
+				<div class="home-image-promo">
+					<p class="home-image-script">Discover</p>
+					<h2>Your<br><span>Dream Home.</span></h2>
+					<p class="home-image-listing-name">96 Farrer Road</p>
+					<p class="home-image-price">S$17,500,000</p>
+					<a class="home-image-book" href="/contact/">Book a viewing <span aria-hidden="true">↗</span></a>
+					<a class="home-image-phone" href="tel:+6591093781">Call +65 9109 3781</a>
+				</div>
+			</article>
+			
+			<article class="home-image-slide" data-home-slide role="group" aria-roledescription="slide" aria-label="4 of 4: Plot 2 Gallop Park Road" aria-hidden="true">
+				<div class="home-image-photo">
+					<img src="/static/img/HousesIMG/d10-plot-2-gallop-park-road/landing.jpg" alt="Plot 2 Gallop Park Road" loading="eager">
+					<span class="home-image-location">D10 Tanglin / Holland / Bukit Timah</span>
+					<a class="home-image-view" href="/property/d10-gallop-park-road-plot-2/">View property <span aria-hidden="true">↗</span></a>
+					<div class="home-image-specs"><span>FEATURES</span><strong>Semi-Detached House</strong><small>5 beds  ·  — baths  ·  Land 2,583 sq ft</small></div>
+				</div>
+				<div class="home-image-promo">
+					<p class="home-image-script">Discover</p>
+					<h2>Your<br><span>Dream Home.</span></h2>
+					<p class="home-image-listing-name">Plot 2 Gallop Park Road</p>
+					<p class="home-image-price">S$12,500,000</p>
 					<a class="home-image-book" href="/contact/">Book a viewing <span aria-hidden="true">↗</span></a>
 					<a class="home-image-phone" href="tel:+6591093781">Call +65 9109 3781</a>
 				</div>
@@ -425,13 +438,13 @@
 	</section>
 	
 	<section class="home-listing-section">
-		<div class="home-section-heading"><h2>Brand-New Landed Properties <em>For Sale</em></h2><a class="button button-dark" href="/all-listings/">View all listings <span>↗</span></a></div>
-		<div class="listing-grid home-card-grid"><article class="listing-card"><a class="listing-card-link" href="/property/d10-79-hillcrest-road/" aria-label="View property: 79 Hillcrest Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-79-hillcrest-road/landing.jpg');"></div><div class="listing-meta"><div><p class="listing-location">D11 Newton / Novena / Watten Estate</p><h3>79 Hillcrest Road</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>5 beds  ·  6 baths  ·  Land 3,129 sq ft</small></div><strong>S$14,800,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d10-36-fernhill-road/" aria-label="View property: 36 Fernhill Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-36-fernhill-road/landing.jpg');"><span class="tag">Brand new</span></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>36 Fernhill Road</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>5 beds  ·  6 baths  ·  Land 3,896 sq ft</small></div><strong>S$20,000,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d10-7-coronation-road/" aria-label="View property: 7 Coronation Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-7-coronation-road/landing.jpg');"><span class="tag">Brand new</span></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>7 Coronation Road</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>4 beds  ·  5 baths  ·  Land 2,539 sq ft</small></div><strong>S$13,200,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d10-18-robin-close/" aria-label="View property: 18 Robin Close"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-18-robin-close/landing.jpg');"><span class="tag">Brand new</span></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>18 Robin Close</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>6 beds  ·  4 baths  ·  Land 3,266 sq ft</small></div><strong>S$14,680,000</strong></div></article></div>
+		<div class="home-section-heading"><h2>Brand-New Landed Properties <em>For Sale</em></h2><a class="button button-dark" href="/landed-properties-for-sale/">View all listings <span>↗</span></a></div>
+		<div class="listing-grid home-card-grid"><article class="listing-card"><a class="listing-card-link" href="/property/d10-36-fernhill-road/" aria-label="View property: 36 Fernhill Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-36-fernhill-road/landing.jpg');"><span class="tag">Brand new</span></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>36 Fernhill Road</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>5 beds  ·  6 baths  ·  Land 3,896 sq ft</small></div><strong>S$20,000,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d10-7-coronation-road/" aria-label="View property: 7 Coronation Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-7-coronation-road/landing.jpg');"><span class="tag">Brand new</span></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>7 Coronation Road</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>4 beds  ·  5 baths  ·  Land 2,539 sq ft</small></div><strong>S$13,200,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d10-18-robin-close/" aria-label="View property: 18 Robin Close"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-18-robin-close/landing.jpg');"><span class="tag">Brand new</span></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>18 Robin Close</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>6 beds  ·  4 baths  ·  Land 3,266 sq ft</small></div><strong>S$14,680,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d10-1-tan-boon-chong-ave/" aria-label="View property: 1 Tan Boon Chong Ave"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-1-tan-boon-chong-ave/landing.jpg');"><span class="tag">Brand new</span></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>1 Tan Boon Chong Ave</h3><div class="property-pills"><span>Detached House</span><span>Freehold</span></div><small>6 beds  ·  7 baths  ·  Land 6,018 sq ft</small></div><strong>S$24,500,000</strong></div></article></div>
 	</section>
 	
 	<section class="home-listing-section">
 		<div class="home-section-heading"><h2>Resale Properties <em>For Sale</em></h2><a class="button button-dark" href="/all-listings/">View all listings <span>↗</span></a></div>
-		<div class="listing-grid home-card-grid"><article class="listing-card"><a class="listing-card-link" href="/property/d28-69n-ventura-heights/" aria-label="View property: 69N Ventura Heights"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-69n-ventura-heights/landing.jpg');"></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>69N Ventura Heights</h3><div class="property-pills"><span>Cluster House</span><span>Freehold</span></div><small>— beds  ·  — baths  ·  Land Available on request</small></div><strong>S$4,600,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d11-41-vanda-road/" aria-label="View property: 41 Vanda Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d11-41-vanda-road/landing.jpg');"></div><div class="listing-meta"><div><p class="listing-location">D11 Newton / Novena / Watten Estate</p><h3>41 Vanda Road</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>4 beds  ·  — baths  ·  Land 3,596 sq ft</small></div><strong>S$10,000,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d10-21a-tan-sim-boh-road/" aria-label="View property: 21A Tan Sim Boh Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-21a-tan-sim-boh-road/landing.jpg');"></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>21A Tan Sim Boh Road</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>5 beds  ·  6 baths  ·  Land 3,651 sq ft</small></div><strong>S$9,688,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d10-28-sian-tuan/" aria-label="View property: 28 Sian Tuan Avenue"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-28-sian-tuan/landing.jpg');"></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>28 Sian Tuan Avenue</h3><div class="property-pills"><span>Detached House</span><span>Freehold</span></div><small>7 beds  ·  — baths  ·  Land 4,565 sq ft</small></div><strong>S$17,000,000</strong></div></article></div>
+		<div class="listing-grid home-card-grid"><article class="listing-card"><a class="listing-card-link" href="/property/d11-103-watten-estate-road/" aria-label="View property: 103 Watten Estate Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d11-103-watten-estate-road/landing.jpg');"></div><div class="listing-meta"><div><p class="listing-location">D11 Newton / Novena / Watten Estate</p><h3>103 Watten Estate Road</h3><div class="property-pills"><span>Detached Bungalow</span><span>Freehold</span></div><small>5+1 beds  ·  9 baths  ·  Land 5,042 sq ft</small></div><strong>S$22,500,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d28-69n-ventura-heights/" aria-label="View property: 69N Ventura Heights"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-69n-ventura-heights/landing.jpg');"></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>69N Ventura Heights</h3><div class="property-pills"><span>Cluster House</span><span>Freehold</span></div><small>— beds  ·  — baths  ·  Land Available on request</small></div><strong>S$4,600,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d11-41-vanda-road/" aria-label="View property: 41 Vanda Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d11-41-vanda-road/landing.jpg');"></div><div class="listing-meta"><div><p class="listing-location">D11 Newton / Novena / Watten Estate</p><h3>41 Vanda Road</h3><div class="property-pills"><span>Semi-Detached House</span><span>Freehold</span></div><small>4 beds  ·  — baths  ·  Land 3,596 sq ft</small></div><strong>S$10,000,000</strong></div></article><article class="listing-card"><a class="listing-card-link" href="/property/d10-2-tan-sim-boh-road/" aria-label="View property: 2 Tan Sim Boh Road"></a><div class="listing-image wireframe-image" style="background-image: url('/static/img/HousesIMG/d10-2-tan-sim-boh-road/landing.jpg');"></div><div class="listing-meta"><div><p class="listing-location">D10 Tanglin / Holland / Bukit Timah</p><h3>2 Tan Sim Boh Road</h3><div class="property-pills"><span>Corner Terrace</span><span>Freehold</span></div><small>5+1 beds  ·  5 baths  ·  Land 2,625 sq ft</small></div><strong>S$11,880,000</strong></div></article></div>
 	</section>
 	<section class="home-listing-section sentosa-listing-section">
 		<div class="home-section-heading"><h2>Sentosa Cove Properties <em>For Sale</em></h2><a class="button button-dark" href="/contact/">Enquire about Sentosa <span>↗</span></a></div>
@@ -442,7 +455,7 @@
 		</div>
 	</section>
 	<section class="home-listing-section gcb-listing-section">
-		<div class="home-section-heading"><h2>Good Class Bungalows <em>For Sale</em></h2></div>
+		<div class="home-section-heading"><h2>Good Class Bungalows <em>For Sale</em></h2><a class="button button-dark" href="/good-class-bungalows/">View GCB listings <span>↗</span></a></div>
 		<div class="listing-grid home-card-grid">
 			
 			<article class="listing-card gcb-enquiry-listing">
@@ -472,13 +485,13 @@
             </section>
             <section class="footer-link-group">
                 <h2>Buy brand new landed homes in Singapore</h2>
-                <a href="/new-launches/?category=landed">All Brand New Landed Properties</a>
-                <a href="/new-launches/?category=landed&amp;type=Inter-Terrace+House">Brand New Inter Terraces</a>
-                <a href="/new-launches/?category=landed&amp;type=Corner+Terrace">Brand New Corner Terraces</a>
-                <a href="/new-launches/?category=landed&amp;type=Semi-Detached+House">Brand New Semi-Detached Houses</a>
-                <a href="/new-launches/?category=landed&amp;type=Detached+House">Brand New Detached Houses</a>
-                <a href="/new-launches/?category=landed&amp;type=Detached+Bungalow">Brand New Detached Bungalows</a>
-                <a href="/new-launches/?category=landed&amp;type=Good+Class+Bungalow">Brand New Good Class Bungalows</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new">All Brand New Landed Properties</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Inter-Terrace+House">Brand New Inter Terraces</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Corner+Terrace">Brand New Corner Terraces</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Semi-Detached+House">Brand New Semi-Detached Houses</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Detached+House">Brand New Detached Houses</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Detached+Bungalow">Brand New Detached Bungalows</a>
+                <a href="/all-listings/?category=landed&amp;status=brand-new&amp;type=Good+Class+Bungalow">Brand New Good Class Bungalows</a>
             </section>
             <section class="footer-link-group">
                 <h2>Buy resale landed homes in Singapore</h2>
@@ -540,11 +553,60 @@
 
         const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
         const mainNavigation = document.querySelector('.main-nav');
+        const mobileNavMedia = window.matchMedia('(max-width: 700px)');
+        const closeMobileNavigation = () => {
+            mobileMenuToggle?.setAttribute('aria-expanded', 'false');
+            mobileMenuToggle?.setAttribute('aria-label', 'Open navigation');
+            mainNavigation?.classList.remove('is-open');
+            mainNavigation?.querySelectorAll('.nav-dropdown.is-open').forEach((dropdown) => {
+                dropdown.classList.remove('is-open');
+                dropdown.querySelector(':scope > a')?.setAttribute('aria-expanded', 'false');
+            });
+        };
+
         mobileMenuToggle?.addEventListener('click', () => {
             const isOpen = mobileMenuToggle.getAttribute('aria-expanded') === 'true';
-            mobileMenuToggle.setAttribute('aria-expanded', String(!isOpen));
-            mobileMenuToggle.setAttribute('aria-label', isOpen ? 'Open navigation' : 'Close navigation');
-            mainNavigation?.classList.toggle('is-open', !isOpen);
+            if (isOpen) {
+                closeMobileNavigation();
+                return;
+            }
+            mobileMenuToggle.setAttribute('aria-expanded', 'true');
+            mobileMenuToggle.setAttribute('aria-label', 'Close navigation');
+            mainNavigation?.classList.add('is-open');
+        });
+
+        mainNavigation?.querySelectorAll('.nav-dropdown > a').forEach((dropdownToggle) => {
+            dropdownToggle.setAttribute('aria-haspopup', 'true');
+            dropdownToggle.setAttribute('aria-expanded', 'false');
+            dropdownToggle.addEventListener('click', (event) => {
+                if (!mobileNavMedia.matches) return;
+                event.preventDefault();
+                const dropdown = dropdownToggle.parentElement;
+                const isOpen = dropdown?.classList.contains('is-open');
+                mainNavigation.querySelectorAll('.nav-dropdown.is-open').forEach((openDropdown) => {
+                    openDropdown.classList.remove('is-open');
+                    openDropdown.querySelector(':scope > a')?.setAttribute('aria-expanded', 'false');
+                });
+                if (!isOpen && dropdown) {
+                    dropdown.classList.add('is-open');
+                    dropdownToggle.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
+
+        mainNavigation?.querySelectorAll('a').forEach((link) => {
+            const isDropdownToggle = link.parentElement?.classList.contains('nav-dropdown')
+                && link.parentElement.parentElement === mainNavigation;
+            if (isDropdownToggle) return;
+            link.addEventListener('click', () => {
+                if (mobileNavMedia.matches) closeMobileNavigation();
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && mobileNavMedia.matches) {
+                closeMobileNavigation();
+            }
         });
 
     </script>

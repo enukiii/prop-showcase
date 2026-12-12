@@ -4,7 +4,35 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}SS Property{% endblock %}</title>
+    <title>{% block title %}SS Property | Singapore Property{% endblock %}</title>
+    <meta name="description" content="{% block meta_description %}Explore Singapore landed homes, luxury properties and Good Class Bungalows for sale with SS Property.{% endblock %}">
+    <link rel="canonical" href="{{ canonical_url }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="SS Property">
+    <meta property="og:title" content="{{ self.title()|striptags|trim }}">
+    <meta property="og:description" content="{{ self.meta_description()|striptags|trim }}">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta property="og:image" content="{{ site_url }}{{ url_for('static', filename='img/ssPropertyLOGO.png') }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ self.title()|striptags|trim }}">
+    <meta name="twitter:description" content="{{ self.meta_description()|striptags|trim }}">
+    <script type="application/ld+json">
+        {{ {
+            "@context": "https://schema.org",
+            "@type": "RealEstateAgent",
+            "@id": site_url ~ "/#real-estate-agent",
+            "name": "SS Property",
+            "url": site_url ~ "/",
+            "logo": site_url ~ url_for("static", filename="img/ssPropertyLOGO.png"),
+            "areaServed": {"@type": "Country", "name": "Singapore"},
+            "knowsAbout": [
+                "Singapore landed property",
+                "Good Class Bungalows",
+                "Singapore luxury homes",
+                "Singapore property sales"
+            ]
+        }|tojson }}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
@@ -37,6 +65,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='toolbar-alignment-final.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='listing-layout-final.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='listing-unified-final.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='property-share.css', v='1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='contact-final.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='luxury-theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='blue-luxury-theme.css') }}">
@@ -52,8 +81,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='resources-dark-final.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='logo-final.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='header-final.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='mobile-final.css') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='nav-dropdown-theme.css', v='5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='mobile-final.css', v='10') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='nav-dropdown-theme.css', v='11') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='school-search.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='contact-faq.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='buy-with-us.css') }}">
@@ -89,9 +118,10 @@
                         view_all_url=url_for('listings'),
                         col1_heading="By property type",
                         col1_items=[
-                            {"icon": "home", "title": "Brand-New Landed", "text": "Newly built homes, ready for a new chapter.", "url": url_for('launches', category='landed')},
-                            {"icon": "refresh", "title": "Resale Landed", "text": "Established homes in familiar neighbourhoods.", "url": url_for('listings', category='landed')},
-                            {"icon": "building", "title": "Condos & Apartments", "text": "Find your next city or neighbourhood home.", "url": url_for('listings', category='condo')},
+                            {"icon": "home", "title": "Brand-New Landed", "text": "Newly built homes, ready for a new chapter.", "url": url_for('listings', category='landed', status='brand-new')},
+                            {"icon": "building", "title": "New Launches", "text": "Explore new homes and developments.", "url": url_for('launches'), "mobile_only": true},
+                            {"icon": "refresh", "title": "Resale Landed", "text": "Established homes in familiar neighbourhoods.", "url": url_for('listings', category='landed', status='resale')},
+                            {"icon": "building", "title": "Condominium", "text": "Find your next city or neighbourhood home.", "url": url_for('listings', category='condo')},
                             {"icon": "gem", "title": "Good Class Bungalows", "text": "Explore Singapore's most exclusive landed homes.", "url": url_for('listings', type='Good Class Bungalow')},
                         ],
                         col2_heading="More ways to explore",
@@ -109,7 +139,7 @@
                 </div>
             </div>
             {% elif endpoint == 'launches' %}
-            <div class="nav-dropdown">
+            <div class="nav-dropdown nav-dropdown-launches">
                 <a class="{% if active_page == endpoint %}active{% endif %}" href="{{ url_for(endpoint) }}">{{ label }}</a>
                 <div class="nav-dropdown-menu">
                     {{ megamenu(
@@ -118,8 +148,8 @@
                         view_all_url=url_for('launches'),
                         col1_heading="New homes",
                         col1_items=[
-                            {"icon": "home", "title": "Brand-New Landed", "text": "Newly built terraces, semi-Ds and bungalows.", "url": url_for('launches', category='landed')},
-                            {"icon": "building", "title": "Condos & Apartments", "text": "Explore new residential developments.", "url": url_for('launches', category='condo')},
+                            {"icon": "home", "title": "Brand-New Landed", "text": "Newly built terraces, semi-Ds and bungalows.", "url": url_for('listings', category='landed', status='brand-new')},
+                            {"icon": "building", "title": "Condominium", "text": "Explore new residential developments.", "url": url_for('launches', category='condo')},
                         ],
                         col2_heading="More project types",
                         col2_items=[
@@ -143,7 +173,6 @@
                         view_all_url=url_for('about'),
                         col1_heading="Get to know us",
                         col1_items=[
-                            {"title": "Our Company", "text": "Get to know SS Property and our approach.", "url": url_for('about')},
                             {"title": "Our Team", "text": "Meet the people behind your next move.", "url": url_for('our_people')},
                         ],
                         col2_heading="",
@@ -210,9 +239,7 @@
             <a class="{% if active_page == endpoint %}active{% endif %}" href="{{ url_for(endpoint) }}">{{ label }}</a>
             {% endif %}
             {% endfor %}
-            <a class="mobile-menu-action" href="{{ url_for('contact') }}">Book a conversation <span>↗</span></a>
         </nav>
-        <a class="header-action" href="{{ url_for('contact') }}">Book a conversation <span>↗</span></a>
     </header>
     <form class="site-search" id="site-search" action="{{ url_for('listings') }}" method="get" role="search">
         <label for="site-search-input">Search properties</label>
@@ -235,13 +262,13 @@
             </section>
             <section class="footer-link-group">
                 <h2>Buy brand new landed homes in Singapore</h2>
-                <a href="{{ url_for('launches', category='landed') }}">All Brand New Landed Properties</a>
-                <a href="{{ url_for('launches', category='landed', type='Inter-Terrace House') }}">Brand New Inter Terraces</a>
-                <a href="{{ url_for('launches', category='landed', type='Corner Terrace') }}">Brand New Corner Terraces</a>
-                <a href="{{ url_for('launches', category='landed', type='Semi-Detached House') }}">Brand New Semi-Detached Houses</a>
-                <a href="{{ url_for('launches', category='landed', type='Detached House') }}">Brand New Detached Houses</a>
-                <a href="{{ url_for('launches', category='landed', type='Detached Bungalow') }}">Brand New Detached Bungalows</a>
-                <a href="{{ url_for('launches', category='landed', type='Good Class Bungalow') }}">Brand New Good Class Bungalows</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new') }}">All Brand New Landed Properties</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Inter-Terrace House') }}">Brand New Inter Terraces</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Corner Terrace') }}">Brand New Corner Terraces</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Semi-Detached House') }}">Brand New Semi-Detached Houses</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Detached House') }}">Brand New Detached Houses</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Detached Bungalow') }}">Brand New Detached Bungalows</a>
+                <a href="{{ url_for('listings', category='landed', status='brand-new', type='Good Class Bungalow') }}">Brand New Good Class Bungalows</a>
             </section>
             <section class="footer-link-group">
                 <h2>Buy resale landed homes in Singapore</h2>
@@ -303,11 +330,60 @@
 
         const mobileMenuToggle = document.querySelector('.mobile-menu-toggle');
         const mainNavigation = document.querySelector('.main-nav');
+        const mobileNavMedia = window.matchMedia('(max-width: 700px)');
+        const closeMobileNavigation = () => {
+            mobileMenuToggle?.setAttribute('aria-expanded', 'false');
+            mobileMenuToggle?.setAttribute('aria-label', 'Open navigation');
+            mainNavigation?.classList.remove('is-open');
+            mainNavigation?.querySelectorAll('.nav-dropdown.is-open').forEach((dropdown) => {
+                dropdown.classList.remove('is-open');
+                dropdown.querySelector(':scope > a')?.setAttribute('aria-expanded', 'false');
+            });
+        };
+
         mobileMenuToggle?.addEventListener('click', () => {
             const isOpen = mobileMenuToggle.getAttribute('aria-expanded') === 'true';
-            mobileMenuToggle.setAttribute('aria-expanded', String(!isOpen));
-            mobileMenuToggle.setAttribute('aria-label', isOpen ? 'Open navigation' : 'Close navigation');
-            mainNavigation?.classList.toggle('is-open', !isOpen);
+            if (isOpen) {
+                closeMobileNavigation();
+                return;
+            }
+            mobileMenuToggle.setAttribute('aria-expanded', 'true');
+            mobileMenuToggle.setAttribute('aria-label', 'Close navigation');
+            mainNavigation?.classList.add('is-open');
+        });
+
+        mainNavigation?.querySelectorAll('.nav-dropdown > a').forEach((dropdownToggle) => {
+            dropdownToggle.setAttribute('aria-haspopup', 'true');
+            dropdownToggle.setAttribute('aria-expanded', 'false');
+            dropdownToggle.addEventListener('click', (event) => {
+                if (!mobileNavMedia.matches) return;
+                event.preventDefault();
+                const dropdown = dropdownToggle.parentElement;
+                const isOpen = dropdown?.classList.contains('is-open');
+                mainNavigation.querySelectorAll('.nav-dropdown.is-open').forEach((openDropdown) => {
+                    openDropdown.classList.remove('is-open');
+                    openDropdown.querySelector(':scope > a')?.setAttribute('aria-expanded', 'false');
+                });
+                if (!isOpen && dropdown) {
+                    dropdown.classList.add('is-open');
+                    dropdownToggle.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
+
+        mainNavigation?.querySelectorAll('a').forEach((link) => {
+            const isDropdownToggle = link.parentElement?.classList.contains('nav-dropdown')
+                && link.parentElement.parentElement === mainNavigation;
+            if (isDropdownToggle) return;
+            link.addEventListener('click', () => {
+                if (mobileNavMedia.matches) closeMobileNavigation();
+            });
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && mobileNavMedia.matches) {
+                closeMobileNavigation();
+            }
         });
 
     </script>

@@ -14,6 +14,33 @@
     const mrt = (params.get('mrt') || '').trim().toLowerCase();
     const category = (params.get('category') || '').trim().toLowerCase();
     const status = (params.get('status') || '').trim().toLowerCase();
+    const pageTitle = document.querySelector('[data-listing-page-title]');
+    const pageType = pageTitle?.dataset.listingPageType;
+    if (category === 'condo' && selectedTypes.length === 0) {
+        selectedTypes.push('Condominium');
+    }
+
+    if (pageType === 'listings' && (status === 'resale' || status === 'brand-new' || category === 'condo')) {
+        const titleText = status === 'resale'
+            ? 'All Resale Properties '
+            : category === 'landed'
+                ? status === 'brand-new' ? 'All Brand-New Landed Properties ' : 'All Condominium Properties '
+                : status === 'brand-new' ? 'All Brand-New Properties ' : 'All Condominium Properties ';
+        if (pageTitle && pageTitle.firstChild?.nodeType === Node.TEXT_NODE) {
+            pageTitle.firstChild.nodeValue = titleText;
+        }
+        document.title = `${titleText.trim()} - SS Property`;
+    }
+
+    for (const name of ['category', 'status']) {
+        const value = params.get(name);
+        if (!value || filterForm.querySelector(`input[type="hidden"][name="${name}"]`)) continue;
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = name;
+        input.value = value;
+        filterForm.appendChild(input);
+    }
 
     for (const input of filterForm.querySelectorAll('input[name="district"]')) {
         input.checked = selectedDistricts.includes(input.value);
@@ -47,7 +74,8 @@
         const matches = (!selectedDistricts.length || selectedDistricts.includes(district))
             && (!selectedTypes.length || selectedTypes.includes(type))
             && (!category || card.dataset.category === category)
-            && (status !== 'resale' || card.dataset.launch !== 'true')
+            && (status !== 'resale' || card.dataset.brandNew !== 'true')
+            && (status !== 'brand-new' || card.dataset.brandNew === 'true')
             && (!query || text.includes(query))
             && (!school || schools.includes(school))
             && (!mrt || (card.dataset.mrt || '').toLowerCase().includes(mrt));

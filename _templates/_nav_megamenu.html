@@ -8,7 +8,7 @@
         <div class="mega-column">
             <p class="mega-column-heading">{{ col1_heading }}</p>
             {% for item in col1_items %}
-            <a class="mega-item" href="{{ item.url }}">
+            <a class="mega-item{% if item.mobile_only|default(false) %} mega-item-mobile-only{% endif %}" href="{{ item.url }}">
                 <span class="mega-item-text"><strong>{{ item.title }}</strong><span>{{ item.text }}</span></span>
             </a>
             {% endfor %}
