@@ -8,7 +8,7 @@ from app import LISTINGS, app
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "site"
-BASE_PATH = "/prop-showcase"
+BASE_PATH = "" if (ROOT / "CNAME").is_file() else "/prop-showcase"
 PAGES_MANIFEST = ROOT / ".github" / "pages-generated-files.txt"
 
 
@@ -43,8 +43,13 @@ def add_base_path(html):
             return match.group(0)
         return f"{match.group('prefix')}{url}/{match.group('suffix') or ''}"
 
+    route_pattern = (
+        rf"""(?P<prefix>\b(?:href|action)\s*=\s*["'])(?P<url>{re.escape(BASE_PATH)}/[^"'?#]*)"""
+        if BASE_PATH
+        else r"""(?P<prefix>\b(?:href|action)\s*=\s*["'])(?P<url>/(?!/)[^"'?#]*)"""
+    )
     return re.sub(
-        r"""(?P<prefix>\b(?:href|action)\s*=\s*["'])(?P<url>/prop-showcase/[^"'?#]*)(?P<suffix>[?#][^"']*)?""",
+        route_pattern + r"""(?P<suffix>[?#][^"']*)?""",
         add_route_slash,
         html,
         flags=re.IGNORECASE,
@@ -152,13 +157,20 @@ def build():
                 raise FileNotFoundError(f"Generated stylesheet does not exist: {css_path}")
 
         for match in internal_url_pattern.finditer(html):
-            path = urlsplit(match.group("url")).path
-            if path != BASE_PATH and not path.startswith(f"{BASE_PATH}/"):
+            url = match.group("url")
+            if not url.startswith("/") or url.startswith("//"):
                 continue
-            if path == BASE_PATH or path == f"{BASE_PATH}/":
+            path = urlsplit(url).path
+            if BASE_PATH:
+                if path != BASE_PATH and not path.startswith(f"{BASE_PATH}/"):
+                    continue
+                site_path = path[len(BASE_PATH):] or "/"
+            else:
+                site_path = path
+            if site_path == "/":
                 target = OUTPUT / "index.html"
             else:
-                relative_target = unquote(path[len(BASE_PATH) + 1:])
+                relative_target = unquote(site_path.lstrip("/"))
                 target = (OUTPUT / relative_target).resolve()
                 try:
                     target.relative_to(OUTPUT.resolve())
