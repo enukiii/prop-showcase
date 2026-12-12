@@ -109,10 +109,17 @@
     }
 
     .property-portal .mobile-search-toggle {
+        color: #e0c27e;
         font-size: 24px;
         line-height: 1;
         padding: 0 8px 4px;
         width: 36px;
+    }
+
+    .property-portal .language-toggle,
+    .property-portal .language-toggle.is-zh {
+        background: transparent;
+        color: #e0c27e;
     }
 
     .property-portal .mobile-menu-toggle {

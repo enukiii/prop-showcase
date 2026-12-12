@@ -235,13 +235,19 @@
     .property-portal .mega-menu-footer p {
         color: #a99f91;
         font-size: 13px;
+        line-height: 1.5;
         margin: 0;
     }
 
     .property-portal .mega-menu .mega-menu-footer a {
+        align-items: center;
         color: var(--gold-soft, #e0c27e) !important;
+        display: inline-flex;
         font-size: 13px;
         font-weight: 600;
+        line-height: 1.5;
+        min-height: 0 !important;
+        padding: 0 16px !important;
     }
 }
 
