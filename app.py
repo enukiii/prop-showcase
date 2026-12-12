@@ -95,6 +95,7 @@ IMAGE_FILENAME_PATTERNS = {
     "landing": re.compile(r"^landing\.[a-z0-9]+$", re.IGNORECASE),
     "interiors": re.compile(r"^interior \d+\.[a-z0-9]+$", re.IGNORECASE),
     "floorPlans": re.compile(r"^floor plan \d+\.[a-z0-9]+$", re.IGNORECASE),
+    "gallery": re.compile(r"^gallery \d+\.[a-z0-9]+$", re.IGNORECASE),
 }
 
 
@@ -271,7 +272,7 @@ def load_listings():
 
         listings.append({
             "id": listing_id,
-            "name": f"{house_number} {address}".strip(),
+            "name": record.get("displayName") or f"{house_number} {address}".strip(),
             "location": location,
             "district_code": district_code,
             "address": address,
