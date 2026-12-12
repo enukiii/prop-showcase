@@ -135,7 +135,6 @@ property/d19-68-jalan-songket/index.html
 property/d19-8-tai-keng-terrace/index.html
 property/d20-12-jalan-tambur/index.html
 property/d20-2m-jasmine-road/index.html
-property/d20-48-jalan-pemimpin/index.html
 property/d21-31a-jalan-layang-layang/index.html
 property/d21-41-greenbank-park/index.html
 property/d21-47-jalan-kakatua/index.html
