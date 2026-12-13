@@ -18,10 +18,10 @@ NAV_ITEMS = [
 ]
 
 AGENT_WHATSAPP_NUMBERS = {
-    "Gary": "6592977999",
-    "Sean": "6588008688",
-    "Joyce": "6598238282",
-    "Lynn": "6592283805",
+    "Gary": "6588595000",
+    "Sean": "6588595000",
+    "Joyce": "6588595000",
+    "Lynn": "6588595000",
 }
 
 SINGAPORE_DISTRICTS = [
@@ -272,7 +272,7 @@ def load_listings():
 
         listings.append({
             "id": listing_id,
-            "name": record.get("displayName") or f"{house_number} {address}".strip(),
+            "name": record.get("address", "").strip() or record.get("displayName") or f"{house_number} {address}".strip(),
             "location": location,
             "district_code": district_code,
             "address": address,

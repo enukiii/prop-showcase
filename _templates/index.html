@@ -19,7 +19,7 @@
 					<p class="home-image-listing-name">{{ listing.name }}</p>
 					<p class="home-image-price">{{ listing.price }}</p>
 					<a class="home-image-book" href="{{ url_for('contact') }}">Book a viewing <span aria-hidden="true">↗</span></a>
-					<a class="home-image-phone" href="tel:+6591093781">Call +65 9109 3781</a>
+					<a class="home-image-phone" href="tel:+6588595000">Call +65 8859 5000</a>
 				</div>
 			</article>
 			{% endfor %}
@@ -50,7 +50,12 @@
 			{% for listing in sentosa_listings %}
 			<article class="listing-card"><a class="listing-card-link" href="{{ url_for('property_detail', property_name=listing.id) }}" aria-label="View property: {{ listing.name }}"></a><div class="listing-image wireframe-image"{% if listing.image %} style="background-image: url('{{ listing.image }}');"{% endif %}></div><div class="listing-meta"><div><p class="listing-location">{{ listing.location }}</p><h3>{{ listing.name }}</h3><div class="property-pills"><span>{{ listing.type }}</span><span>{{ listing.tenure|default('Freehold') }}</span></div><small>{{ listing.details }}</small></div><strong>{{ listing.price }}</strong></div></article>
 			{% else %}
-			<article class="listing-card sentosa-listing-card"><div class="listing-image wireframe-image"></div><div class="listing-meta"><div><p class="listing-location">Sentosa Cove</p><h3>Waterfront homes</h3><div class="property-pills"><span>By enquiry</span></div><small>Ask our team about current availability.</small></div><strong>Available on request</strong></div></article>
+			<article class="listing-card sentosa-enquiry-listing">
+				<a class="sentosa-enquiry-listing-link" href="{{ url_for('contact') }}" aria-label="Enquire about Sentosa Cove properties">
+					<div class="listing-image sentosa-enquiry-image"><span>Enquire for availability</span><strong>Sentosa<br>Cove</strong></div>
+					<div class="listing-meta"><div><p class="listing-location">Sentosa Cove</p><h3>Waterfront homes</h3><div class="property-pills"><span>Waterfront homes</span><span>By enquiry</span></div><small>Ask our team about current availability and property details.</small></div><strong>Price on request</strong></div>
+				</a>
+			</article>
 			{% endfor %}
 		</div>
 	</section>

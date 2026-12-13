@@ -126,7 +126,7 @@
         </div>
         <form class="property-enquiry-form" data-enquiry-form>
             <div class="property-whatsapp-option">
-                <a class="button button-dark property-whatsapp-button" href="https://wa.me/{{ listing.agent_whatsapp_number }}?text={{ ('Hi ' ~ listing.agent_name ~ ', I am interested in ' ~ listing.name ~ ' (' ~ listing.type ~ ') listed at ' ~ listing.price ~ '. Could you please share more details and arrange a viewing?')|urlencode }}" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp <span aria-hidden="true">↗</span></a>
+                <a class="button button-dark property-whatsapp-button" href="https://wa.me/{{ listing.agent_whatsapp_number }}?text={{ ('Hi, I am interested in ' ~ listing.name ~ ' (' ~ listing.type ~ ') listed at ' ~ listing.price ~ '. Could you please share more details and arrange a viewing?')|urlencode }}" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp <span aria-hidden="true">↗</span></a>
                 <p class="property-whatsapp-note">Opens WhatsApp with a property-specific message. Review it and send it to the agent.</p>
             </div>
             <div class="property-enquiry-divider"><span>Or send an email enquiry</span></div>
