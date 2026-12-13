@@ -654,7 +654,20 @@ def property_detail(property_name):
     if listing is None:
         return "Property not found", 404
     gallery = listing.get("gallery", [])
-    return render_template("property_detail.html", **page_context("listings", listing=listing, gallery=gallery))
+    listing_url = f"{SITE_URL}/property/{quote(listing['id'], safe='')}/"
+    absolute_image = ""
+    if listing.get("image"):
+        absolute_image = listing["image"] if listing["image"].startswith(("http://", "https://")) else f"{SITE_URL}{listing['image']}"
+    return render_template(
+        "property_detail.html",
+        **page_context(
+            "listings",
+            listing=listing,
+            gallery=gallery,
+            listing_url=listing_url,
+            absolute_image=absolute_image,
+        ),
+    )
 
 
 @app.route("/services")

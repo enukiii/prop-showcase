@@ -12,7 +12,7 @@
     <meta property="og:title" content="{{ self.title()|striptags|trim }}">
     <meta property="og:description" content="{{ self.meta_description()|striptags|trim }}">
     <meta property="og:url" content="{{ canonical_url }}">
-    <meta property="og:image" content="{{ site_url }}{{ url_for('static', filename='img/ssPropertyLOGO.png') }}">
+    <meta property="og:image" content="{% block og_image %}{{ site_url }}{{ url_for('static', filename='img/ssPropertyLOGO.png') }}{% endblock %}">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="{{ self.title()|striptags|trim }}">
     <meta name="twitter:description" content="{{ self.meta_description()|striptags|trim }}">
