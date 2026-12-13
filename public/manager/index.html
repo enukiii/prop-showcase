@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>SS Property listing manager</title>
+    <link rel="stylesheet" href="manager.css">
+    <script src="manager.js" defer></script>
+</head>
+<body>
+<main>
+    <section id="login-view" hidden>
+        <h1>Listing manager login</h1>
+        <form id="login-form">
+            <label>Username <input name="username" autocomplete="username" maxlength="200" required></label>
+            <label>Password <input type="password" name="password" autocomplete="current-password" maxlength="1024" required></label>
+            <button type="submit">Log in</button>
+        </form>
+    </section>
+
+    <section id="app-view" hidden>
+        <div class="toolbar">
+            <h1>Listings</h1>
+            <div>
+                <span id="user-name"></span>
+                <button type="button" id="publish-button">Publish site</button>
+                <button type="button" id="logout-button">Log out</button>
+            </div>
+        </div>
+        <p class="notice">Changes are saved to MongoDB immediately. The public website only changes after you press Publish site, which rebuilds GitHub Pages.</p>
+
+        <div id="list-view">
+            <p><button type="button" id="new-button">Add a listing</button> <button type="button" id="trash-button">Recently deleted</button></p>
+            <ul id="listing-list"></ul>
+            <nav><button type="button" id="prev-button">Previous</button> <span id="page-label"></span> <button type="button" id="next-button">Next</button></nav>
+            <h2>Reference data</h2>
+            <p>
+                <label for="site-data-name" class="inline">Data set</label>
+                <select id="site-data-name">
+                    <option value="schools">schools</option>
+                    <option value="mrt_lines">mrt_lines</option>
+                    <option value="psf_benchmarks">psf_benchmarks</option>
+                </select>
+                <button type="button" id="site-data-button">Edit</button>
+            </p>
+        </div>
+
+        <div id="editor-view" hidden>
+            <h2 id="editor-title"></h2>
+            <p class="notice" id="editor-help"></p>
+            <textarea id="editor-text" spellcheck="false" aria-label="JSON document"></textarea>
+            <fieldset id="upload-panel" hidden>
+                <legend>Upload images</legend>
+                <p class="notice">Enter the listing "id" in the JSON first. Images are uploaded to Cloudinary and their links are added to "images" in the JSON above. Press Save afterwards.</p>
+                <label class="inline" for="upload-category">Add as</label>
+                <select id="upload-category">
+                    <option value="landing">Landing image (replaces current)</option>
+                    <option value="interiors">Interior images</option>
+                    <option value="floorPlans">Floor plans</option>
+                    <option value="gallery">Extra gallery images</option>
+                </select>
+                <input type="file" id="upload-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                <button type="button" id="upload-button">Upload</button>
+            </fieldset>
+            <p>
+                <button type="button" id="save-button">Save to MongoDB</button>
+                <button type="button" id="preview-button">Customer view</button>
+                <a id="live-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open live page</a>
+                <button type="button" id="cancel-button">Cancel</button>
+                <button type="button" id="delete-button" class="danger">Delete listing</button>
+            </p>
+        </div>
+
+        <div id="preview-view" hidden>
+            <p><button type="button" id="preview-back-button">Back to editing</button></p>
+            <p class="notice">This is how the listing will look to customers once published, built from the JSON currently in the editor (including unsaved changes).</p>
+            <article id="preview" class="preview"></article>
+        </div>
+
+        <div id="trash-view" hidden>
+            <h2>Recently deleted</h2>
+            <p class="notice" id="trash-help"></p>
+            <ul id="trash-list"></ul>
+            <p><button type="button" id="trash-back-button">Back to listings</button></p>
+        </div>
+    </section>
+
+    <dialog id="delete-dialog">
+        <form id="delete-form">
+            <h2>Delete listing</h2>
+            <p>This removes the listing from MongoDB and the public site after the next publish. You can restore it for 30 days.</p>
+            <label>Type <strong id="delete-id"></strong> to confirm <input id="delete-confirm-id" autocomplete="off" required></label>
+            <label>Re-enter your password <input type="password" id="delete-password" autocomplete="current-password" required></label>
+            <p>
+                <button type="submit" class="danger-solid">Delete listing</button>
+                <button type="button" id="delete-cancel-button">Keep listing</button>
+            </p>
+        </form>
+    </dialog>
+    <p id="message" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

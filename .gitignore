@@ -2,3 +2,13 @@ __pycache__/
 *.py[cod]
 run.bat
 site/
+.venv/
+venv/
+.vercel/
+.pytest_cache/
+node_modules/
+Thumbs.db
+.DS_Store
+.env
+.env.*
+!.env.example

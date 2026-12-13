@@ -23,6 +23,10 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Build and validate static pages
+        env:
+          # Leave these secrets unset to build from the local JSON files.
+          SITE_DATA_API_URL: ${{ secrets.SITE_DATA_API_URL }}
+          BUILD_API_TOKEN: ${{ secrets.BUILD_API_TOKEN }}
         run: python build_pages.py
       - name: Commit generated root pages
         run: |
