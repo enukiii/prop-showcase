@@ -1,0 +1,24 @@
+{
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
+  "functions": {
+    "api/index.py": {
+      "excludeFiles": "{static,site,data,tests,_templates,listing-manager-preview,property,resources,all-listings,landed-properties-for-sale,new-launches,search-by-mrt,search-by-school,about-us,our-people,services,contact,for-rent,good-class-bungalows,buy-with-us,sell-with-us,home-valuation,privacy-policy,disclaimer,data-protection,.github}/**"
+    }
+  },
+  "crons": [{ "path": "/api/purge", "schedule": "0 3 * * *" }],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Cache-Control", "value": "no-store" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://res.cloudinary.com https://ssproperty.sg; connect-src 'self' https://api.cloudinary.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,548 @@
+"""Serverless API: authentication, listings and site data stored in MongoDB."""
+
+import hashlib
+import base64
+import hmac
+import json
+import math
+import os
+import re
+import secrets
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from functools import wraps
+
+from bson import BSON
+from bson.errors import BSONError
+from flask import Flask, abort, jsonify, request
+from itsdangerous import BadData, URLSafeTimedSerializer
+from pymongo import MongoClient, ReturnDocument
+from pymongo.errors import DuplicateKeyError, PyMongoError
+from werkzeug.exceptions import HTTPException
+from werkzeug.security import check_password_hash, generate_password_hash
+
+SESSION_SECONDS = 8 * 3600
+SITE_DATA_NAMES = ("schools", "mrt_lines", "psf_benchmarks")
+ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,119}$")
+NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
+REPOSITORY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
+SUMMARY_FIELDS = ("id", "houseNumber", "address", "districtCode", "propertyType", "lister", "listed", "isSold")
+REQUIRED_KEYS = (
+    "MONGODB_URI",
+    "MONGODB_DATABASE",
+    "MONGODB_USERS_COLLECTION",
+    "MONGODB_LISTINGS_COLLECTION",
+    "MONGODB_SITE_DATA_COLLECTION",
+)
+WEB_KEYS = ("MANAGER_SECRET_KEY", "BUILD_API_TOKEN")
+OPTIONAL_KEYS = (
+    "MONGODB_RATE_LIMIT_COLLECTION",
+    "GITHUB_DISPATCH_TOKEN",
+    "GITHUB_REPOSITORY",
+    "GITHUB_WORKFLOW_FILE",
+    "GITHUB_WORKFLOW_REF",
+    "MANAGER_ALLOW_INSECURE_HTTP",
+    "CLOUDINARY_CLOUD_NAME",
+    "CLOUDINARY_API_KEY",
+    "CLOUDINARY_API_SECRET",
+    "MONGODB_TRASH_COLLECTION",
+    "CRON_SECRET",
+)
+TRASH_DAYS = 30
+IMAGE_FORMATS = "jpg,jpeg,png,webp,gif"
+HOSTED_IMAGE_PATTERN = re.compile(r"^https://res\.cloudinary\.com/[A-Za-z0-9_-]+/image/upload/[A-Za-z0-9_,./%-]+$")
+IMAGE_KEYS = ("landing", "interiors", "floorPlans", "gallery")
+
+
+def cloudinary_signature(params, api_secret):
+    payload = "&".join(f"{key}={params[key]}" for key in sorted(params))
+    return hashlib.sha1((payload + api_secret).encode()).hexdigest()
+
+
+def load_config(overrides=None, web=True):
+    config = {key: os.environ.get(key) for key in REQUIRED_KEYS + WEB_KEYS + OPTIONAL_KEYS}
+    config.update(overrides or {})
+    config["MONGODB_RATE_LIMIT_COLLECTION"] = config.get("MONGODB_RATE_LIMIT_COLLECTION") or "manager_login_limits"
+    config["MONGODB_TRASH_COLLECTION"] = config.get("MONGODB_TRASH_COLLECTION") or "listings_trash"
+    missing = [
+        key for key in REQUIRED_KEYS + (WEB_KEYS if web else ())
+        if not isinstance(config.get(key), str) or not config[key].strip() or "REPLACE_WITH_" in config[key]
+    ]
+    if missing:
+        raise RuntimeError(f"These settings must be configured with real values: {', '.join(missing)}")
+    if web:
+        for key in WEB_KEYS:
+            if len(config[key]) < 32:
+                raise RuntimeError(f"{key} must contain at least 32 characters")
+        if config["MANAGER_SECRET_KEY"] == config["BUILD_API_TOKEN"]:
+            raise RuntimeError("MANAGER_SECRET_KEY and BUILD_API_TOKEN must be different")
+    for key in ("MONGODB_DATABASE",) + tuple(k for k in REQUIRED_KEYS if k.endswith("_COLLECTION")) + ("MONGODB_RATE_LIMIT_COLLECTION", "MONGODB_TRASH_COLLECTION"):
+        if not NAME_PATTERN.fullmatch(config[key]):
+            raise RuntimeError(f"{key} may only contain letters, digits, underscores, hyphens and dots")
+    names = [config[key] for key in (
+        "MONGODB_USERS_COLLECTION",
+        "MONGODB_LISTINGS_COLLECTION",
+        "MONGODB_SITE_DATA_COLLECTION",
+        "MONGODB_RATE_LIMIT_COLLECTION",
+        "MONGODB_TRASH_COLLECTION",
+    )]
+    if len(set(names)) != len(names):
+        raise RuntimeError("The user, listing, site data, rate-limit and trash collections must all be different")
+    return config
+
+
+def validate_json_value(value, depth=0):
+    if depth > 32:
+        raise ValueError("The document is nested too deeply.")
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if not isinstance(key, str) or not key or key.startswith("$") or "\x00" in key:
+                raise ValueError(f"Invalid field name: {key!r}")
+            validate_json_value(child, depth + 1)
+    elif isinstance(value, list):
+        for child in value:
+            validate_json_value(child, depth + 1)
+    elif isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("Numbers must be finite.")
+    elif isinstance(value, int) and not isinstance(value, bool):
+        if abs(value) >= 2**63:
+            raise ValueError("Integer is too large.")
+    elif value is not None and not isinstance(value, (str, bool)):
+        raise ValueError("Unsupported value type.")
+
+
+def validate_listing(document):
+    if not isinstance(document, dict):
+        raise ValueError("The listing must be a JSON object.")
+    if "_id" in document or "_order" in document:
+        raise ValueError("Do not include _id or _order; they are managed automatically.")
+    listing_id = document.get("id")
+    if not isinstance(listing_id, str) or not ID_PATTERN.fullmatch(listing_id):
+        raise ValueError('"id" must be lowercase letters, digits and hyphens, e.g. "d10-79-hillcrest-road".')
+    validate_json_value(document)
+    images = document.get("images")
+    if images is not None:
+        if not isinstance(images, dict):
+            raise ValueError('"images" must be an object.')
+        entries = [images.get("landing", "")]
+        for key in IMAGE_KEYS[1:]:
+            value = images.get(key, [])
+            if not isinstance(value, list):
+                raise ValueError(f'"images.{key}" must be a list.')
+            entries.extend(value)
+        for entry in entries:
+            if isinstance(entry, str) and "://" in entry and not HOSTED_IMAGE_PATTERN.fullmatch(entry):
+                raise ValueError("Image URLs must be Cloudinary https://res.cloudinary.com/... image links.")
+    try:
+        BSON.encode(document)
+    except (BSONError, OverflowError) as exc:
+        raise ValueError(str(exc)) from None
+    return document
+
+
+def strip_internal(record):
+    return {key: value for key, value in record.items() if key not in ("_id", "_order")}
+
+
+def revision(record):
+    return hashlib.sha256(BSON.encode(record)).hexdigest()
+
+
+def create_app(test_config=None):
+    config = load_config(test_config)
+    app = Flask(__name__)
+    app.json.sort_keys = False
+    app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024
+
+    secure_cookie = config.get("MANAGER_ALLOW_INSECURE_HTTP") != "1"
+    cookie_name = "__Host-manager_session" if secure_cookie else "manager_session"
+    serializer = URLSafeTimedSerializer(config["MANAGER_SECRET_KEY"], salt="manager-session")
+    build_token = config["BUILD_API_TOKEN"]
+
+    client = MongoClient(config["MONGODB_URI"], serverSelectionTimeoutMS=5000, maxPoolSize=5)
+    db = client[config["MONGODB_DATABASE"]]
+    users = db[config["MONGODB_USERS_COLLECTION"]]
+    listings = db[config["MONGODB_LISTINGS_COLLECTION"]]
+    site_data = db[config["MONGODB_SITE_DATA_COLLECTION"]]
+    limits = db[config["MONGODB_RATE_LIMIT_COLLECTION"]]
+    trash = db[config["MONGODB_TRASH_COLLECTION"]]
+    dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
+
+    def fingerprint(password_hash):
+        return hashlib.sha256(password_hash.encode()).hexdigest()[:24]
+
+    def require_ajax():
+        if request.headers.get("X-Requested-With") != "manager-ui":
+            abort(400, "Missing X-Requested-With header.")
+
+    def json_body():
+        body = request.get_json(silent=True)
+        if not isinstance(body, dict):
+            abort(400, "A JSON object body is required.")
+        return body
+
+    def current_user():
+        cookie = request.cookies.get(cookie_name)
+        if not cookie:
+            return None
+        try:
+            data = serializer.loads(cookie, max_age=SESSION_SECONDS)
+        except BadData:
+            return None
+        username = data.get("u") if isinstance(data, dict) else None
+        if not isinstance(username, str):
+            return None
+        user = users.find_one({"username": username, "enabled": True})
+        password_hash = user.get("password_hash") if user else None
+        if not isinstance(password_hash, str) or not hmac.compare_digest(fingerprint(password_hash), str(data.get("p", ""))):
+            return None
+        return username
+
+    def protected(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if request.method not in ("GET", "HEAD"):
+                require_ajax()
+            if current_user() is None:
+                return jsonify(error="Authentication required."), 401
+            return view(*args, **kwargs)
+        return wrapped
+
+    def limited(kind, value, maximum):
+        bucket = int(time.time()) // 300
+        key = hashlib.sha256(f"{kind}:{value}:{bucket}".encode()).hexdigest()
+        counter = limits.find_one_and_update(
+            {"_id": key},
+            {"$inc": {"count": 1}, "$setOnInsert": {"expires_at": datetime.now(timezone.utc) + timedelta(minutes=10)}},
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+        return counter["count"] > maximum
+
+    def client_ip():
+        return request.headers.get("x-vercel-forwarded-for") or request.remote_addr or "unknown"
+
+    @app.after_request
+    def security_headers(response):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    @app.errorhandler(HTTPException)
+    def http_error(error):
+        return jsonify(error=error.description), error.code
+
+    @app.errorhandler(PyMongoError)
+    def database_error(error):
+        app.logger.error("MongoDB operation failed: %s", type(error).__name__)
+        return jsonify(error="The database is unavailable."), 503
+
+    @app.post("/api/login")
+    def login():
+        require_ajax()
+        body = json_body()
+        username, password = body.get("username"), body.get("password")
+        failure = jsonify(error="Invalid username or password."), 401
+        if not isinstance(username, str) or not isinstance(password, str):
+            return failure
+        username = username.strip()
+        if not username or len(username) > 200 or not password or len(password) > 1024:
+            return failure
+        if limited("ip", client_ip(), 60) or limited("user", username, 10):
+            abort(429, "Too many login attempts. Please try again later.")
+        user = users.find_one({"username": username, "enabled": True})
+        password_hash = user.get("password_hash") if user else dummy_hash
+        try:
+            valid = isinstance(password_hash, str) and check_password_hash(password_hash, password)
+        except ValueError:
+            app.logger.error("An account has an unsupported password hash")
+            valid = False
+        if not (user and valid):
+            return failure
+        token = serializer.dumps({"u": username, "p": fingerprint(password_hash)})
+        response = jsonify(username=username)
+        response.set_cookie(
+            cookie_name, token, max_age=SESSION_SECONDS, httponly=True, secure=secure_cookie, samesite="Strict", path="/"
+        )
+        return response
+
+    @app.post("/api/logout")
+    def logout():
+        require_ajax()
+        response = jsonify(ok=True)
+        response.delete_cookie(cookie_name, path="/", secure=secure_cookie, httponly=True, samesite="Strict")
+        return response
+
+    @app.get("/api/session")
+    @protected
+    def session_info():
+        return jsonify(username=current_user())
+
+    @app.get("/api/listings")
+    @protected
+    def list_listings():
+        page = request.args.get("page", 1, type=int)
+        if page < 1:
+            abort(400, "Invalid page.")
+        projection = {field: 1 for field in SUMMARY_FIELDS}
+        records = list(listings.find({}, projection).sort("_order", 1).skip((page - 1) * 50).limit(51))
+        return jsonify(listings=[strip_internal(r) for r in records[:50]], page=page, hasNext=len(records) > 50)
+
+    def get_listing(listing_id):
+        record = listings.find_one({"_id": listing_id}) if ID_PATTERN.fullmatch(listing_id) else None
+        if record is None:
+            abort(404, "Listing not found.")
+        return record
+
+    def unchanged(record):
+        return {"_id": record["_id"], "$expr": {"$eq": ["$$ROOT", {"$literal": record}]}}
+
+    def checked_revision(record, supplied):
+        if not isinstance(supplied, str) or not hmac.compare_digest(revision(record), supplied):
+            abort(409, "This item changed since you opened it. Reload it before saving.")
+
+    @app.get("/api/listings/<listing_id>")
+    @protected
+    def read_listing(listing_id):
+        record = get_listing(listing_id)
+        return jsonify(document=strip_internal(record), revision=revision(record))
+
+    @app.post("/api/listings")
+    @protected
+    def create_listing():
+        try:
+            document = validate_listing(json_body().get("document"))
+        except ValueError as exc:
+            abort(400, str(exc))
+        last = listings.find_one({}, {"_order": 1}, sort=[("_order", -1)])
+        order = (last.get("_order", 0) if last else 0) + 1
+        try:
+            listings.insert_one({"_id": document["id"], **document, "_order": order})
+        except DuplicateKeyError:
+            abort(409, "A listing with this id already exists.")
+        return jsonify(ok=True), 201
+
+    @app.put("/api/listings/<listing_id>")
+    @protected
+    def update_listing(listing_id):
+        record = get_listing(listing_id)
+        body = json_body()
+        try:
+            document = validate_listing(body.get("document"))
+        except ValueError as exc:
+            abort(400, str(exc))
+        if document["id"] != listing_id:
+            abort(400, "The listing id cannot be changed.")
+        checked_revision(record, body.get("revision"))
+        replacement = {"_id": listing_id, **document, "_order": record.get("_order", 0)}
+        if listings.replace_one(unchanged(record), replacement).matched_count != 1:
+            abort(409, "This item changed since you opened it. Reload it before saving.")
+        return jsonify(revision=revision(get_listing(listing_id)))
+
+    @app.delete("/api/listings/<listing_id>")
+    @protected
+    def delete_listing(listing_id):
+        record = get_listing(listing_id)
+        body = json_body()
+        # Check 1: the exact listing id must be typed. Check 2: the user's password must be re-entered.
+        if body.get("confirmId") != listing_id:
+            abort(400, "Type the listing id exactly to confirm deletion.")
+        username = current_user()
+        if limited("reauth", username, 10):
+            abort(429, "Too many confirmation attempts. Wait a few minutes.")
+        user = users.find_one({"username": username, "enabled": True})
+        password = body.get("password")
+        if not user or not isinstance(password, str) or not check_password_hash(user["password_hash"], password):
+            abort(403, "Your password is incorrect.")
+        checked_revision(record, body.get("revision"))
+        now = datetime.now(timezone.utc)
+        trash.replace_one(
+            {"_id": listing_id},
+            {"_id": listing_id, "record": record, "deleted_at": now, "deleted_by": username,
+             "expires_at": now + timedelta(days=TRASH_DAYS)},
+            upsert=True,
+        )
+        if listings.delete_one(unchanged(record)).deleted_count != 1:
+            trash.delete_one({"_id": listing_id})
+            abort(409, "This item changed since you opened it. Reload it before deleting.")
+        return jsonify(ok=True, recoverableDays=TRASH_DAYS)
+
+    def delete_hosted_images(listing_id):
+        cloud, key, secret = (config.get(name) for name in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"))
+        if not (cloud and key and secret) or "REPLACE_WITH_" in cloud + key + secret:
+            return True
+        query = urllib.parse.urlencode({"prefix": f"listings/{listing_id}/"})
+        credentials = base64.b64encode(f"{key}:{secret}".encode()).decode()
+        remove = urllib.request.Request(
+            f"https://api.cloudinary.com/v1_1/{cloud}/resources/image/upload?{query}",
+            method="DELETE",
+            headers={"Authorization": f"Basic {credentials}"},
+        )
+        try:
+            with urllib.request.urlopen(remove, timeout=20):
+                return True
+        except (urllib.error.URLError, TimeoutError) as exc:
+            app.logger.error("Image cleanup failed: %s", type(exc).__name__)
+            return False
+
+    def purge_expired():
+        """Permanently remove listings deleted more than TRASH_DAYS ago, including their hosted images."""
+        removed = 0
+        for entry in list(trash.find({"expires_at": {"$lte": datetime.now(timezone.utc)}}).limit(20)):
+            listing_id = entry["_id"]
+            # A listing re-created with the same id shares the image folder, so keep the images then.
+            if listings.find_one({"_id": listing_id}, {"_id": 1}) is None and not delete_hosted_images(listing_id):
+                continue
+            removed += trash.delete_one({"_id": listing_id, "expires_at": entry["expires_at"]}).deleted_count
+        return removed
+
+    @app.get("/api/trash")
+    @protected
+    def list_trash():
+        try:
+            purge_expired()
+        except PyMongoError:
+            app.logger.error("Purge failed while listing the trash")
+        now = datetime.now(timezone.utc)
+        items = []
+        for entry in trash.find({}).sort("deleted_at", -1).limit(200):
+            record = entry.get("record", {})
+            expires = entry["expires_at"].replace(tzinfo=timezone.utc) if entry["expires_at"].tzinfo is None else entry["expires_at"]
+            items.append({
+                "id": entry["_id"],
+                "houseNumber": record.get("houseNumber", ""),
+                "address": record.get("address", ""),
+                "deletedAt": entry["deleted_at"].isoformat(),
+                "deletedBy": entry.get("deleted_by", ""),
+                "daysLeft": max(0, math.ceil((expires - now).total_seconds() / 86400)),
+            })
+        return jsonify(items=items, retentionDays=TRASH_DAYS)
+
+    @app.post("/api/trash/<listing_id>/restore")
+    @protected
+    def restore_listing(listing_id):
+        entry = trash.find_one({"_id": listing_id}) if ID_PATTERN.fullmatch(listing_id) else None
+        if entry is None or entry["expires_at"].replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
+            abort(404, "This listing is no longer recoverable.")
+        try:
+            listings.insert_one(entry["record"])
+        except DuplicateKeyError:
+            abort(409, "A listing with this id already exists. Rename or delete it before restoring.")
+        trash.delete_one({"_id": listing_id})
+        return jsonify(ok=True)
+
+    @app.get("/api/purge")
+    def purge_endpoint():
+        secret = config.get("CRON_SECRET")
+        if not secret or len(secret) < 32:
+            abort(501, "CRON_SECRET is not configured.")
+        if not hmac.compare_digest(request.headers.get("Authorization", "").encode(), f"Bearer {secret}".encode()):
+            return jsonify(error="Invalid cron secret."), 401
+        return jsonify(purged=purge_expired())
+
+    def site_data_name(name):
+        if name not in SITE_DATA_NAMES:
+            abort(404, "Unknown data set.")
+        return name
+
+    @app.get("/api/site-data/<name>")
+    @protected
+    def read_site_data(name):
+        record = site_data.find_one({"_id": site_data_name(name)})
+        if record is None:
+            return jsonify(payload=None, revision="")
+        return jsonify(payload=record["payload"], revision=revision(record))
+
+    @app.put("/api/site-data/<name>")
+    @protected
+    def write_site_data(name):
+        name = site_data_name(name)
+        body = json_body()
+        payload = body.get("payload")
+        if not isinstance(payload, (dict, list)):
+            abort(400, "The payload must be a JSON object or array.")
+        try:
+            validate_json_value({"payload": payload})
+            BSON.encode({"payload": payload})
+        except (ValueError, BSONError, OverflowError) as exc:
+            abort(400, str(exc))
+        record = site_data.find_one({"_id": name})
+        replacement = {"_id": name, "payload": payload}
+        if record is None:
+            if body.get("revision") != "":
+                abort(409, "This item changed since you opened it. Reload it before saving.")
+            try:
+                site_data.insert_one(replacement)
+            except DuplicateKeyError:
+                abort(409, "This item changed since you opened it. Reload it before saving.")
+        else:
+            checked_revision(record, body.get("revision"))
+            if site_data.replace_one(unchanged(record), replacement).matched_count != 1:
+                abort(409, "This item changed since you opened it. Reload it before saving.")
+        return jsonify(revision=revision(site_data.find_one({"_id": name})))
+
+    @app.post("/api/images/sign")
+    @protected
+    def sign_image_upload():
+        cloud, key, secret = (config.get(name) for name in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"))
+        if not (cloud and key and secret) or "REPLACE_WITH_" in cloud + key + secret:
+            abort(501, "Image hosting is not configured on the server.")
+        listing_id = json_body().get("listingId")
+        if not isinstance(listing_id, str) or not ID_PATTERN.fullmatch(listing_id):
+            abort(400, 'Enter a valid listing "id" in the JSON before uploading images.')
+        params = {"allowed_formats": IMAGE_FORMATS, "folder": f"listings/{listing_id}", "timestamp": str(int(time.time()))}
+        return jsonify(
+            cloudName=cloud,
+            apiKey=key,
+            signature=cloudinary_signature(params, secret),
+            **params,
+        )
+
+    @app.get("/api/export")
+    def export_site_data():
+        supplied = request.headers.get("Authorization", "")
+        if not hmac.compare_digest(supplied.encode(), f"Bearer {build_token}".encode()):
+            return jsonify(error="Invalid build token."), 401
+        records = [strip_internal(r) for r in listings.find({}).sort("_order", 1)]
+        data = {}
+        for name in SITE_DATA_NAMES:
+            record = site_data.find_one({"_id": name})
+            if record is None:
+                abort(503, f"Site data {name!r} has not been seeded.")
+            data[name] = record["payload"]
+        return jsonify(listings={"schemaVersion": 1, "listings": records}, siteData=data)
+
+    @app.post("/api/publish")
+    @protected
+    def publish():
+        token, repository = config.get("GITHUB_DISPATCH_TOKEN"), config.get("GITHUB_REPOSITORY")
+        if not token or not repository or "REPLACE_WITH_" in token + repository:
+            abort(501, "Publishing is not configured on the server.")
+        if not REPOSITORY_PATTERN.fullmatch(repository):
+            abort(501, "GITHUB_REPOSITORY must look like owner/repository.")
+        workflow = config.get("GITHUB_WORKFLOW_FILE") or "pages.yml"
+        url = f"https://api.github.com/repos/{repository}/actions/workflows/{workflow}/dispatches"
+        dispatch = urllib.request.Request(
+            url,
+            data=json.dumps({"ref": config.get("GITHUB_WORKFLOW_REF") or "main"}).encode(),
+            method="POST",
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "User-Agent": "prop-showcase-manager",
+            },
+        )
+        try:
+            with urllib.request.urlopen(dispatch, timeout=15):
+                pass
+        except (urllib.error.URLError, TimeoutError) as exc:
+            app.logger.error("Publish trigger failed: %s", type(exc).__name__)
+            abort(502, "Could not start the publishing workflow.")
+        return jsonify(ok=True), 202
+
+    return app

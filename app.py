@@ -5,6 +5,8 @@ from urllib.parse import quote
 from flask import Flask, render_template, request
 import re
 
+from site_data_source import fetch_export
+
 app = Flask(__name__, template_folder="_templates")
 SITE_URL = "https://ssproperty.sg"
 
@@ -78,9 +80,25 @@ PROPERTY_TYPES = [
     "Service Residence",
 ]
 
-SCHOOLS = json.loads((Path(app.root_path) / "static" / "schools.json").read_text(encoding="utf-8-sig"))
-MRT_LINES = json.loads((Path(app.root_path) / "static" / "mrt_lines.json").read_text(encoding="utf-8-sig"))
-PSF_BENCHMARKS = json.loads((Path(app.root_path) / "static" / "psf_benchmarks.json").read_text(encoding="utf-8-sig"))
+# Set SITE_DATA_API_URL and BUILD_API_TOKEN to build from MongoDB via the serverless API.
+REMOTE_DATA = fetch_export()
+
+
+def _site_json(name):
+    if REMOTE_DATA is not None:
+        return REMOTE_DATA["siteData"][name]
+    return json.loads((Path(app.root_path) / "static" / f"{name}.json").read_text(encoding="utf-8-sig"))
+
+
+def _listing_payload():
+    if REMOTE_DATA is not None:
+        return REMOTE_DATA["listings"]
+    return json.loads((Path(app.root_path) / "data" / "listings.json").read_text(encoding="utf-8"))
+
+
+SCHOOLS = _site_json("schools")
+MRT_LINES = _site_json("mrt_lines")
+PSF_BENCHMARKS = _site_json("psf_benchmarks")
 
 LANDED_TYPES = {"Terraced House", "Inter-Terrace House", "Corner Terrace", "Semi-Detached House", "Detached House", "Detached Bungalow", "Good Class Bungalow", "Cluster House", "Strata Landed"}
 CONDO_TYPES = {"Condominium", "Executive Condominium", "Luxury Apartment", "Penthouse", "Service Residence"}
@@ -91,6 +109,7 @@ IMAGE_FOLDER_PATTERN = re.compile(
     r"^d\d{1,2}-(?:\d+[a-z]?|plot-\d+|unknown)(?:-(?:\d+[a-z]?|plot-\d+|unknown))*-[a-z0-9]+(?:-[a-z0-9]+)*$",
     re.IGNORECASE,
 )
+HOSTED_IMAGE_PATTERN = re.compile(r"^https://res\.cloudinary\.com/[A-Za-z0-9_-]+/image/upload/[A-Za-z0-9_,./%-]+$")
 IMAGE_FILENAME_PATTERNS = {
     "landing": re.compile(r"^landing\.[a-z0-9]+$", re.IGNORECASE),
     "interiors": re.compile(r"^interior \d+\.[a-z0-9]+$", re.IGNORECASE),
@@ -130,22 +149,34 @@ def _listing_images(record):
 
     listing_id = record.get("id", "unknown")
     image_root = IMAGE_ROOT.resolve()
-    folder_name = image_manifest.get("folder")
-    if not isinstance(folder_name, str) or not IMAGE_FOLDER_PATTERN.fullmatch(folder_name):
-        raise ValueError(f"Listing {listing_id!r} has an invalid image folder name: {folder_name!r}")
-    folder = (IMAGE_ROOT / folder_name).resolve()
-    try:
-        folder.relative_to(image_root)
-    except ValueError:
-        raise ValueError(f"Listing {listing_id!r} image folder is outside HousesIMG: {folder_name!r}") from None
-    if not folder.is_dir():
-        raise FileNotFoundError(f"Listing {listing_id!r} image folder does not exist: {folder}")
+    local_folder = []
+
+    def folder_path():
+        # Only resolved when a local file is referenced; hosted images need no folder.
+        if not local_folder:
+            folder_name = image_manifest.get("folder")
+            if not isinstance(folder_name, str) or not IMAGE_FOLDER_PATTERN.fullmatch(folder_name):
+                raise ValueError(f"Listing {listing_id!r} has an invalid image folder name: {folder_name!r}")
+            resolved = (IMAGE_ROOT / folder_name).resolve()
+            try:
+                resolved.relative_to(image_root)
+            except ValueError:
+                raise ValueError(f"Listing {listing_id!r} image folder is outside HousesIMG: {folder_name!r}") from None
+            if not resolved.is_dir():
+                raise FileNotFoundError(f"Listing {listing_id!r} image folder does not exist: {resolved}")
+            local_folder.append(resolved)
+        return local_folder[0]
 
     def manifest_image_url(relative_path, category):
         if not relative_path:
             return ""
         if not isinstance(relative_path, str):
             raise ValueError(f"Listing {listing_id!r} has an invalid {category} image path: {relative_path!r}")
+        if "://" in relative_path:
+            if not HOSTED_IMAGE_PATTERN.fullmatch(relative_path):
+                raise ValueError(f"Listing {listing_id!r} has an unsupported hosted {category} image URL: {relative_path!r}")
+            return relative_path
+        folder = folder_path()
         filename_pattern = IMAGE_FILENAME_PATTERNS.get(category)
         filename = Path(relative_path).name
         if category == "gallery":
@@ -180,6 +211,7 @@ def _listing_images(record):
         for relative_path in paths:
             if not isinstance(relative_path, str):
                 raise ValueError(f"Listing {listing_id!r} has an invalid document path: {relative_path!r}")
+            folder = folder_path()
             path = (folder / relative_path).resolve()
             try:
                 path.relative_to(folder)
@@ -216,10 +248,9 @@ def _display_count(value):
 
 
 def load_listings():
-    data_path = Path(app.root_path) / "data" / "listings.json"
-    payload = json.loads(data_path.read_text(encoding="utf-8"))
+    payload = _listing_payload()
     if payload.get("schemaVersion") != 1 or not isinstance(payload.get("listings"), list):
-        raise ValueError(f"Unsupported listing data format in {data_path}")
+        raise ValueError("Unsupported listing data format")
 
     district_names = {
         district.split(" ", 1)[0]: district
@@ -492,11 +523,7 @@ def shared_property_context():
 
 @app.route("/listing-manager-preview")
 def listing_manager_preview():
-    data_path = Path(app.root_path) / "data" / "listings.json"
-    records = {
-        record["id"]: record
-        for record in json.loads(data_path.read_text(encoding="utf-8"))["listings"]
-    }
+    records = {record["id"]: record for record in _listing_payload()["listings"]}
     preview_listings = []
     for listing in LISTINGS:
         if not listing["is_listed"]:

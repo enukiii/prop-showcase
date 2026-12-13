@@ -1,1 +1,5 @@
 Flask>=3.0,<4.0
+Werkzeug>=3.0,<4.0
+itsdangerous>=2.1,<3.0
+PyMongo>=4.6,<5.0
+dnspython>=2.4,<3.0
