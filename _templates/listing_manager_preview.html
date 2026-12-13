@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Listing manager preview | SS Property{% endblock %}
+{% block extra_head %}
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='4') }}">
+    <script id="preview-listings" type="application/json">{{ listings|tojson }}</script>
+    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='3') }}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="manager-preview">
+    <div class="manager-shell">
+        <div class="preview-notice" role="note">
+            <strong>Front-end preview only</strong>
+            <span>Changes and photos stay in this tab and disappear when you refresh or close it. Nothing is saved, uploaded or published. Login and permissions are not connected.</span>
+        </div>
+        <section class="workspace-heading">
+            <div><p class="eyebrow">SS PROPERTY / TEAM WORKSPACE</p><h1>Listings, <em>made simple.</em></h1><p>Manage your property details, photography and listing status in one place.</p></div>
+            <button type="button" class="manager-button manager-button-primary" data-new-listing>+ &nbsp; Add a listing</button>
+        </section>
+        <section class="manager-stats" aria-label="Preview listing summary">
+            <div><span>ALL LISTINGS</span><strong data-total>0</strong><small>Visible in this preview</small></div>
+            <div><span>AVAILABLE</span><strong data-available>0</strong><small>Marked available in this preview</small></div>
+            <div><span>SOLD</span><strong data-sold>0</strong><small>Marked sold in this preview</small></div>
+            <div><span>STATUS NOT SET</span><strong data-unknown>0</strong><small>Needs a status</small></div>
+        </section>
+        <section class="manager-listings" aria-labelledby="listings-heading">
+            <div class="section-heading"><div><p class="eyebrow">YOUR PROPERTY PORTFOLIO</p><h2 id="listings-heading">All listings</h2><p>Existing public listings are shown for preview. Sale status is shown where recorded; otherwise it is not set. Unpublished records are not included.</p></div>
+                <label class="search-label"><span class="sr-only">Search listings</span><input type="search" data-search placeholder="Search address or agent"></label>
+            </div>
+            <p class="manager-result-count" data-count aria-live="polite"></p>
+            <div class="manager-grid" data-listings></div>
+            <p class="empty-state" data-empty hidden>No listings found. Try a different search or add a listing.</p>
+        </section>
+    </div>
+    <dialog class="editor-dialog" data-editor>
+        <form class="editor-form" data-form>
+            <div class="editor-header"><div><p class="eyebrow">LISTING DETAILS / PREVIEW</p><h2 data-form-title>Add a listing</h2><p>Complete the details you want to show on the property page.</p></div><button type="button" class="icon-button" data-close aria-label="Close editor">×</button></div>
+            <div class="editor-body">
+                <p class="editor-note">Preview only: changes will not be saved or published.</p>
+                <fieldset><legend>01 &nbsp; Property details</legend><div class="form-grid">
+                    <label class="wide"><span>Full address <span class="required" aria-hidden="true">*</span></span><input name="address" required maxlength="200" placeholder="e.g. 7 Coronation Road, Singapore"></label>
+                    <label><span>District <span class="required" aria-hidden="true">*</span></span><select name="district" required><option value="">Select district</option>{% for district in districts %}<option value="{{ district[:3] }}">{{ district }}</option>{% endfor %}</select></label>
+                    <label><span>Property type <span class="required" aria-hidden="true">*</span></span><select name="type" required><option value="">Select type</option>{% for type in property_types %}<option value="{{ type }}">{{ type }}</option>{% endfor %}</select></label>
+                    <label><span>Listing agent <span class="required" aria-hidden="true">*</span></span><select name="lister" required><option value="">Select agent</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option><option>Lynn/Joyce</option><option>Sean/Lynn</option></select><small>Temporary selection for this preview; account attribution is not connected.</small></label>
+                    <label>Status<select name="status"><option value="unknown">Not set</option><option value="available">Available</option><option value="sold">Sold</option></select></label>
+                    <label>Asking price (S$)<input name="price" type="number" min="0" step="1" placeholder="e.g. 14800000"></label>
+                    <label>Price text <small>Used when a numerical price is not provided</small><input name="priceText" placeholder="e.g. Price on request"></label>
+                    <label>Tenure<input name="tenure" placeholder="e.g. Freehold"></label>
+                    <label>Bedrooms<input name="bedrooms" type="number" min="0" step="1"></label>
+                    <label>Bathrooms<input name="bathrooms" type="number" min="0" step="1"></label>
+                    <label>Land size (sq ft)<input name="landSize" type="number" min="0" step="any"></label>
+                    <label>Built-up area (sq ft)<input name="builtUp" type="number" min="0" step="any"></label>
+                    <label>Condition<input name="condition" placeholder="e.g. Brand new"></label>
+                    <label>TOP<input name="top" placeholder="e.g. June 2026"></label>
+                    <label>Facing<input name="facing" placeholder="e.g. East"></label>
+                    <label>Developer<input name="developer"></label>
+                    <label>Storeys<input name="floors" placeholder="e.g. 2 storeys with attic"></label>
+                </div></fieldset>
+                <fieldset><legend>02 &nbsp; Property story</legend><div class="form-grid">
+                    <label class="wide">Description<textarea name="description" rows="5" placeholder="Describe the home, its features and surroundings"></textarea></label>
+                    <label class="wide">Highlights <small>One per line</small><textarea name="highlights" rows="4" placeholder="Private lift&#10;Parking for 3 cars"></textarea></label>
+                    <label>Nearby schools <small>One per line</small><textarea name="schools" rows="4"></textarea></label>
+                    <label>Nearby transport <small>One per line</small><textarea name="transport" rows="4"></textarea></label>
+                    <label class="wide">Floor plan description<textarea name="floorPlanDescription" rows="2"></textarea></label>
+                    <label class="wide">Video tour URL<input name="videoUrl" type="url" placeholder="https://..."></label>
+                </div></fieldset>
+                <fieldset><legend>03 &nbsp; Images &amp; floor plans</legend>
+                    <p class="field-intro">The first photo is the main image. Use the arrows to change the order. Images are not uploaded in this preview.</p>
+                    <label class="upload-zone">+ Add property photos<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/gif" multiple><small>Choose multiple images. You can add more at any time.</small></label>
+                    <div class="media-grid" data-photos></div>
+                    <label class="upload-zone">+ Add floor plans<input type="file" name="floorPlans" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple><small>Choose multiple images or PDF documents.</small></label>
+                    <div class="media-grid" data-floor-plans></div>
+                </fieldset>
+            </div>
+            <div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-close>Cancel</button><button type="submit" class="manager-button manager-button-primary">Apply to preview</button></div>
+        </form>
+    </dialog>
+</div>
+{% endblock %}

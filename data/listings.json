@@ -451,6 +451,7 @@
       "id": "d10-7-coronation-road",
       "houseNumber": "7",
       "address": "Coronation Road",
+      "isSold": true,
       "districtCode": "D10",
       "propertyType": "Semi-Detached House",
       "condition": "Brand new",

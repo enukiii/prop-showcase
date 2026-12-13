@@ -97,6 +97,8 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='service-subpages.css', v='1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='resources-revamp.css', v='1') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='loan-calculator.css', v='1') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='sold-stamp.css', v='1') }}">
+    {% block extra_head %}{% endblock %}
 </head>
 <body class="property-portal">
     <header class="site-header">
@@ -305,6 +307,10 @@
                 <h2>Company</h2>
                 <a href="{{ url_for('about') }}">About Us</a>
                 <a href="{{ url_for('our_people') }}">Our Team</a>
+            </section>
+            <section class="footer-link-group">
+                <h2>Accounts</h2>
+                <a href="{{ url_for('listing_manager_preview') }}">Listing manager (preview)</a>
             </section>
         </nav>
         <div class="footer-bottom">

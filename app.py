@@ -313,6 +313,7 @@ def load_listings():
             "video_url": editorial.get("videoUrl", ""),
             "is_launch": is_launch,
             "is_brand_new": is_brand_new,
+            "is_sold": record.get("isSold") is True,
             "is_listed": record.get("listed", True) is not False,
             "image": media["image"],
             "gallery": media["gallery"],
@@ -484,18 +485,81 @@ def page_context(active_page, **extra):
 
 @app.context_processor
 def shared_property_context():
-    listed_properties = [listing for listing in LISTINGS if listing.get("is_listed")]
+    listed_properties = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_sold")]
     featured_property_image = next((listing["image"] for listing in listed_properties if listing["image"]), "")
     return {"featured_listings": listed_properties, "featured_property_image": featured_property_image}
 
 
+@app.route("/listing-manager-preview")
+def listing_manager_preview():
+    data_path = Path(app.root_path) / "data" / "listings.json"
+    records = {
+        record["id"]: record
+        for record in json.loads(data_path.read_text(encoding="utf-8"))["listings"]
+    }
+    preview_listings = []
+    for listing in LISTINGS:
+        if not listing["is_listed"]:
+            continue
+        record = records[listing["id"]]
+        preview_listings.append({
+            "id": listing["id"],
+            "address": record.get("address", ""),
+            "district": listing["district_code"],
+            "type": listing["type"],
+            "tenure": listing["tenure"],
+            "condition": listing["condition"],
+            "price": record.get("priceSgd"),
+            "priceText": record.get("priceText", ""),
+            "bedrooms": record.get("bedrooms"),
+            "bathrooms": record.get("bathrooms"),
+            "landSize": record.get("landSizeSqft"),
+            "builtUp": record.get("builtUpSqft"),
+            "top": listing["top"],
+            "facing": listing["facing"],
+            "developer": listing["developer"],
+            "floors": listing["floors"],
+            "description": "\n\n".join(listing["description_paragraphs"]),
+            "highlights": "\n".join(listing["highlights"]),
+            "schools": "\n".join(
+                school["name"] + (f" ({school['distance']})" if school.get("distance") else "")
+                for school in listing["schools"] if school.get("name")
+            ),
+            "transport": "\n".join(
+                item["destination"] for item in listing["transport"] if item.get("destination")
+            ),
+            "floorPlanDescription": listing["floor_plan_description"],
+            "videoUrl": listing["video_url"],
+            "lister": listing["lister"],
+            "status": "sold" if listing["is_sold"] else "unknown",
+            "photos": list(dict.fromkeys(listing["gallery"] + listing["interior_images"])),
+            "floorPlans": [
+                {"url": url, "isPdf": is_pdf}
+                for is_pdf, urls in (
+                    (False, listing["floor_plan_images"]),
+                    (True, listing["documents"]),
+                )
+                for url in urls
+            ],
+        })
+    return render_template(
+        "listing_manager_preview.html",
+        **page_context(
+            "accounts",
+            listings=preview_listings,
+            districts=SINGAPORE_DISTRICTS,
+            property_types=PROPERTY_TYPES,
+        ),
+    )
+
+
 @app.route("/")
 def home():
-    launch_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing.get("is_launch")]
+    available_listings = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_sold")]
+    launch_listings = [listing for listing in available_listings if listing.get("is_launch")]
     brand_new_listings = [
-        listing for listing in LISTINGS
-        if listing.get("is_listed")
-        and listing.get("is_brand_new")
+        listing for listing in available_listings
+        if listing.get("is_brand_new")
     ]
     brand_new_listings.sort(key=lambda listing: not listing.get("is_featured", False))
     homepage_brand_new_ids = {listing["id"] for listing in brand_new_listings[:4]}
@@ -515,13 +579,13 @@ def home():
         if len(carousel_listings) == 4:
             break
     just_listed = [
-        listing for listing in reversed(LISTINGS)
-        if listing.get("is_listed") and not listing.get("is_brand_new")
+        listing for listing in reversed(available_listings)
+        if not listing.get("is_brand_new")
     ][:4]
-    gcb_listings = [listing for listing in LISTINGS if listing.get("is_listed") and listing["type"] == "Good Class Bungalow"]
+    gcb_listings = [listing for listing in available_listings if listing["type"] == "Good Class Bungalow"]
     sentosa_listings = [
-        listing for listing in LISTINGS
-        if listing.get("is_listed") and "sentosa" in f"{listing['name']} {listing['location']}".casefold()
+        listing for listing in available_listings
+        if "sentosa" in f"{listing['name']} {listing['location']}".casefold()
     ]
     return render_template(
         "index.html",
@@ -745,7 +809,7 @@ def property_value_calculator():
     priced_listings = [
         {**listing, "category": listing_category(listing["type"])}
         for listing in sorted(LISTINGS, key=lambda listing: parse_price(listing["price"]) or 0)
-        if parse_price(listing["price"])
+        if parse_price(listing["price"]) and not listing.get("is_sold")
     ]
     return render_template("property_value_calculator.html", **page_context("resources", districts=SINGAPORE_DISTRICTS, psf_benchmarks=PSF_BENCHMARKS, listings=priced_listings, parse_price=parse_price))
 
