@@ -10,6 +10,8 @@ home-valuation/index.html
 index.html
 landed-properties-for-sale/index.html
 listing-manager-preview/index.html
+manager/config.js
+manager/index.html
 new-launches/index.html
 our-people/index.html
 privacy-policy/index.html
