@@ -26,9 +26,8 @@ def fetch_export():
         not isinstance(listings, dict)
         or listings.get("schemaVersion") != 1
         or not isinstance(listings.get("listings"), list)
-        or not listings["listings"]
     ):
-        raise RuntimeError("The site data API returned no listings; refusing to build from it")
+        raise RuntimeError("The site data API returned invalid listing data")
     site_data = data.get("siteData")
     if not isinstance(site_data, dict) or any(name not in site_data for name in SITE_DATA_NAMES):
         raise RuntimeError("The site data API did not return all reference data sets")

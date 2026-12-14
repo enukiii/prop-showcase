@@ -3,6 +3,8 @@
     const state = {page: 1, hasNext: false, editing: null};
     const SITE_URL = 'https://ssproperty.sg';
     const MAX_EDGE = 2400;
+    const apiOrigin = window.MANAGER_API_ORIGIN || window.location.origin;
+    let sessionToken = null;
 
     // Shrinks large photos before upload so hosting storage and bandwidth stay small.
     async function prepareImage(file) {
@@ -28,15 +30,25 @@
     }
 
     async function api(method, path, body) {
-        const response = await fetch(path, {
-            method,
-            credentials: 'same-origin',
-            headers: {'Content-Type': 'application/json', 'X-Requested-With': 'manager-ui'},
-            body: body === undefined ? undefined : JSON.stringify(body),
-        });
+        const headers = {'Content-Type': 'application/json', 'X-Requested-With': 'manager-ui'};
+        if (sessionToken) headers.Authorization = `Bearer ${sessionToken}`;
+        let response;
+        try {
+            response = await fetch(`${apiOrigin}${path}`, {
+                method,
+                credentials: 'same-origin',
+                headers,
+                body: body === undefined ? undefined : JSON.stringify(body),
+            });
+        } catch (error) {
+            throw new Error('Cannot reach the manager API. Check the API URL and Vercel allowed origin.');
+        }
         let data = {};
         try { data = await response.json(); } catch (_) { /* non-JSON error */ }
-        if (response.status === 401 && path !== '/api/login') showLogin();
+        if (response.status === 401 && path !== '/api/login') {
+            sessionToken = null;
+            showLogin();
+        }
         if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
         return data;
     }
@@ -69,6 +81,7 @@
         $('list-view').hidden = true;
         $('preview-view').hidden = true;
         $('editor-view').hidden = false;
+        if (editing.type === 'listing') renderImageList();
     }
 
     function el(tag, className, text) {
@@ -83,6 +96,67 @@
         if (name.startsWith('https://')) return name;
         if (!images.folder) return '';
         return `${SITE_URL}/static/img/HousesIMG/${encodeURIComponent(images.folder)}/${name.split('/').map(encodeURIComponent).join('/')}`;
+    }
+
+    function renderImageList() {
+        const container = $('image-list');
+        container.replaceChildren();
+        let doc;
+        try {
+            doc = JSON.parse($('editor-text').value);
+        } catch (error) {
+            container.textContent = `Fix the JSON to manage images: ${error.message}`;
+            return;
+        }
+        const images = doc && doc.images;
+        if (!images || typeof images !== 'object' || Array.isArray(images)) {
+            container.textContent = 'No images in this listing.';
+            return;
+        }
+        const categories = [['landing', 'Landing'], ['interiors', 'Interior'], ['floorPlans', 'Floor plan'], ['gallery', 'Gallery']];
+        const entries = new Map();
+        for (const [key, label] of categories) {
+            const values = key === 'landing' ? [images[key]] : images[key] || [];
+            if (!Array.isArray(values)) {
+                container.textContent = `images.${key} must be a list.`;
+                return;
+            }
+            for (const value of values) {
+                if (typeof value !== 'string' || !value) continue;
+                if (!entries.has(value)) entries.set(value, []);
+                entries.get(value).push(label);
+            }
+        }
+        for (const [value, labels] of entries) {
+            const figure = el('figure');
+            const img = el('img');
+            img.src = imageUrl(images, value);
+            img.alt = labels.join(', ');
+            img.loading = 'lazy';
+            const remove = el('button', '', 'Remove from listing');
+            remove.type = 'button';
+            remove.addEventListener('click', () => {
+                let current;
+                try { current = JSON.parse($('editor-text').value); } catch (error) {
+                    say(`Invalid JSON: ${error.message}`, true);
+                    return;
+                }
+                if (!current.images || typeof current.images !== 'object') {
+                    say('The listing images changed. Refresh the image list.', true);
+                    return;
+                }
+                if (current.images.landing === value) current.images.landing = '';
+                for (const key of ['interiors', 'floorPlans', 'gallery']) {
+                    if (Array.isArray(current.images[key])) current.images[key] = current.images[key].filter(item => item !== value);
+                }
+                $('editor-text').value = JSON.stringify(current, null, 2);
+                renderImageList();
+                say('Image removed from the listing. Save to MongoDB, then publish the site.');
+            });
+            figure.append(img, el('figcaption', '', labels.join(', ')), remove);
+            container.append(figure);
+        }
+        if (!entries.size) container.textContent = 'No images in this listing.';
     }
 
     function renderPreview(doc) {
@@ -151,7 +225,7 @@
 
     async function loadTrash() {
         const data = await api('GET', '/api/trash');
-        $('trash-help').textContent = `Deleted listings can be restored for ${data.retentionDays} days. After that they are permanently removed, along with their photos.`;
+        $('trash-help').textContent = `Deleted listings can be restored for ${data.retentionDays} days. After that they are permanently removed; Cloudinary photos remain.`;
         const list = $('trash-list');
         list.replaceChildren();
         for (const item of data.items) {
@@ -247,42 +321,70 @@
         try { parsed = JSON.parse($('editor-text').value); } catch (error) { say(`Invalid JSON: ${error.message}`, true); return; }
         const files = Array.from($('upload-files').files);
         if (!files.length) { say('Choose at least one image.', true); return; }
-        const sign = await api('POST', '/api/images/sign', {listingId: parsed.id});
-        const urls = [];
-        for (const [index, original] of files.entries()) {
-            say(`Uploading ${index + 1} of ${files.length}...`);
-            const file = await prepareImage(original);
-            if (file.size > 10 * 1024 * 1024) throw new Error(`${original.name} is larger than 10 MB.`);
-            const form = new FormData();
-            form.append('file', file);
-            form.append('api_key', sign.apiKey);
-            for (const key of ['timestamp', 'signature', 'folder', 'allowed_formats']) form.append(key, sign[key]);
-            const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(sign.cloudName)}/image/upload`, {method: 'POST', body: form});
-            const result = await response.json().catch(() => ({}));
-            if (!response.ok) throw new Error(`Upload of ${file.name} failed: ${(result.error && result.error.message) || response.status}`);
-            urls.push(result.secure_url.replace('/upload/', '/upload/f_auto,q_auto/'));
-        }
-        const images = parsed.images && typeof parsed.images === 'object' ? parsed.images : {};
         const category = $('upload-category').value;
-        if (category === 'landing') {
-            images.landing = urls[0];
-            urls.splice(1);
-        } else {
-            images[category] = [...(images[category] || []), ...urls];
+        if (category === 'landing' && files.length !== 1) throw new Error('Choose exactly one landing image.');
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('The listing must be a JSON object.');
+        if (parsed.images !== undefined && (!parsed.images || typeof parsed.images !== 'object' || Array.isArray(parsed.images))) {
+            throw new Error('The images field must be an object.');
         }
-        images.gallery = Array.from(new Set([images.landing, ...(images.interiors || []), ...(images.gallery || [])].filter(Boolean)));
+        const images = parsed.images || {};
+        for (const key of ['interiors', 'floorPlans', 'gallery']) {
+            if (images[key] !== undefined && !Array.isArray(images[key])) throw new Error(`images.${key} must be a list.`);
+        }
         parsed.images = images;
-        $('editor-text').value = JSON.stringify(parsed, null, 2);
-        $('upload-files').value = '';
-        say(`Uploaded ${urls.length} image(s). Review the JSON, then press Save to MongoDB.`);
+        $('upload-panel').disabled = true;
+        for (const id of ['save-button', 'cancel-button', 'delete-button', 'preview-button']) $(id).disabled = true;
+        $('editor-text').readOnly = true;
+        let uploaded = 0;
+        try {
+            const sign = await api('POST', '/api/images/sign', {listingId: parsed.id});
+            for (const [index, original] of files.entries()) {
+                say(`Uploading ${index + 1} of ${files.length}...`);
+                const file = await prepareImage(original);
+                if (file.size > 10 * 1024 * 1024) throw new Error(`${original.name} is larger than 10 MB.`);
+                const form = new FormData();
+                form.append('file', file);
+                form.append('api_key', sign.apiKey);
+                for (const key of ['timestamp', 'signature', 'folder', 'allowed_formats']) form.append(key, sign[key]);
+                const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(sign.cloudName)}/image/upload`, {method: 'POST', body: form});
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(`Upload of ${file.name} failed: ${(result.error && result.error.message) || response.status}`);
+                if (typeof result.secure_url !== 'string' || !result.secure_url.startsWith('https://res.cloudinary.com/')) {
+                    throw new Error(`Cloudinary returned an invalid URL for ${file.name}.`);
+                }
+                const url = result.secure_url.replace('/upload/', '/upload/f_auto,q_auto/');
+                if (category === 'landing') {
+                    if (Array.isArray(images.gallery)) images.gallery = images.gallery.filter(item => item !== images.landing);
+                    images.landing = url;
+                } else {
+                    images[category] = [...(images[category] || []), url];
+                }
+                uploaded += 1;
+                $('editor-text').value = JSON.stringify(parsed, null, 2);
+                renderImageList();
+            }
+            $('upload-files').value = '';
+            say(`Uploaded ${uploaded} image(s). Save to MongoDB, then publish the site.`);
+        } catch (error) {
+            throw new Error(`${error.message}${uploaded ? ` ${uploaded} image(s) were uploaded and added to the editor; save them before retrying the remaining files.` : ''}`);
+        } finally {
+            $('upload-panel').disabled = false;
+            for (const id of ['save-button', 'cancel-button', 'delete-button', 'preview-button']) $(id).disabled = false;
+            $('editor-text').readOnly = false;
+        }
     }
 
     $('upload-button').addEventListener('click', () => uploadImages().catch(error => say(error.message, true)));
+    $('refresh-images-button').addEventListener('click', renderImageList);
     $('login-form').addEventListener('submit', async event => {
         event.preventDefault();
         const form = event.target;
         try {
             const data = await api('POST', '/api/login', {username: form.username.value, password: form.password.value});
+            if (apiOrigin !== window.location.origin && typeof data.token !== 'string') {
+                throw new Error('The manager API did not return a session. Check MANAGER_ALLOWED_ORIGIN in Vercel.');
+            }
+            sessionToken = data.token || null;
             form.reset();
             say('');
             await enterApp(data.username);
@@ -291,8 +393,14 @@
         }
     });
     $('logout-button').addEventListener('click', async () => {
-        try { await api('POST', '/api/logout'); } catch (_) { /* session already ended */ }
-        showLogin();
+        try {
+            await api('POST', '/api/logout');
+            sessionToken = null;
+            showLogin();
+            say('');
+        } catch (error) {
+            say(`Could not log out: ${error.message}`, true);
+        }
     });
     $('new-button').addEventListener('click', () => {
         const template = {
@@ -335,6 +443,7 @@
         if (!editing || !editing.id) return;
         $('delete-id').textContent = editing.id;
         $('delete-form').reset();
+        $('delete-error').textContent = '';
         $('delete-dialog').showModal();
     });
     $('delete-cancel-button').addEventListener('click', () => $('delete-dialog').close());
@@ -355,7 +464,7 @@
             await loadList();
         } catch (error) {
             $('delete-password').value = '';
-            say(error.message, true);
+            $('delete-error').textContent = error.message;
         }
     });
     $('prev-button').addEventListener('click', () => { state.page -= 1; loadList().catch(error => say(error.message, true)); });
@@ -370,5 +479,12 @@
         }
     });
 
-    api('GET', '/api/session').then(data => enterApp(data.username)).catch(() => showLogin());
+    if (apiOrigin !== window.location.origin) {
+        showLogin();
+    } else {
+        api('GET', '/api/session').then(data => enterApp(data.username)).catch(error => {
+            showLogin();
+            if (!error.message.includes('Authentication required')) say(error.message, true);
+        });
+    }
 })();

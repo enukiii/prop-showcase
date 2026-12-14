@@ -1,3 +1,5 @@
+import json
+import os
 import re
 import shutil
 import xml.etree.ElementTree as ET
@@ -117,7 +119,7 @@ def write_search_files(pages):
     sitemap = ET.Element(f"{{{namespace}}}urlset")
     for page in pages:
         relative_path = page.relative_to(OUTPUT).as_posix()
-        if relative_path == "listing-manager-preview/index.html":
+        if relative_path in ("listing-manager-preview/index.html", "manager/index.html"):
             continue
         if relative_path == "index.html":
             route = "/"
@@ -136,6 +138,24 @@ def write_search_files(pages):
         encoding="utf-8",
     )
     return [sitemap_path, robots_path]
+
+
+def export_manager(client):
+    destination = OUTPUT / "manager"
+    destination.mkdir(parents=True, exist_ok=True)
+    pages = [export_page(client, "/manager", "/listing-manager-preview")]
+    url = os.environ.get("SITE_DATA_API_URL", "").strip()
+    origin = ""
+    if url:
+        parts = urlsplit(url)
+        if (not parts.hostname or parts.username or parts.password
+                or (parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1")))):
+            raise ValueError("SITE_DATA_API_URL must use HTTPS and must not contain credentials")
+        origin = f"{parts.scheme}://{parts.netloc}"
+    config = destination / "config.js"
+    config.write_text(f"window.MANAGER_API_ORIGIN = {json.dumps(origin)};\n", encoding="utf-8")
+    pages.append(config)
+    return pages
 
 
 def build():
@@ -213,6 +233,8 @@ def build():
                     f"Generated URL has no output file: {relative_page} -> {match.group('url')}"
                 )
 
+    with app.test_client() as client:
+        written.extend(export_manager(client))
     written.extend(write_search_files(written))
     publish_root_pages(written)
     print(f"Built {len(written)} pages in {OUTPUT} and published them to the repository root")

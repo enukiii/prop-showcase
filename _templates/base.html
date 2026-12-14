@@ -133,7 +133,7 @@
                             {"icon": "cap", "title": "Search by School", "text": "Find properties near your preferred schools.", "url": url_for('search_by_school')},
                             {"icon": "grid", "title": "Search by MRT", "text": "Find homes near your preferred MRT line.", "url": url_for('search_by_mrt')},
                         ],
-                        promo={"eyebrow": "Landed living", "heading": "Space to make your own.", "text": "Explore Singapore's landed neighbourhoods, from terraces to detached homes.", "cta": "Explore landed homes", "url": url_for('listings', category='landed'), "image": featured_listings[0].image},
+                        promo={"eyebrow": "Landed living", "heading": "Space to make your own.", "text": "Explore Singapore's landed neighbourhoods, from terraces to detached homes.", "cta": "Explore landed homes", "url": url_for('listings', category='landed'), "image": featured_listings[0].image if featured_listings else ""},
                         footer_note="Thinking of selling your property?",
                         footer_link_label="Discover our seller services",
                         footer_link_url=url_for('sell_with_us')
@@ -158,7 +158,7 @@
                             {"icon": "gem", "title": "Executive Condominiums", "text": "Hybrid living with private-condo features.", "url": url_for('launches', type='Executive Condominium')},
                             {"icon": "grid", "title": "Mixed Developments", "text": "Residences alongside retail and lifestyle.", "url": url_for('launches', type='Mixed Development')},
                         ],
-                        promo={"eyebrow": "Plan your next move", "heading": "Buying something brand new?", "text": "Get guidance on finding and choosing your next home.", "cta": "Speak to our team", "url": url_for('contact'), "image": featured_listings[2].image},
+                        promo={"eyebrow": "Plan your next move", "heading": "Buying something brand new?", "text": "Get guidance on finding and choosing your next home.", "cta": "Speak to our team", "url": url_for('contact'), "image": featured_listings[2].image if featured_listings|length > 2 else ""},
                         footer_note="Get to know our agent team.",
                         footer_link_label="Meet our team",
                         footer_link_url=url_for('our_people')
@@ -310,7 +310,7 @@
             </section>
             <section class="footer-link-group">
                 <h2>Accounts</h2>
-                <a href="{{ url_for('listing_manager_preview') }}">Listing manager (preview)</a>
+                <a href="{{ url_for('listing_manager_preview') }}">Listing manager</a>
             </section>
         </nav>
         <div class="footer-bottom">

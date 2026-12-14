@@ -1,88 +1,136 @@
 (() => {
-    const listings = JSON.parse(document.querySelector('#preview-listings').textContent);
-    const scriptPath = new URL(document.querySelector('#listing-manager-script').src).pathname;
+    const $ = selector => document.querySelector(selector);
+    const scriptPath = new URL($('#listing-manager-script').src).pathname;
     const basePath = scriptPath.slice(0, -'/static/listing-manager-preview.js'.length);
-    const assetUrl = url => url.startsWith('/static/') ? basePath + url : url;
-    for (const listing of listings) {
-        listing.photos = listing.photos.map(assetUrl);
-        listing.floorPlans = listing.floorPlans.map(plan => ({...plan, url: assetUrl(plan.url)}));
-    }
-    const grid = document.querySelector('[data-listings]');
-    const search = document.querySelector('[data-search]');
-    const dialog = document.querySelector('[data-editor]');
-    const form = document.querySelector('[data-form]');
-    const title = document.querySelector('[data-form-title]');
-    let editingIndex = null;
+    const apiOrigin = window.MANAGER_API_ORIGIN || window.location.origin;
+    const login = $('[data-login]');
+    const workspace = $('[data-workspace]');
+    const grid = $('[data-listings]');
+    const search = $('[data-search]');
+    const dialog = $('[data-editor]');
+    const form = $('[data-form]');
+    let token = null;
+    let listings = [];
+    let editing = null;
     let photos = [];
     let floorPlans = [];
+    let baseline = {};
+    let deleting = null;
+    let referenceRevision = '';
+    let referenceName = null;
+    let saving = false;
 
-    const text = (tag, className, value) => {
+    function say(message) {
+        $('[data-message]').textContent = message;
+    }
+
+    function text(tag, className, value) {
         const element = document.createElement(tag);
         if (className) element.className = className;
         element.textContent = value;
         return element;
-    };
+    }
+
+    async function api(method, path, body) {
+        const headers = {'Content-Type': 'application/json', 'X-Requested-With': 'manager-ui'};
+        if (token) headers.Authorization = `Bearer ${token}`;
+        let response;
+        try {
+            response = await fetch(`${apiOrigin}${path}`, {
+                method, headers, credentials: 'same-origin',
+                body: body === undefined ? undefined : JSON.stringify(body),
+            });
+        } catch (error) {
+            throw new Error('Cannot reach the manager API. Check the Vercel URL and allowed origin.');
+        }
+        const data = await response.json().catch(() => ({}));
+        if (response.status === 401 && path !== '/api/login') {
+            token = null;
+            login.hidden = false;
+            workspace.hidden = true;
+        }
+        if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
+        return data;
+    }
+
+    function assetUrl(images, value) {
+        if (!value) return '';
+        if (value.startsWith('https://')) return value;
+        if (!images.folder) return '';
+        const parts = value.split('/').map(encodeURIComponent).join('/');
+        return `${basePath}/static/img/HousesIMG/${encodeURIComponent(images.folder)}/${parts}`;
+    }
+
+    function status(record) {
+        if (record.isSold === true) return 'sold';
+        return record.isSold === false ? 'available' : 'unknown';
+    }
+
+    async function loadListings() {
+        const result = [];
+        let page = 1;
+        let next;
+        do {
+            const data = await api('GET', `/api/listings?page=${page}`);
+            result.push(...data.listings);
+            next = data.hasNext;
+            page += 1;
+        } while (next);
+        listings = result;
+        renderListings();
+    }
 
     function renderListings() {
         grid.replaceChildren();
         const query = search.value.trim().toLowerCase();
-        const matches = listings.map((listing, index) => ({listing, index})).filter(({listing}) =>
-            [listing.address, listing.district, listing.type, listing.lister].some(value =>
-                String(value || '').toLowerCase().includes(query)
-            )
-        ).sort((a, b) => Number(a.listing.status === 'sold') - Number(b.listing.status === 'sold'));
-        document.querySelector('[data-total]').textContent = listings.length;
-        document.querySelector('[data-sold]').textContent = listings.filter(listing => listing.status === 'sold').length;
-        document.querySelector('[data-available]').textContent = listings.filter(listing => listing.status === 'available').length;
-        document.querySelector('[data-unknown]').textContent = listings.filter(listing => listing.status === 'unknown').length;
-        document.querySelector('[data-count]').textContent = `${matches.length} ${matches.length === 1 ? 'listing' : 'listings'} shown`;
-        document.querySelector('[data-empty]').hidden = matches.length > 0;
-        for (const {listing, index} of matches) {
+        const matches = listings.filter(record =>
+            [record.address, record.districtCode, record.propertyType, record.lister]
+                .some(value => String(value || '').toLowerCase().includes(query))
+        ).sort((a, b) => Number(status(a) === 'sold') - Number(status(b) === 'sold'));
+        $('[data-total]').textContent = listings.length;
+        $('[data-sold]').textContent = listings.filter(record => status(record) === 'sold').length;
+        $('[data-available]').textContent = listings.filter(record => status(record) === 'available').length;
+        $('[data-unknown]').textContent = listings.filter(record => status(record) === 'unknown').length;
+        $('[data-count]').textContent = `${matches.length} ${matches.length === 1 ? 'listing' : 'listings'} shown`;
+        $('[data-empty]').hidden = matches.length > 0;
+        for (const record of matches) {
             const card = document.createElement('article');
             card.className = 'manager-card';
             const image = document.createElement('div');
             image.className = 'card-image';
-            if (listing.photos.length) {
+            const images = record.images || {};
+            const first = images.landing || (images.gallery || [])[0] || (images.interiors || [])[0];
+            const source = assetUrl(images, first);
+            if (source) {
                 const img = document.createElement('img');
-                img.src = listing.photos[0];
+                img.src = source;
                 img.alt = '';
                 img.loading = 'lazy';
                 image.append(img);
-            } else {
-                image.append(text('span', 'no-photo', 'No photo'));
-            }
-            const status = listing.status === 'sold' ? 'SOLD' : listing.status === 'available' ? 'AVAILABLE' : 'STATUS NOT SET';
-            image.append(text('span', listing.status === 'sold' ? 'status sold' : 'status', status));
+            } else image.append(text('span', 'no-photo', 'No photo'));
+            const label = record.listed === false ? 'UNLISTED' : status(record).replace('unknown', 'status not set').toUpperCase();
+            image.append(text('span', status(record) === 'sold' ? 'status sold' : 'status', label));
             const body = document.createElement('div');
             body.className = 'card-body';
-            body.append(text('p', 'card-district', listing.district || 'DISTRICT NOT SET'));
-            const name = text('h3', '', listing.address || 'Untitled listing');
-            name.title = name.textContent;
-            body.append(name);
-            const description = text('p', 'card-description', [listing.type, listing.tenure].filter(Boolean).join(' · ') || 'Property details not set');
-            description.title = description.textContent;
-            body.append(description);
-            const price = listing.price != null && listing.price !== ''
-                ? `S$${Number(listing.price).toLocaleString('en-SG')}`
-                : listing.priceText || 'Price on request';
-            body.append(text('strong', 'card-price', price));
+            body.append(text('p', 'card-district', record.districtCode || 'DISTRICT NOT SET'));
+            body.append(text('h3', '', record.address || 'Untitled listing'));
+            body.append(text('p', 'card-description', [record.propertyType, record.tenure].filter(Boolean).join(' · ') || 'Property details not set'));
+            body.append(text('strong', 'card-price', record.priceSgd != null ? `S$${Number(record.priceSgd).toLocaleString('en-SG')}` : record.priceText || 'Price on request'));
             const footer = document.createElement('div');
             footer.className = 'card-footer';
-            const agent = text('span', '', `Listed by ${listing.lister || 'Unassigned'}`);
-            agent.title = agent.textContent;
-            footer.append(agent);
+            footer.append(text('span', '', `Listed by ${record.lister || 'Unassigned'}`));
             const actions = document.createElement('div');
             const edit = text('button', 'text-button', 'Edit');
             edit.type = 'button';
-            edit.addEventListener('click', () => openEditor(index));
+            edit.addEventListener('click', () => openEditor(record.id).catch(error => say(error.message)));
             const remove = text('button', 'text-button delete-button', 'Delete');
             remove.type = 'button';
-            remove.addEventListener('click', () => {
-                if (!window.confirm(`Remove "${listing.address}" from this preview? The actual listing will not be deleted.`)) return;
-                listings.splice(index, 1);
-                renderListings();
-            });
-            actions.append(edit, remove);
+            remove.addEventListener('click', () => openDelete(record.id).catch(error => say(error.message)));
+            const view = text('a', 'text-button', 'Live page');
+            view.href = `${basePath}/property/${encodeURIComponent(record.id)}/`;
+            view.target = '_blank';
+            view.rel = 'noopener noreferrer';
+            actions.append(edit, remove, view);
             footer.append(actions);
             body.append(footer);
             card.append(image, body);
@@ -90,108 +138,395 @@
         }
     }
 
-    function renderMedia(items, container, mainPhoto) {
-        container.replaceChildren();
-        items.forEach((media, index) => {
-            const item = document.createElement('div');
-            item.className = 'media-item';
-            if (!mainPhoto && media.isPdf) {
-                const link = text('a', 'media-document', 'Open PDF');
-                link.href = media.url;
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-                item.append(link);
-            } else {
-                const img = document.createElement('img');
-                img.src = mainPhoto ? media : media.url;
-                img.alt = mainPhoto ? `Property photo ${index + 1}` : `Floor plan ${index + 1}`;
-                item.append(img);
-            }
-            if (mainPhoto && index === 0) item.append(text('span', 'media-main', 'MAIN'));
-            const controls = document.createElement('div');
-            controls.className = 'media-controls';
-            for (const [label, delta] of [['Move left', -1], ['Move right', 1]]) {
-                const button = text('button', '', delta < 0 ? '←' : '→');
-                button.type = 'button';
-                button.setAttribute('aria-label', `${label} ${mainPhoto ? 'photo' : 'floor plan'} ${index + 1}`);
-                button.disabled = index + delta < 0 || index + delta >= items.length;
-                button.addEventListener('click', () => {
-                    [items[index], items[index + delta]] = [items[index + delta], items[index]];
-                    renderMedia(items, container, mainPhoto);
-                });
-                controls.append(button);
-            }
-            const remove = text('button', '', '×');
-            remove.type = 'button';
-            remove.setAttribute('aria-label', `Remove ${mainPhoto ? 'photo' : 'floor plan'} ${index + 1}`);
-            remove.addEventListener('click', () => {
-                items.splice(index, 1);
-                renderMedia(items, container, mainPhoto);
-            });
-            controls.append(remove);
-            item.append(controls);
-            container.append(item);
-        });
+    const basicFields = {
+        address: 'address', district: 'districtCode', type: 'propertyType', lister: 'lister',
+        priceText: 'priceText', tenure: 'tenure', condition: 'condition', top: 'top',
+        facing: 'facing', developer: 'developer',
+    };
+    const numericFields = {price: 'priceSgd', bedrooms: 'bedrooms', bathrooms: 'bathrooms', landSize: 'landSizeSqft', builtUp: 'builtUpSqft'};
+    const storyFields = {floors: 'floors', description: 'description', highlights: 'highlights',
+        schools: 'schools', transport: 'transport', floorPlanDescription: 'floorPlanDescription', videoUrl: 'videoUrl'};
+
+    function formValues(record) {
+        const editorial = record.editorial || {};
+        const values = {};
+        for (const [field, key] of Object.entries(basicFields)) values[field] = record[key] ?? '';
+        for (const [field, key] of Object.entries(numericFields)) values[field] = record[key] ?? '';
+        values.floors = editorial.floors ?? '';
+        values.description = (editorial.descriptionParagraphs || []).join('\n\n') || editorial.description || '';
+        values.highlights = (editorial.highlights || []).join('\n');
+        values.schools = (editorial.schools || []).map(item => item.name + (item.distance ? ` (${item.distance})` : '')).join('\n');
+        values.transport = (editorial.transport || []).map(item => item.destination || '').join('\n');
+        values.floorPlanDescription = editorial.floorPlanDescription || '';
+        values.videoUrl = editorial.videoUrl || '';
+        values.status = status(record);
+        values.listed = String(record.listed !== false);
+        return values;
     }
 
-    function openEditor(index = null) {
-        editingIndex = index;
+    function makeMedia(record) {
+        const images = record.images || {};
+        const photoValues = [images.landing, ...(images.gallery || []), ...(images.interiors || [])].filter(Boolean);
+        photos = [...new Set(photoValues)].map(value => ({value, url: assetUrl(images, value), isPdf: false}));
+        floorPlans = [
+            ...(images.floorPlans || []).map(value => ({value, url: assetUrl(images, value), isPdf: false})),
+            ...(images.documents || []).map(value => ({value, url: assetUrl(images, value), isPdf: true})),
+        ];
+    }
+
+    async function openEditor(id = null) {
+        if (saving) return;
         form.reset();
-        const listing = index === null ? {lister: 'Gary', status: 'available', photos: [], floorPlans: []} : listings[index];
-        title.textContent = index === null ? 'Add a listing' : 'Edit listing';
-        for (const field of ['address', 'district', 'type', 'lister', 'price', 'priceText', 'tenure', 'bedrooms', 'bathrooms', 'landSize', 'builtUp', 'condition', 'top', 'facing', 'developer', 'floors', 'description', 'highlights', 'schools', 'transport', 'floorPlanDescription', 'videoUrl']) {
+        const data = id ? await api('GET', `/api/listings/${encodeURIComponent(id)}`) : {
+            document: {id: '', address: '', lister: 'Gary', listed: true, isSold: false, images: {}}, revision: '',
+        };
+        editing = {id, document: data.document, revision: data.revision};
+        baseline = formValues(data.document);
+        $('[data-form-title]').textContent = id ? 'Edit listing' : 'Add a listing';
+        for (const [field, value] of Object.entries(baseline)) {
             const input = form.elements[field];
-            const value = listing[field] == null ? '' : String(listing[field]);
-            if (input.tagName === 'SELECT' && value && !Array.from(input.options).some(option => option.value === value)) {
-                input.add(new Option(value, value));
+            const string = String(value);
+            if (input.tagName === 'SELECT' && string && !Array.from(input.options).some(option => option.value === string)) {
+                input.add(new Option(string, string));
             }
-            input.value = value;
+            input.value = string;
         }
-        form.elements.status.value = listing.status;
-        photos = [...listing.photos];
-        floorPlans = [...listing.floorPlans];
-        renderMedia(photos, document.querySelector('[data-photos]'), true);
-        renderMedia(floorPlans, document.querySelector('[data-floor-plans]'), false);
+        makeMedia(data.document);
+        editing.photoBaseline = photos.map(item => item.value);
+        editing.floorBaseline = floorPlans.map(item => item.value);
+        renderMedia();
+        $('[data-editor-message]').textContent = '';
         dialog.showModal();
     }
 
-    for (const [name, container, isPhoto] of [
-        ['photos', document.querySelector('[data-photos]'), true],
-        ['floorPlans', document.querySelector('[data-floor-plans]'), false],
-    ]) {
-        form.elements[name].addEventListener('change', event => {
-            const items = isPhoto ? photos : floorPlans;
-            for (const file of event.target.files) {
-                const url = URL.createObjectURL(file);
-                items.push(isPhoto ? url : {url, isPdf: file.type === 'application/pdf'});
-            }
-            event.target.value = '';
-            renderMedia(items, container, isPhoto);
-        });
+    function renderMedia() {
+        for (const [items, container, isPhoto] of [
+            [photos, $('[data-photos]'), true], [floorPlans, $('[data-floor-plans]'), false],
+        ]) {
+            container.replaceChildren();
+            items.forEach((media, index) => {
+                const item = document.createElement('div');
+                item.className = 'media-item';
+                if (media.isPdf) {
+                    const link = text('a', 'media-document', 'Open PDF');
+                    link.href = media.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    item.append(link);
+                } else {
+                    const img = document.createElement('img');
+                    img.src = media.url;
+                    img.alt = `${isPhoto ? 'Property photo' : 'Floor plan'} ${index + 1}`;
+                    item.append(img);
+                }
+                if (isPhoto && index === 0) item.append(text('span', 'media-main', 'MAIN'));
+                const controls = document.createElement('div');
+                controls.className = 'media-controls';
+                for (const delta of [-1, 1]) {
+                    const button = text('button', '', delta < 0 ? '←' : '→');
+                    button.type = 'button';
+                    button.setAttribute('aria-label', `Move ${delta < 0 ? 'left' : 'right'} ${isPhoto ? 'photo' : 'floor plan'} ${index + 1}`);
+                    button.disabled = index + delta < 0 || index + delta >= items.length;
+                    button.addEventListener('click', () => {
+                        [items[index], items[index + delta]] = [items[index + delta], items[index]];
+                        renderMedia();
+                    });
+                    controls.append(button);
+                }
+                const remove = text('button', '', '×');
+                remove.type = 'button';
+                remove.setAttribute('aria-label', `Remove ${isPhoto ? 'photo' : 'floor plan'} ${index + 1}`);
+                remove.addEventListener('click', () => {
+                    if (media.file) URL.revokeObjectURL(media.url);
+                    items.splice(index, 1);
+                    renderMedia();
+                });
+                controls.append(remove);
+                item.append(controls);
+                container.append(item);
+            });
+        }
     }
 
-    document.querySelector('[data-new-listing]').addEventListener('click', () => openEditor());
-    document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
+    function currentValues() {
+        const values = {};
+        for (const field of [...Object.keys(basicFields), ...Object.keys(numericFields), ...Object.keys(storyFields), 'status', 'listed']) {
+            values[field] = form.elements[field].value.trim();
+        }
+        return values;
+    }
+
+    function buildDocument() {
+        const record = structuredClone(editing.document);
+        const values = currentValues();
+        if (!editing.id) {
+            const slug = `${values.district}-${values.address}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 120).replace(/-$/, '');
+            if (!slug) throw new Error('Enter an address and district to create an ID.');
+            record.id = slug;
+        }
+        for (const [field, key] of Object.entries(basicFields)) {
+            if (!editing.id || values[field] !== String(baseline[field])) record[key] = values[field];
+        }
+        for (const [field, key] of Object.entries(numericFields)) {
+            if (!editing.id || values[field] !== String(baseline[field])) record[key] = values[field] === '' ? null : Number(values[field]);
+        }
+        if (!editing.id || values.listed !== String(baseline.listed)) record.listed = values.listed === 'true';
+        if (!editing.id || values.status !== String(baseline.status)) {
+            if (values.status === 'unknown') delete record.isSold;
+            else record.isSold = values.status === 'sold';
+        }
+        const editorial = record.editorial || {};
+        for (const [field, key] of Object.entries(storyFields)) {
+            if (editing.id && values[field] === String(baseline[field])) continue;
+            const value = values[field];
+            if (field === 'description') {
+                editorial.description = value;
+                editorial.descriptionParagraphs = value ? value.split(/\n\s*\n/) : [];
+            } else if (field === 'highlights') {
+                editorial.highlights = value.split('\n').map(line => line.trim()).filter(Boolean);
+            } else if (field === 'schools' || field === 'transport') {
+                const nameKey = field === 'schools' ? 'name' : 'destination';
+                const existing = editorial[field] || [];
+                editorial[field] = value.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+                    if (field === 'schools') {
+                        const match = line.match(/^(.*?)\s+\(([^()]*)\)$/);
+                        const name = match ? match[1] : line;
+                        const old = existing.find(item => item.name === name);
+                        const school = {...old, name};
+                        if (match) school.distance = match[2];
+                        else delete school.distance;
+                        return school;
+                    }
+                    return existing.find(item => item[nameKey] === line) || {[nameKey]: line};
+                });
+            } else editorial[key] = value;
+        }
+        if (values.type !== String(baseline.type) && editorial.propertyType) editorial.propertyType = values.type;
+        record.editorial = editorial;
+        const images = record.images || {};
+        const valuesOf = items => items.map(item => item.value);
+        const photoValues = valuesOf(photos);
+        if (!editing.id || JSON.stringify(photoValues) !== JSON.stringify(editing.photoBaseline)) {
+            images.landing = photoValues[0] || '';
+            images.gallery = photoValues;
+            images.interiors = (images.interiors || []).filter(value => photoValues.includes(value) && value !== images.landing);
+        }
+        if (!editing.id || JSON.stringify(valuesOf(floorPlans)) !== JSON.stringify(editing.floorBaseline)) {
+            images.floorPlans = valuesOf(floorPlans.filter(item => !item.isPdf));
+            images.documents = valuesOf(floorPlans.filter(item => item.isPdf));
+        }
+        record.images = images;
+        return record;
+    }
+
+    async function uploadPending(id) {
+        const pending = [...photos, ...floorPlans].filter(item => item.file);
+        if (!pending.length) return;
+        const sign = await api('POST', '/api/images/sign', {listingId: id});
+        for (const [index, item] of pending.entries()) {
+            $('[data-editor-message]').textContent = `Uploading image ${index + 1} of ${pending.length}...`;
+            const file = await prepareImage(item.file);
+            if (file.size > 10 * 1024 * 1024) throw new Error(`${item.file.name} exceeds 10 MB.`);
+            const data = new FormData();
+            data.append('file', file);
+            data.append('api_key', sign.apiKey);
+            for (const key of ['timestamp', 'signature', 'folder', 'allowed_formats']) data.append(key, sign[key]);
+            const response = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(sign.cloudName)}/image/upload`, {method: 'POST', body: data});
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(`Upload failed for ${item.file.name}: ${(result.error && result.error.message) || response.status}`);
+            if (typeof result.secure_url !== 'string' || !result.secure_url.startsWith('https://res.cloudinary.com/')) throw new Error('Cloudinary returned an invalid image URL.');
+            URL.revokeObjectURL(item.url);
+            item.value = result.secure_url.replace('/upload/', '/upload/f_auto,q_auto/');
+            item.url = item.value;
+            delete item.file;
+        }
+    }
+
+    async function prepareImage(file) {
+        if (file.type === 'image/gif') return file;
+        const bitmap = await createImageBitmap(file);
+        try {
+            const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+            if (scale === 1 && file.size <= 2 * 1024 * 1024) return file;
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(bitmap.width * scale);
+            canvas.height = Math.round(bitmap.height * scale);
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('Cannot resize this image.');
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+            return blob && blob.size < file.size
+                ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', {type: 'image/jpeg'})
+                : file;
+        } finally {
+            bitmap.close();
+        }
+    }
+
+    async function saveListing() {
+        const draft = buildDocument();
+        saving = true;
+        form.querySelectorAll('button, input, select, textarea').forEach(element => { element.disabled = true; });
+        try {
+            await uploadPending(draft.id);
+            const document = buildDocument();
+            if (editing.id) {
+                await api('PUT', `/api/listings/${encodeURIComponent(editing.id)}`, {document, revision: editing.revision});
+            } else await api('POST', '/api/listings', {document});
+            dialog.close();
+            say('Saved to MongoDB. Publish the site to update the public website.');
+            await loadListings();
+        } finally {
+            saving = false;
+            form.querySelectorAll('button, input, select, textarea').forEach(element => { element.disabled = false; });
+            renderMedia();
+        }
+    }
+
+    async function openDelete(id) {
+        const data = await api('GET', `/api/listings/${encodeURIComponent(id)}`);
+        deleting = {id, revision: data.revision};
+        $('[data-delete-form]').reset();
+        $('[data-delete-id]').textContent = id;
+        $('[data-delete-error]').textContent = '';
+        $('[data-delete-dialog]').showModal();
+    }
+
+    async function loadTrash() {
+        const data = await api('GET', '/api/trash');
+        const container = $('[data-trash-list]');
+        container.replaceChildren();
+        if (!data.items.length) container.textContent = 'No recoverable listings.';
+        for (const item of data.items) {
+            const row = document.createElement('p');
+            row.append(text('span', '', `${item.address || item.id} (${item.id}) — ${item.daysLeft} day(s) left `));
+            const restore = text('button', 'manager-button manager-button-secondary', 'Restore');
+            restore.type = 'button';
+            restore.addEventListener('click', async () => {
+                try {
+                    await api('POST', `/api/trash/${encodeURIComponent(item.id)}/restore`, {});
+                    await loadTrash();
+                    await loadListings();
+                    say('Listing restored. Publish the site to update the public website.');
+                } catch (error) { $('[data-trash-error]').textContent = error.message; }
+            });
+            row.append(restore);
+            container.append(row);
+        }
+    }
+
+    async function loadReference() {
+        const ref = $('[data-reference-form]');
+        const name = ref.elements.dataset.value;
+        referenceName = null;
+        ref.querySelector('button[type="submit"]').disabled = true;
+        ref.elements.payload.value = '';
+        const data = await api('GET', `/api/site-data/${encodeURIComponent(name)}`);
+        if (ref.elements.dataset.value !== name) return;
+        referenceName = name;
+        referenceRevision = data.revision;
+        ref.elements.payload.value = JSON.stringify(data.payload, null, 2);
+        ref.querySelector('button[type="submit"]').disabled = false;
+        $('[data-reference-error]').textContent = '';
+    }
+
+    $('[data-login-form]').addEventListener('submit', async event => {
+        event.preventDefault();
+        try {
+            const data = await api('POST', '/api/login', {username: event.target.username.value, password: event.target.password.value});
+            if (apiOrigin !== window.location.origin && typeof data.token !== 'string') throw new Error('Check MANAGER_ALLOWED_ORIGIN in Vercel.');
+            token = data.token || null;
+            event.target.reset();
+            login.hidden = true;
+            workspace.hidden = false;
+            await loadListings();
+            say('');
+        } catch (error) { say(error.message); }
+    });
+    $('[data-logout]').addEventListener('click', async () => {
+        try {
+            await api('POST', '/api/logout');
+            token = null;
+            listings = [];
+            workspace.hidden = true;
+            login.hidden = false;
+            say('');
+        } catch (error) { say(error.message); }
+    });
+    $('[data-new-listing]').addEventListener('click', () => openEditor().catch(error => say(error.message)));
     search.addEventListener('input', renderListings);
+    document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => { if (!saving) dialog.close(); }));
+    for (const [name, items] of [['photos', () => photos], ['floorPlans', () => floorPlans]]) {
+        form.elements[name].addEventListener('change', event => {
+            for (const file of event.target.files) items().push({file, url: URL.createObjectURL(file), isPdf: false});
+            event.target.value = '';
+            renderMedia();
+        });
+    }
     form.addEventListener('submit', event => {
         event.preventDefault();
-        const previous = editingIndex === null ? {} : listings[editingIndex];
-        const listing = {...previous};
-        for (const field of ['address', 'district', 'type', 'lister', 'priceText', 'tenure', 'condition', 'top', 'facing', 'developer', 'floors', 'description', 'highlights', 'schools', 'transport', 'floorPlanDescription', 'videoUrl']) {
-            listing[field] = form.elements[field].value.trim();
-        }
-        for (const field of ['price', 'bedrooms', 'bathrooms', 'landSize', 'builtUp']) {
-            const value = form.elements[field].value;
-            listing[field] = value === '' ? null : Number(value);
-        }
-        listing.status = form.elements.status.value;
-        listing.photos = [...photos];
-        listing.floorPlans = [...floorPlans];
-        if (editingIndex === null) listings.unshift(listing);
-        else listings[editingIndex] = listing;
-        dialog.close();
-        search.value = '';
-        renderListings();
+        if (!saving) saveListing().catch(error => { $('[data-editor-message]').textContent = `${error.message} Successfully uploaded images remain in the editor for retry.`; });
     });
-    renderListings();
+    $('[data-customer-view]').addEventListener('click', () => {
+        const values = currentValues();
+        const content = $('[data-customer-content]');
+        content.replaceChildren(text('h3', '', values.address), text('p', '', [values.district, values.type, values.tenure].filter(Boolean).join(' · ')));
+        content.append(text('p', '', values.price ? `S$${Number(values.price).toLocaleString('en-SG')}` : values.priceText || 'Price on request'));
+        content.append(text('p', '', values.description));
+        for (const item of [...photos, ...floorPlans.filter(plan => !plan.isPdf)]) {
+            const img = document.createElement('img');
+            img.src = item.url;
+            img.alt = 'Listing image';
+            img.style.maxWidth = '100%';
+            content.append(img);
+        }
+        $('[data-customer-dialog]').showModal();
+    });
+    $('[data-customer-close]').addEventListener('click', () => $('[data-customer-dialog]').close());
+    $('[data-delete-cancel]').addEventListener('click', () => $('[data-delete-dialog]').close());
+    $('[data-delete-form]').addEventListener('submit', async event => {
+        event.preventDefault();
+        try {
+            await api('DELETE', `/api/listings/${encodeURIComponent(deleting.id)}`, {
+                revision: deleting.revision, confirmId: event.target.confirmId.value, password: event.target.password.value,
+            });
+            event.target.reset();
+            $('[data-delete-dialog]').close();
+            await loadListings();
+            say('Listing deleted. Restore it within 30 days; publish to update the public site.');
+        } catch (error) { event.target.password.value = ''; $('[data-delete-error]').textContent = error.message; }
+    });
+    $('[data-trash-open]').addEventListener('click', () => {
+        $('[data-trash-error]').textContent = '';
+        $('[data-trash-dialog]').showModal();
+        loadTrash().catch(error => { $('[data-trash-error]').textContent = error.message; });
+    });
+    $('[data-trash-close]').addEventListener('click', () => $('[data-trash-dialog]').close());
+    $('[data-reference-open]').addEventListener('click', () => {
+        $('[data-reference-dialog]').showModal();
+        loadReference().catch(error => { $('[data-reference-error]').textContent = error.message; });
+    });
+    $('[data-reference-form]').elements.dataset.addEventListener('change', () => loadReference().catch(error => { $('[data-reference-error]').textContent = error.message; }));
+    $('[data-reference-close]').addEventListener('click', () => $('[data-reference-dialog]').close());
+    $('[data-reference-form]').addEventListener('submit', async event => {
+        event.preventDefault();
+        try {
+            if (referenceName !== event.target.elements.dataset.value) throw new Error('Load the selected data set before saving.');
+            const payload = JSON.parse(event.target.elements.payload.value);
+            await api('PUT', `/api/site-data/${encodeURIComponent(event.target.elements.dataset.value)}`, {payload, revision: referenceRevision});
+            $('[data-reference-dialog]').close();
+            say('Reference data saved. Publish the site to apply it.');
+        } catch (error) { $('[data-reference-error]').textContent = error.message; }
+    });
+    $('[data-publish]').addEventListener('click', async () => {
+        if (!window.confirm('Publish the current MongoDB data to the public site?')) return;
+        try { await api('POST', '/api/publish', {}); say('Publishing started. Check the GitHub Actions run.'); }
+        catch (error) { say(error.message); }
+    });
+    if (apiOrigin === window.location.origin) {
+        api('GET', '/api/session').then(async () => { login.hidden = true; workspace.hidden = false; await loadListings(); })
+            .catch(error => { login.hidden = false; if (!error.message.includes('Authentication required')) say(error.message); });
+    }
 })();

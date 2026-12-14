@@ -15,6 +15,7 @@ button.link { background: none; color: #e0c27e; padding: 0; text-align: left; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
 li { padding: .4rem 0; overflow-wrap: anywhere; }
 #message.error { color: #ffb6b6; }
+.error { color: #ffb6b6; }
 a { color: #e0c27e; margin: 0 .5rem; }
 dialog { background: #1f1e1b; color: #f4efe5; border: 1px solid #725f3b; max-width: 32rem; }
 dialog::backdrop { background: rgba(0, 0, 0, .7); }
@@ -27,3 +28,7 @@ button.danger-solid { background: #c75a5a; color: #fff; }
 .preview .facts { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding: 0; list-style: none; }
 .preview .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .5rem; }
 .preview .thumbs img { width: 100%; height: 7rem; object-fit: cover; }
+#image-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: 1rem; margin-top: 1rem; }
+#image-list figure { margin: 0; overflow-wrap: anywhere; }
+#image-list img { display: block; width: 100%; height: 8rem; object-fit: cover; }
+#image-list figcaption { margin: .4rem 0; }
