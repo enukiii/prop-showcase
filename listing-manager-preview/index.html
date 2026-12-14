@@ -88,7 +88,7 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="/static/listing-manager-preview.css?v=4">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="/static/listing-manager-preview.js?v=3" defer></script>
+    <script id="listing-manager-script" src="/static/listing-manager-preview.js?v=5" defer></script>
 
 </head>
 <body class="property-portal">
@@ -374,7 +374,7 @@
         <div data-workspace hidden>
         <div class="preview-notice" role="note">
             <strong>Team workspace</strong>
-            <span>Save changes to MongoDB, then publish to update the public website. Removed images remain in Cloudinary.</span>
+            <span>Saved changes appear on the public website. Removed images can be restored for 30 days.</span>
         </div>
         <section class="workspace-heading">
             <div><p class="eyebrow">SS PROPERTY / TEAM WORKSPACE</p><h1>Listings, <em>made simple.</em></h1><p>Manage your property details, photography and listing status in one place.</p></div>
@@ -401,14 +401,14 @@
         <form class="editor-form" data-form>
             <div class="editor-header"><div><p class="eyebrow">LISTING DETAILS</p><h2 data-form-title>Add a listing</h2><p>Complete the details you want to show on the property page.</p></div><button type="button" class="icon-button" data-close aria-label="Close editor">×</button></div>
             <div class="editor-body">
-                <p class="editor-note">Save changes, then publish the site to make them public.</p>
+                <p class="editor-note">Saved changes to visible listings appear on the public site.</p>
                 <fieldset><legend>01 &nbsp; Property details</legend><div class="form-grid">
                     <label class="wide"><span>Full address <span class="required" aria-hidden="true">*</span></span><input name="address" required maxlength="200" placeholder="e.g. 7 Coronation Road, Singapore"></label>
                     <label><span>District <span class="required" aria-hidden="true">*</span></span><select name="district" required><option value="">Select district</option><option value="D01">D01 Raffles Place / Marina Bay</option><option value="D02">D02 Shenton Way / Tanjong Pagar</option><option value="D03">D03 Alexandra / Commonwealth / Tiong Bahru</option><option value="D04">D04 Harbourfront / Telok Blangah</option><option value="D05">D05 Buona Vista / Pasir Panjang / Clementi</option><option value="D06">D06 City Hall / Clarke Quay</option><option value="D07">D07 Beach Road / Bugis / Rochor</option><option value="D08">D08 Farrer Park / Little India</option><option value="D09">D09 Orchard / River Valley</option><option value="D10">D10 Tanglin / Holland / Bukit Timah</option><option value="D11">D11 Newton / Novena / Watten Estate</option><option value="D12">D12 Balestier / Toa Payoh / Serangoon</option><option value="D13">D13 Macpherson / Potong Pasir</option><option value="D14">D14 Eunos / Geylang / Paya Lebar</option><option value="D15">D15 East Coast / Marine Parade</option><option value="D16">D16 Bedok / Upper East Coast</option><option value="D17">D17 Loyang / Changi</option><option value="D18">D18 Pasir Ris / Simei / Tampines</option><option value="D19">D19 Serangoon / Kovan</option><option value="D20">D20 Ang Mo Kio / Bishan / Thomson</option><option value="D21">D21 Upper Bukit Timah / Clementi Park</option><option value="D22">D22 Boon Lay / Jurong / Tuas</option><option value="D23">D23 Hillview / Dairy Farm / Bukit Batok</option><option value="D24">D24 Lim Chu Kang / Tengah</option><option value="D25">D25 Admiralty / Woodlands</option><option value="D26">D26 Upper Thomson / Springleaf</option><option value="D27">D27 Sembawang / Yishun</option><option value="D28">D28 Seletar / Yio Chu Kang</option></select></label>
                     <label><span>Property type <span class="required" aria-hidden="true">*</span></span><select name="type" required><option value="">Select type</option><option value="Luxury Apartment">Luxury Apartment</option><option value="Light Industrial">Light Industrial</option><option value="Townhouse">Townhouse</option><option value="HDB Flat">HDB Flat</option><option value="HDB Apartment">HDB Apartment</option><option value="Terraced House">Terraced House</option><option value="Inter-Terrace House">Inter-Terrace House</option><option value="Corner Terrace">Corner Terrace</option><option value="Semi-Detached House">Semi-Detached House</option><option value="Detached House">Detached House</option><option value="Detached Bungalow">Detached Bungalow</option><option value="Good Class Bungalow">Good Class Bungalow</option><option value="Cluster House">Cluster House</option><option value="Strata Landed">Strata Landed</option><option value="Apartment">Apartment</option><option value="Condominium">Condominium</option><option value="Penthouse">Penthouse</option><option value="Mixed Development">Mixed Development</option><option value="Executive Condominium">Executive Condominium</option><option value="Service Residence">Service Residence</option></select></label>
                     <label><span>Listing agent <span class="required" aria-hidden="true">*</span></span><select name="lister" required><option value="">Select agent</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option><option>Lynn/Joyce</option><option>Sean/Lynn</option></select></label>
                     <label>Status<select name="status"><option value="unknown">Not set</option><option value="available">Available</option><option value="sold">Sold</option></select></label>
-                    <label>Public visibility<select name="listed"><option value="true">Published after next site build</option><option value="false">Unlisted</option></select></label>
+                    <label>Public visibility<select name="listed"><option value="true">Visible</option><option value="false">Unlisted</option></select></label>
                     <label>Asking price (S$)<input name="price" type="number" min="0" step="1" placeholder="e.g. 14800000"></label>
                     <label>Price text <small>Used when a numerical price is not provided</small><input name="priceText" placeholder="e.g. Price on request"></label>
                     <label>Tenure<input name="tenure" placeholder="e.g. Freehold"></label>
@@ -436,6 +436,9 @@
                     <div class="media-grid" data-photos></div>
                     <label class="upload-zone">+ Add floor plans<input type="file" name="floorPlans" accept="image/jpeg,image/png,image/webp,image/gif" multiple><small>Choose image files. Existing PDFs remain supported.</small></label>
                     <div class="media-grid" data-floor-plans></div>
+                    <h3>Recently removed images</h3>
+                    <p class="field-intro">Saved removals can be restored for 30 days. Restore an image, then save the listing.</p>
+                    <div class="media-grid" data-image-trash></div>
                 </fieldset>
             </div>
             <p data-editor-message role="status" aria-live="polite"></p>
@@ -453,7 +456,7 @@
         </form>
     </dialog>
     <dialog class="editor-dialog" data-trash-dialog><div class="editor-body"><h2>Recently deleted</h2><p>Listings can be restored for 30 days.</p><div data-trash-list></div><p data-trash-error role="alert"></p><button type="button" class="manager-button manager-button-secondary" data-trash-close>Close</button></div></dialog>
-    <dialog class="editor-dialog" data-customer-dialog><div class="editor-body"><h2>Customer view</h2><p>This preview includes unsaved changes; publish after saving to update the public site.</p><article data-customer-content></article><button type="button" class="manager-button manager-button-secondary" data-customer-close>Back to editing</button></div></dialog>
+    <dialog class="editor-dialog" data-customer-dialog><div class="editor-body"><h2>Customer view</h2><p>This preview includes unsaved changes; save to update the public site.</p><article data-customer-content></article><button type="button" class="manager-button manager-button-secondary" data-customer-close>Back to editing</button></div></dialog>
     <dialog class="editor-dialog" data-reference-dialog><form class="editor-form" data-reference-form><div class="editor-body"><h2>Reference data</h2><label>Data set <select name="dataset"><option value="schools">Schools</option><option value="mrt_lines">MRT lines</option><option value="psf_benchmarks">PSF benchmarks</option></select></label><textarea name="payload" rows="18" aria-label="Reference data JSON"></textarea><p data-reference-error role="alert"></p></div><div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-reference-close>Cancel</button><button type="submit" class="manager-button manager-button-primary">Save</button></div></form></dialog>
 </div>
 </main>
