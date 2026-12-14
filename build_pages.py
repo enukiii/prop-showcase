@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
 from app import LISTINGS, SITE_URL, app
+from public_site import live_data
 
 
 ROOT = Path(__file__).resolve().parent
@@ -69,6 +70,23 @@ def export_page(client, route_path, request_path=None):
     destination.parent.mkdir(parents=True, exist_ok=True)
     rendered = add_base_path(response.get_data(as_text=True))
     destination.write_text(rendered, encoding="utf-8")
+    return destination
+
+
+def export_live_shell(route_path):
+    destination = output_path(route_path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    html = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SS Property</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/manager/config.js" defer></script>
+<script src="/static/public-site.js" defer></script>
+</head><body><main><p data-live-page-status>Loading page...</p>
+<noscript>JavaScript is required to display live property information.</noscript>
+</main></body></html>"""
+    destination.write_text(add_base_path(html), encoding="utf-8")
     return destination
 
 
@@ -143,7 +161,10 @@ def write_search_files(pages):
 def export_manager(client):
     destination = OUTPUT / "manager"
     destination.mkdir(parents=True, exist_ok=True)
-    pages = [export_page(client, "/manager", "/listing-manager-preview")]
+    empty = {"listings": {"schemaVersion": 1, "listings": []},
+             "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+    with live_data(empty):
+        pages = [export_page(client, "/manager", "/listing-manager-preview")]
     url = os.environ.get("SITE_DATA_API_URL", "").strip()
     origin = ""
     if url:
@@ -153,7 +174,11 @@ def export_manager(client):
             raise ValueError("SITE_DATA_API_URL must use HTTPS and must not contain credentials")
         origin = f"{parts.scheme}://{parts.netloc}"
     config = destination / "config.js"
-    config.write_text(f"window.MANAGER_API_ORIGIN = {json.dumps(origin)};\n", encoding="utf-8")
+    config.write_text(
+        f"window.MANAGER_API_ORIGIN = {json.dumps(origin)};\n"
+        f"window.SITE_BASE_PATH = {json.dumps(BASE_PATH)};\n",
+        encoding="utf-8",
+    )
     pages.append(config)
     return pages
 
@@ -165,20 +190,37 @@ def build():
     shutil.copytree(ROOT / "static", OUTPUT / "static")
 
     written = []
+    empty = {"listings": {"schemaVersion": 1, "listings": []},
+             "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
     with app.test_client() as client:
         for rule in sorted(app.url_map.iter_rules(), key=lambda item: item.rule):
             if rule.endpoint == "static" or "<" in rule.rule:
                 continue
             if "GET" not in rule.methods:
                 continue
-            written.append(export_page(client, rule.rule))
+            if rule.endpoint == "listing_manager_preview":
+                with live_data(empty):
+                    written.append(export_page(client, rule.rule))
+            else:
+                written.append(export_live_shell(rule.rule))
 
         for listing in LISTINGS:
             if not listing.get("is_listed"):
                 continue
             listing_id = quote(listing["id"], safe="")
             request_path = f"/property/{listing_id}"
-            written.append(export_page(client, request_path, request_path))
+            written.append(export_live_shell(request_path))
+
+        written.append(export_live_shell("/property"))
+        written.extend(export_manager(client))
+
+    not_found = OUTPUT / "404.html"
+    not_found.write_text(add_base_path("""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Page not found</title>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/property-fallback.js" defer></script></head>
+<body><main><h1>Page not found</h1><p>This page could not be found.</p></main></body></html>"""), encoding="utf-8")
+    written.append(not_found)
 
     css_link_pattern = re.compile(
         r"""<link\b[^>]*\bhref=["'](?P<url>[^"']+\.css(?:\?[^"']*)?)["']""",
@@ -190,6 +232,8 @@ def build():
     )
     css_prefix = f"{BASE_PATH}/static/"
     for page in written:
+        if page.suffix != ".html":
+            continue
         html = page.read_text(encoding="utf-8")
         relative_page = page.relative_to(OUTPUT)
         if re.search(r"\{%|\{\{", html):
@@ -233,8 +277,6 @@ def build():
                     f"Generated URL has no output file: {relative_page} -> {match.group('url')}"
                 )
 
-    with app.test_client() as client:
-        written.extend(export_manager(client))
     written.extend(write_search_files(written))
     publish_root_pages(written)
     print(f"Built {len(written)} pages in {OUTPUT} and published them to the repository root")

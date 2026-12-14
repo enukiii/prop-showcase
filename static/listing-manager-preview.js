@@ -180,7 +180,7 @@
         const data = id ? await api('GET', `/api/listings/${encodeURIComponent(id)}`) : {
             document: {id: '', address: '', lister: 'Gary', listed: true, isSold: false, images: {}}, revision: '',
         };
-        editing = {id, document: data.document, revision: data.revision};
+        editing = {id, document: data.document, revision: data.revision, imageTrash: data.imageTrash || [], restoredImages: []};
         baseline = formValues(data.document);
         $('[data-form-title]').textContent = id ? 'Edit listing' : 'Add a listing';
         for (const [field, value] of Object.entries(baseline)) {
@@ -195,8 +195,43 @@
         editing.photoBaseline = photos.map(item => item.value);
         editing.floorBaseline = floorPlans.map(item => item.value);
         renderMedia();
+        renderImageTrash();
         $('[data-editor-message]').textContent = '';
         dialog.showModal();
+    }
+
+    function renderImageTrash() {
+        const container = $('[data-image-trash]');
+        container.replaceChildren();
+        if (!editing.imageTrash.length) {
+            container.textContent = 'No recoverable images for this listing.';
+            return;
+        }
+        for (const media of editing.imageTrash) {
+            const item = document.createElement('div');
+            item.className = 'media-item';
+            const image = document.createElement('img');
+            image.src = media.url;
+            image.alt = 'Removed listing image';
+            item.append(image);
+            const restore = text('button', 'manager-button manager-button-secondary', 'Restore');
+            restore.type = 'button';
+            restore.addEventListener('click', () => {
+                const photo = media.positions.find(position => position.field !== 'floorPlans');
+                const floor = media.positions.find(position => position.field === 'floorPlans');
+                if (photo) {
+                    const index = photo.field === 'landing' ? 0 : Math.min(photo.index, photos.length);
+                    photos.splice(index, 0, {value: media.url, url: media.url, isPdf: false});
+                }
+                if (floor) floorPlans.splice(Math.min(floor.index, floorPlans.length), 0, {value: media.url, url: media.url, isPdf: false});
+                editing.restoredImages.push(media);
+                editing.imageTrash = editing.imageTrash.filter(entry => entry.id !== media.id);
+                renderMedia();
+                renderImageTrash();
+            });
+            item.append(restore, text('small', '', `Recoverable until ${new Date(media.expiresAt).toLocaleDateString()}`));
+            container.append(item);
+        }
     }
 
     function renderMedia() {
@@ -310,6 +345,12 @@
             images.landing = photoValues[0] || '';
             images.gallery = photoValues;
             images.interiors = (images.interiors || []).filter(value => photoValues.includes(value) && value !== images.landing);
+            for (const media of editing.restoredImages) {
+                const position = media.positions.find(item => item.field === 'interiors');
+                if (position && photoValues.includes(media.url) && !images.interiors.includes(media.url)) {
+                    images.interiors.splice(Math.min(position.index, images.interiors.length), 0, media.url);
+                }
+            }
         }
         if (!editing.id || JSON.stringify(valuesOf(floorPlans)) !== JSON.stringify(editing.floorBaseline)) {
             images.floorPlans = valuesOf(floorPlans.filter(item => !item.isPdf));
@@ -376,7 +417,7 @@
                 await api('PUT', `/api/listings/${encodeURIComponent(editing.id)}`, {document, revision: editing.revision});
             } else await api('POST', '/api/listings', {document});
             dialog.close();
-            say('Saved to MongoDB. Publish the site to update the public website.');
+            say('Saved to MongoDB. Public pages use the latest data.');
             await loadListings();
         } finally {
             saving = false;
@@ -409,7 +450,7 @@
                     await api('POST', `/api/trash/${encodeURIComponent(item.id)}/restore`, {});
                     await loadTrash();
                     await loadListings();
-                    say('Listing restored. Publish the site to update the public website.');
+                    say('Listing restored. Public pages use the latest data.');
                 } catch (error) { $('[data-trash-error]').textContent = error.message; }
             });
             row.append(restore);
@@ -495,7 +536,7 @@
             event.target.reset();
             $('[data-delete-dialog]').close();
             await loadListings();
-            say('Listing deleted. Restore it within 30 days; publish to update the public site.');
+            say('Listing deleted. Restore it within 30 days.');
         } catch (error) { event.target.password.value = ''; $('[data-delete-error]').textContent = error.message; }
     });
     $('[data-trash-open]').addEventListener('click', () => {
@@ -517,12 +558,12 @@
             const payload = JSON.parse(event.target.elements.payload.value);
             await api('PUT', `/api/site-data/${encodeURIComponent(event.target.elements.dataset.value)}`, {payload, revision: referenceRevision});
             $('[data-reference-dialog]').close();
-            say('Reference data saved. Publish the site to apply it.');
+            say('Reference data saved. Public pages use the latest data.');
         } catch (error) { $('[data-reference-error]').textContent = error.message; }
     });
     $('[data-publish]').addEventListener('click', async () => {
-        if (!window.confirm('Publish the current MongoDB data to the public site?')) return;
-        try { await api('POST', '/api/publish', {}); say('Publishing started. Check the GitHub Actions run.'); }
+        if (!window.confirm('Rebuild GitHub Pages to refresh property URLs and the sitemap?')) return;
+        try { await api('POST', '/api/publish', {}); say('Pages rebuild started. Check the GitHub Actions run.'); }
         catch (error) { say(error.message); }
     });
     if (apiOrigin === window.location.origin) {
