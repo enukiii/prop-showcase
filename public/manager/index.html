@@ -6,6 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>SS Property listing manager</title>
     <link rel="stylesheet" href="manager.css">
+    <script src="config.js" defer></script>
     <script src="manager.js" defer></script>
 </head>
 <body>
@@ -62,6 +63,10 @@
                 </select>
                 <input type="file" id="upload-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
                 <button type="button" id="upload-button">Upload</button>
+                <h3>Listing images</h3>
+                <p>Remove an image from this listing, then save. The original file remains in Cloudinary.</p>
+                <button type="button" id="refresh-images-button">Refresh image list from JSON</button>
+                <div id="image-list"></div>
             </fieldset>
             <p>
                 <button type="button" id="save-button">Save to MongoDB</button>
@@ -92,6 +97,7 @@
             <p>This removes the listing from MongoDB and the public site after the next publish. You can restore it for 30 days.</p>
             <label>Type <strong id="delete-id"></strong> to confirm <input id="delete-confirm-id" autocomplete="off" required></label>
             <label>Re-enter your password <input type="password" id="delete-password" autocomplete="current-password" required></label>
+            <p id="delete-error" class="error" role="alert"></p>
             <p>
                 <button type="submit" class="danger-solid">Delete listing</button>
                 <button type="button" id="delete-cancel-button">Keep listing</button>

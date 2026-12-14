@@ -523,57 +523,10 @@ def shared_property_context():
 
 @app.route("/listing-manager-preview")
 def listing_manager_preview():
-    records = {record["id"]: record for record in _listing_payload()["listings"]}
-    preview_listings = []
-    for listing in LISTINGS:
-        if not listing["is_listed"]:
-            continue
-        record = records[listing["id"]]
-        preview_listings.append({
-            "id": listing["id"],
-            "address": record.get("address", ""),
-            "district": listing["district_code"],
-            "type": listing["type"],
-            "tenure": listing["tenure"],
-            "condition": listing["condition"],
-            "price": record.get("priceSgd"),
-            "priceText": record.get("priceText", ""),
-            "bedrooms": record.get("bedrooms"),
-            "bathrooms": record.get("bathrooms"),
-            "landSize": record.get("landSizeSqft"),
-            "builtUp": record.get("builtUpSqft"),
-            "top": listing["top"],
-            "facing": listing["facing"],
-            "developer": listing["developer"],
-            "floors": listing["floors"],
-            "description": "\n\n".join(listing["description_paragraphs"]),
-            "highlights": "\n".join(listing["highlights"]),
-            "schools": "\n".join(
-                school["name"] + (f" ({school['distance']})" if school.get("distance") else "")
-                for school in listing["schools"] if school.get("name")
-            ),
-            "transport": "\n".join(
-                item["destination"] for item in listing["transport"] if item.get("destination")
-            ),
-            "floorPlanDescription": listing["floor_plan_description"],
-            "videoUrl": listing["video_url"],
-            "lister": listing["lister"],
-            "status": "sold" if listing["is_sold"] else "unknown",
-            "photos": list(dict.fromkeys(listing["gallery"] + listing["interior_images"])),
-            "floorPlans": [
-                {"url": url, "isPdf": is_pdf}
-                for is_pdf, urls in (
-                    (False, listing["floor_plan_images"]),
-                    (True, listing["documents"]),
-                )
-                for url in urls
-            ],
-        })
     return render_template(
         "listing_manager_preview.html",
         **page_context(
             "accounts",
-            listings=preview_listings,
             districts=SINGAPORE_DISTRICTS,
             property_types=PROPERTY_TYPES,
         ),

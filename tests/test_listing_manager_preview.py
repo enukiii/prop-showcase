@@ -1,4 +1,3 @@
-import json
 import re
 import tempfile
 import unittest
@@ -10,25 +9,30 @@ import build_pages
 
 
 class ListingManagerPreviewTests(unittest.TestCase):
-    def test_preview_only_contains_public_listings(self):
+    def test_build_exports_manager_with_public_api_origin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            settings = {"SITE_DATA_API_URL": "https://example.vercel.app/api/export", "BUILD_API_TOKEN": "private-token"}
+            with patch.object(build_pages, "OUTPUT", output), patch.dict("os.environ", settings), app.test_client() as client:
+                pages = build_pages.export_manager(client)
+                self.assertEqual({page.name for page in pages}, {"index.html", "config.js"})
+                config = (output / "manager" / "config.js").read_text(encoding="utf-8")
+                self.assertIn("https://example.vercel.app", config)
+                self.assertNotIn("private-token", config)
+                html = (output / "manager" / "index.html").read_text(encoding="utf-8")
+                self.assertIn('data-login-form', html)
+                self.assertIn('listing-manager-preview.js', html)
+                sitemap, _ = build_pages.write_search_files(pages)
+                self.assertNotIn("/manager/", sitemap.read_text(encoding="utf-8"))
+
+    def test_manager_does_not_embed_listing_data(self):
         with app.test_client() as client:
             response = client.get("/listing-manager-preview")
-
         self.assertEqual(response.status_code, 200)
         html = response.get_data(as_text=True)
-        data_match = re.search(
-            r'<script id="preview-listings" type="application/json">(.*?)</script>',
-            html,
-            re.DOTALL,
-        )
-        self.assertIsNotNone(data_match)
-        records = json.loads(data_match.group(1))
-        public_ids = {listing["id"] for listing in LISTINGS if listing["is_listed"]}
-        self.assertEqual({record["id"] for record in records}, public_ids)
-        statuses = {record["id"]: record["status"] for record in records}
-        self.assertEqual(statuses["d10-7-coronation-road"], "sold")
-        self.assertTrue(all(status == "unknown" for listing_id, status in statuses.items() if listing_id != "d10-7-coronation-road"))
-        self.assertIn("Nothing is saved, uploaded or published", html)
+        self.assertNotIn('id="preview-listings"', html)
+        self.assertIn('data-login-form', html)
+        self.assertIn('data-workspace hidden', html)
 
     def test_footer_links_to_exported_preview(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -36,7 +40,7 @@ class ListingManagerPreviewTests(unittest.TestCase):
             with patch.object(build_pages, "OUTPUT", output), app.test_client() as client:
                 home = client.get("/").get_data(as_text=True)
                 self.assertIn("<h2>Accounts</h2>", home)
-                self.assertIn('href="/listing-manager-preview">Listing manager (preview)</a>', home)
+                self.assertIn('href="/listing-manager-preview">Listing manager</a>', home)
                 page = build_pages.export_page(client, "/listing-manager-preview")
                 self.assertTrue(page.is_file())
                 self.assertIn('name="robots" content="noindex, nofollow"', page.read_text(encoding="utf-8"))

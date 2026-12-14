@@ -1,7 +1,6 @@
 """Serverless API: authentication, listings and site data stored in MongoDB."""
 
 import hashlib
-import base64
 import hmac
 import json
 import math
@@ -10,10 +9,10 @@ import re
 import secrets
 import time
 import urllib.error
-import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from functools import wraps
+from urllib.parse import urlsplit
 
 from bson import BSON
 from bson.errors import BSONError
@@ -29,7 +28,8 @@ SITE_DATA_NAMES = ("schools", "mrt_lines", "psf_benchmarks")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,119}$")
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 REPOSITORY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
-SUMMARY_FIELDS = ("id", "houseNumber", "address", "districtCode", "propertyType", "lister", "listed", "isSold")
+SUMMARY_FIELDS = ("id", "houseNumber", "address", "districtCode", "propertyType", "lister", "listed", "isSold",
+                  "images", "tenure", "priceSgd", "priceText")
 REQUIRED_KEYS = (
     "MONGODB_URI",
     "MONGODB_DATABASE",
@@ -50,6 +50,7 @@ OPTIONAL_KEYS = (
     "CLOUDINARY_API_SECRET",
     "MONGODB_TRASH_COLLECTION",
     "CRON_SECRET",
+    "MANAGER_ALLOWED_ORIGIN",
 )
 TRASH_DAYS = 30
 IMAGE_FORMATS = "jpg,jpeg,png,webp,gif"
@@ -79,6 +80,12 @@ def load_config(overrides=None, web=True):
                 raise RuntimeError(f"{key} must contain at least 32 characters")
         if config["MANAGER_SECRET_KEY"] == config["BUILD_API_TOKEN"]:
             raise RuntimeError("MANAGER_SECRET_KEY and BUILD_API_TOKEN must be different")
+        origin = config.get("MANAGER_ALLOWED_ORIGIN")
+        if origin:
+            parts = urlsplit(origin)
+            if (parts.scheme != "https" or not parts.hostname or parts.username or parts.password
+                    or parts.path or parts.query or parts.fragment):
+                raise RuntimeError("MANAGER_ALLOWED_ORIGIN must be an HTTPS origin without a path or trailing slash")
     for key in ("MONGODB_DATABASE",) + tuple(k for k in REQUIRED_KEYS if k.endswith("_COLLECTION")) + ("MONGODB_RATE_LIMIT_COLLECTION", "MONGODB_TRASH_COLLECTION"):
         if not NAME_PATTERN.fullmatch(config[key]):
             raise RuntimeError(f"{key} may only contain letters, digits, underscores, hyphens and dots")
@@ -118,8 +125,8 @@ def validate_json_value(value, depth=0):
 def validate_listing(document):
     if not isinstance(document, dict):
         raise ValueError("The listing must be a JSON object.")
-    if "_id" in document or "_order" in document:
-        raise ValueError("Do not include _id or _order; they are managed automatically.")
+    if any(field in document for field in ("_id", "_order", "_deleted")):
+        raise ValueError("Do not include _id, _order or _deleted; they are managed automatically.")
     listing_id = document.get("id")
     if not isinstance(listing_id, str) or not ID_PATTERN.fullmatch(listing_id):
         raise ValueError('"id" must be lowercase letters, digits and hyphens, e.g. "d10-79-hillcrest-road".')
@@ -145,7 +152,7 @@ def validate_listing(document):
 
 
 def strip_internal(record):
-    return {key: value for key, value in record.items() if key not in ("_id", "_order")}
+    return {key: value for key, value in record.items() if key not in ("_id", "_order", "_deleted")}
 
 
 def revision(record):
@@ -185,13 +192,28 @@ def create_app(test_config=None):
             abort(400, "A JSON object body is required.")
         return body
 
-    def current_user():
-        cookie = request.cookies.get(cookie_name)
-        if not cookie:
+    def session_data():
+        token = request.cookies.get(cookie_name)
+        allowed_origin = config.get("MANAGER_ALLOWED_ORIGIN")
+        authorization = request.headers.get("Authorization", "")
+        if allowed_origin and request.headers.get("Origin") == allowed_origin and authorization.startswith("Bearer "):
+            token = authorization[7:]
+        if not token:
             return None
         try:
-            data = serializer.loads(cookie, max_age=SESSION_SECONDS)
+            data = serializer.loads(token, max_age=SESSION_SECONDS)
         except BadData:
+            return None
+        if not isinstance(data, dict):
+            return None
+        session_id = data.get("j")
+        if not isinstance(session_id, str) or limits.find_one({"_id": f"session:{session_id}"}):
+            return None
+        return data
+
+    def current_user():
+        data = session_data()
+        if data is None:
             return None
         username = data.get("u") if isinstance(data, dict) else None
         if not isinstance(username, str):
@@ -230,6 +252,12 @@ def create_app(test_config=None):
     def security_headers(response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-Content-Type-Options"] = "nosniff"
+        origin = request.headers.get("Origin")
+        if origin and origin == config.get("MANAGER_ALLOWED_ORIGIN"):
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers.add("Vary", "Origin")
+            response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, X-Requested-With"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
         return response
 
     @app.errorhandler(HTTPException)
@@ -263,7 +291,9 @@ def create_app(test_config=None):
             valid = False
         if not (user and valid):
             return failure
-        token = serializer.dumps({"u": username, "p": fingerprint(password_hash)})
+        token = serializer.dumps({"u": username, "p": fingerprint(password_hash), "j": secrets.token_urlsafe(24)})
+        if config.get("MANAGER_ALLOWED_ORIGIN") and request.headers.get("Origin") == config["MANAGER_ALLOWED_ORIGIN"]:
+            return jsonify(username=username, token=token)
         response = jsonify(username=username)
         response.set_cookie(
             cookie_name, token, max_age=SESSION_SECONDS, httponly=True, secure=secure_cookie, samesite="Strict", path="/"
@@ -273,6 +303,13 @@ def create_app(test_config=None):
     @app.post("/api/logout")
     def logout():
         require_ajax()
+        data = session_data()
+        if data:
+            limits.update_one(
+                {"_id": f"session:{data['j']}"},
+                {"$set": {"expires_at": datetime.now(timezone.utc) + timedelta(seconds=SESSION_SECONDS)}},
+                upsert=True,
+            )
         response = jsonify(ok=True)
         response.delete_cookie(cookie_name, path="/", secure=secure_cookie, httponly=True, samesite="Strict")
         return response
@@ -289,11 +326,11 @@ def create_app(test_config=None):
         if page < 1:
             abort(400, "Invalid page.")
         projection = {field: 1 for field in SUMMARY_FIELDS}
-        records = list(listings.find({}, projection).sort("_order", 1).skip((page - 1) * 50).limit(51))
+        records = list(listings.find({"_deleted": {"$exists": False}}, projection).sort("_order", 1).skip((page - 1) * 50).limit(51))
         return jsonify(listings=[strip_internal(r) for r in records[:50]], page=page, hasNext=len(records) > 50)
 
     def get_listing(listing_id):
-        record = listings.find_one({"_id": listing_id}) if ID_PATTERN.fullmatch(listing_id) else None
+        record = listings.find_one({"_id": listing_id, "_deleted": {"$exists": False}}) if ID_PATTERN.fullmatch(listing_id) else None
         if record is None:
             abort(404, "Listing not found.")
         return record
@@ -360,73 +397,51 @@ def create_app(test_config=None):
             abort(403, "Your password is incorrect.")
         checked_revision(record, body.get("revision"))
         now = datetime.now(timezone.utc)
-        trash.replace_one(
-            {"_id": listing_id},
-            {"_id": listing_id, "record": record, "deleted_at": now, "deleted_by": username,
-             "expires_at": now + timedelta(days=TRASH_DAYS)},
-            upsert=True,
-        )
-        if listings.delete_one(unchanged(record)).deleted_count != 1:
-            trash.delete_one({"_id": listing_id})
+        deleted = {"deleted_at": now, "deleted_by": username, "expires_at": now + timedelta(days=TRASH_DAYS)}
+        if listings.update_one(unchanged(record), {"$set": {"_deleted": deleted}}).matched_count != 1:
             abort(409, "This item changed since you opened it. Reload it before deleting.")
         return jsonify(ok=True, recoverableDays=TRASH_DAYS)
 
-    def delete_hosted_images(listing_id):
-        cloud, key, secret = (config.get(name) for name in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET"))
-        if not (cloud and key and secret) or "REPLACE_WITH_" in cloud + key + secret:
-            return True
-        query = urllib.parse.urlencode({"prefix": f"listings/{listing_id}/"})
-        credentials = base64.b64encode(f"{key}:{secret}".encode()).decode()
-        remove = urllib.request.Request(
-            f"https://api.cloudinary.com/v1_1/{cloud}/resources/image/upload?{query}",
-            method="DELETE",
-            headers={"Authorization": f"Basic {credentials}"},
-        )
-        try:
-            with urllib.request.urlopen(remove, timeout=20):
-                return True
-        except (urllib.error.URLError, TimeoutError) as exc:
-            app.logger.error("Image cleanup failed: %s", type(exc).__name__)
-            return False
-
     def purge_expired():
-        """Permanently remove listings deleted more than TRASH_DAYS ago, including their hosted images."""
-        removed = 0
-        for entry in list(trash.find({"expires_at": {"$lte": datetime.now(timezone.utc)}}).limit(20)):
-            listing_id = entry["_id"]
-            # A listing re-created with the same id shares the image folder, so keep the images then.
-            if listings.find_one({"_id": listing_id}, {"_id": 1}) is None and not delete_hosted_images(listing_id):
-                continue
-            removed += trash.delete_one({"_id": listing_id, "expires_at": entry["expires_at"]}).deleted_count
-        return removed
+        now = datetime.now(timezone.utc)
+        current = listings.delete_many({"_deleted.expires_at": {"$lte": now}}).deleted_count
+        legacy = trash.delete_many({"expires_at": {"$lte": now}}).deleted_count
+        return current + legacy
 
     @app.get("/api/trash")
     @protected
     def list_trash():
-        try:
-            purge_expired()
-        except PyMongoError:
-            app.logger.error("Purge failed while listing the trash")
         now = datetime.now(timezone.utc)
         items = []
-        for entry in trash.find({}).sort("deleted_at", -1).limit(200):
-            record = entry.get("record", {})
+        current = listings.find({"_deleted.expires_at": {"$gt": now}}).sort("_deleted.deleted_at", -1).limit(200)
+        legacy = trash.find({"expires_at": {"$gt": now}}).sort("deleted_at", -1).limit(200)
+        for record, entry in [(record, record["_deleted"]) for record in current] + [(entry["record"], entry) for entry in legacy]:
             expires = entry["expires_at"].replace(tzinfo=timezone.utc) if entry["expires_at"].tzinfo is None else entry["expires_at"]
             items.append({
-                "id": entry["_id"],
+                "id": record["_id"],
                 "houseNumber": record.get("houseNumber", ""),
                 "address": record.get("address", ""),
                 "deletedAt": entry["deleted_at"].isoformat(),
                 "deletedBy": entry.get("deleted_by", ""),
                 "daysLeft": max(0, math.ceil((expires - now).total_seconds() / 86400)),
             })
-        return jsonify(items=items, retentionDays=TRASH_DAYS)
+        items.sort(key=lambda item: item["deletedAt"], reverse=True)
+        return jsonify(items=items[:200], retentionDays=TRASH_DAYS)
 
     @app.post("/api/trash/<listing_id>/restore")
     @protected
     def restore_listing(listing_id):
-        entry = trash.find_one({"_id": listing_id}) if ID_PATTERN.fullmatch(listing_id) else None
-        if entry is None or entry["expires_at"].replace(tzinfo=timezone.utc) <= datetime.now(timezone.utc):
+        if not ID_PATTERN.fullmatch(listing_id):
+            abort(404, "This listing is no longer recoverable.")
+        now = datetime.now(timezone.utc)
+        result = listings.update_one(
+            {"_id": listing_id, "_deleted.expires_at": {"$gt": now}},
+            {"$unset": {"_deleted": ""}},
+        )
+        if result.matched_count:
+            return jsonify(ok=True)
+        entry = trash.find_one({"_id": listing_id, "expires_at": {"$gt": now}})
+        if entry is None:
             abort(404, "This listing is no longer recoverable.")
         try:
             listings.insert_one(entry["record"])
@@ -507,7 +522,7 @@ def create_app(test_config=None):
         supplied = request.headers.get("Authorization", "")
         if not hmac.compare_digest(supplied.encode(), f"Bearer {build_token}".encode()):
             return jsonify(error="Invalid build token."), 401
-        records = [strip_internal(r) for r in listings.find({}).sort("_order", 1)]
+        records = [strip_internal(r) for r in listings.find({"_deleted": {"$exists": False}}).sort("_order", 1)]
         data = {}
         for name in SITE_DATA_NAMES:
             record = site_data.find_one({"_id": name})

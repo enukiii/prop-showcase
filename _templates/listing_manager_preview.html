@@ -1,48 +1,61 @@
 {% extends "base.html" %}
-{% block title %}Listing manager preview | SS Property{% endblock %}
+{% block title %}Listing manager | SS Property{% endblock %}
 {% block extra_head %}
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='4') }}">
-    <script id="preview-listings" type="application/json">{{ listings|tojson }}</script>
+    <script src="../manager/config.js" defer></script>
     <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='3') }}" defer></script>
 {% endblock %}
 {% block content %}
 <div class="manager-preview">
     <div class="manager-shell">
+        <section data-login>
+            <h1>Listing manager login</h1>
+            <form data-login-form>
+                <label>Username <input name="username" autocomplete="username" required></label>
+                <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+                <button class="manager-button manager-button-primary" type="submit">Log in</button>
+            </form>
+        </section>
+        <p data-message role="status" aria-live="polite"></p>
+        <div data-workspace hidden>
         <div class="preview-notice" role="note">
-            <strong>Front-end preview only</strong>
-            <span>Changes and photos stay in this tab and disappear when you refresh or close it. Nothing is saved, uploaded or published. Login and permissions are not connected.</span>
+            <strong>Team workspace</strong>
+            <span>Save changes to MongoDB, then publish to update the public website. Removed images remain in Cloudinary.</span>
         </div>
         <section class="workspace-heading">
             <div><p class="eyebrow">SS PROPERTY / TEAM WORKSPACE</p><h1>Listings, <em>made simple.</em></h1><p>Manage your property details, photography and listing status in one place.</p></div>
             <button type="button" class="manager-button manager-button-primary" data-new-listing>+ &nbsp; Add a listing</button>
         </section>
-        <section class="manager-stats" aria-label="Preview listing summary">
-            <div><span>ALL LISTINGS</span><strong data-total>0</strong><small>Visible in this preview</small></div>
-            <div><span>AVAILABLE</span><strong data-available>0</strong><small>Marked available in this preview</small></div>
-            <div><span>SOLD</span><strong data-sold>0</strong><small>Marked sold in this preview</small></div>
+        <p><button class="manager-button manager-button-secondary" type="button" data-publish>Publish site</button> <button class="manager-button manager-button-secondary" type="button" data-trash-open>Recently deleted</button> <button class="manager-button manager-button-secondary" type="button" data-reference-open>Reference data</button> <button class="manager-button manager-button-secondary" type="button" data-logout>Log out</button></p>
+        <section class="manager-stats" aria-label="Listing summary">
+            <div><span>ALL LISTINGS</span><strong data-total>0</strong><small>All active records</small></div>
+            <div><span>AVAILABLE</span><strong data-available>0</strong><small>Marked available</small></div>
+            <div><span>SOLD</span><strong data-sold>0</strong><small>Marked sold</small></div>
             <div><span>STATUS NOT SET</span><strong data-unknown>0</strong><small>Needs a status</small></div>
         </section>
         <section class="manager-listings" aria-labelledby="listings-heading">
-            <div class="section-heading"><div><p class="eyebrow">YOUR PROPERTY PORTFOLIO</p><h2 id="listings-heading">All listings</h2><p>Existing public listings are shown for preview. Sale status is shown where recorded; otherwise it is not set. Unpublished records are not included.</p></div>
+            <div class="section-heading"><div><p class="eyebrow">YOUR PROPERTY PORTFOLIO</p><h2 id="listings-heading">All listings</h2><p>Search and manage your listings, including unpublished records.</p></div>
                 <label class="search-label"><span class="sr-only">Search listings</span><input type="search" data-search placeholder="Search address or agent"></label>
             </div>
             <p class="manager-result-count" data-count aria-live="polite"></p>
             <div class="manager-grid" data-listings></div>
             <p class="empty-state" data-empty hidden>No listings found. Try a different search or add a listing.</p>
         </section>
+        </div>
     </div>
     <dialog class="editor-dialog" data-editor>
         <form class="editor-form" data-form>
-            <div class="editor-header"><div><p class="eyebrow">LISTING DETAILS / PREVIEW</p><h2 data-form-title>Add a listing</h2><p>Complete the details you want to show on the property page.</p></div><button type="button" class="icon-button" data-close aria-label="Close editor">×</button></div>
+            <div class="editor-header"><div><p class="eyebrow">LISTING DETAILS</p><h2 data-form-title>Add a listing</h2><p>Complete the details you want to show on the property page.</p></div><button type="button" class="icon-button" data-close aria-label="Close editor">×</button></div>
             <div class="editor-body">
-                <p class="editor-note">Preview only: changes will not be saved or published.</p>
+                <p class="editor-note">Save changes, then publish the site to make them public.</p>
                 <fieldset><legend>01 &nbsp; Property details</legend><div class="form-grid">
                     <label class="wide"><span>Full address <span class="required" aria-hidden="true">*</span></span><input name="address" required maxlength="200" placeholder="e.g. 7 Coronation Road, Singapore"></label>
                     <label><span>District <span class="required" aria-hidden="true">*</span></span><select name="district" required><option value="">Select district</option>{% for district in districts %}<option value="{{ district[:3] }}">{{ district }}</option>{% endfor %}</select></label>
                     <label><span>Property type <span class="required" aria-hidden="true">*</span></span><select name="type" required><option value="">Select type</option>{% for type in property_types %}<option value="{{ type }}">{{ type }}</option>{% endfor %}</select></label>
-                    <label><span>Listing agent <span class="required" aria-hidden="true">*</span></span><select name="lister" required><option value="">Select agent</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option><option>Lynn/Joyce</option><option>Sean/Lynn</option></select><small>Temporary selection for this preview; account attribution is not connected.</small></label>
+                    <label><span>Listing agent <span class="required" aria-hidden="true">*</span></span><select name="lister" required><option value="">Select agent</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option><option>Lynn/Joyce</option><option>Sean/Lynn</option></select></label>
                     <label>Status<select name="status"><option value="unknown">Not set</option><option value="available">Available</option><option value="sold">Sold</option></select></label>
+                    <label>Public visibility<select name="listed"><option value="true">Published after next site build</option><option value="false">Unlisted</option></select></label>
                     <label>Asking price (S$)<input name="price" type="number" min="0" step="1" placeholder="e.g. 14800000"></label>
                     <label>Price text <small>Used when a numerical price is not provided</small><input name="priceText" placeholder="e.g. Price on request"></label>
                     <label>Tenure<input name="tenure" placeholder="e.g. Freehold"></label>
@@ -65,15 +78,29 @@
                     <label class="wide">Video tour URL<input name="videoUrl" type="url" placeholder="https://..."></label>
                 </div></fieldset>
                 <fieldset><legend>03 &nbsp; Images &amp; floor plans</legend>
-                    <p class="field-intro">The first photo is the main image. Use the arrows to change the order. Images are not uploaded in this preview.</p>
+                    <p class="field-intro">The first photo is the main image. Use the arrows to change the order. Images are uploaded when you save.</p>
                     <label class="upload-zone">+ Add property photos<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/gif" multiple><small>Choose multiple images. You can add more at any time.</small></label>
                     <div class="media-grid" data-photos></div>
-                    <label class="upload-zone">+ Add floor plans<input type="file" name="floorPlans" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf" multiple><small>Choose multiple images or PDF documents.</small></label>
+                    <label class="upload-zone">+ Add floor plans<input type="file" name="floorPlans" accept="image/jpeg,image/png,image/webp,image/gif" multiple><small>Choose image files. Existing PDFs remain supported.</small></label>
                     <div class="media-grid" data-floor-plans></div>
                 </fieldset>
             </div>
-            <div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-close>Cancel</button><button type="submit" class="manager-button manager-button-primary">Apply to preview</button></div>
+            <p data-editor-message role="status" aria-live="polite"></p>
+            <div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-customer-view>Customer view</button><button type="button" class="manager-button manager-button-secondary" data-close>Cancel</button><button type="submit" class="manager-button manager-button-primary">Save listing</button></div>
         </form>
     </dialog>
+    <dialog class="editor-dialog" data-delete-dialog>
+        <form class="editor-form" data-delete-form>
+            <div class="editor-body"><h2>Delete listing</h2><p>Recoverable for 30 days. Type the listing ID and re-enter your password.</p>
+                <p>Listing ID: <strong data-delete-id></strong></p>
+                <label>Confirm listing ID <input name="confirmId" required></label>
+                <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+                <p data-delete-error role="alert"></p></div>
+            <div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-delete-cancel>Cancel</button><button type="submit" class="manager-button manager-button-primary">Delete</button></div>
+        </form>
+    </dialog>
+    <dialog class="editor-dialog" data-trash-dialog><div class="editor-body"><h2>Recently deleted</h2><p>Listings can be restored for 30 days.</p><div data-trash-list></div><p data-trash-error role="alert"></p><button type="button" class="manager-button manager-button-secondary" data-trash-close>Close</button></div></dialog>
+    <dialog class="editor-dialog" data-customer-dialog><div class="editor-body"><h2>Customer view</h2><p>This preview includes unsaved changes; publish after saving to update the public site.</p><article data-customer-content></article><button type="button" class="manager-button manager-button-secondary" data-customer-close>Back to editing</button></div></dialog>
+    <dialog class="editor-dialog" data-reference-dialog><form class="editor-form" data-reference-form><div class="editor-body"><h2>Reference data</h2><label>Data set <select name="dataset"><option value="schools">Schools</option><option value="mrt_lines">MRT lines</option><option value="psf_benchmarks">PSF benchmarks</option></select></label><textarea name="payload" rows="18" aria-label="Reference data JSON"></textarea><p data-reference-error role="alert"></p></div><div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-reference-close>Cancel</button><button type="submit" class="manager-button manager-button-primary">Save</button></div></form></dialog>
 </div>
 {% endblock %}

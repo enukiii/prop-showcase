@@ -52,8 +52,9 @@ def init_indexes(_args):
     users, listings, _site_data, limits, trash = connect()
     users.create_index("username", unique=True)
     listings.create_index("_order")
+    listings.create_index("_deleted.expires_at")
     limits.create_index("expires_at", expireAfterSeconds=0)
-    # Not a TTL index: expired trash is purged by the API so hosted images are deleted too.
+    # Legacy trash entries are also purged by the API.
     trash.create_index("expires_at")
     print("Indexes are ready.")
 
@@ -134,7 +135,7 @@ def upload_images(args):
     listings = connect()[1]
     image_root = ROOT / "static" / "img" / "HousesIMG"
     failures, uploaded, skipped = [], 0, 0
-    for record in listings.find({"images": {"$type": "object"}}).sort("_order", 1):
+    for record in listings.find({"images": {"$type": "object"}, "_deleted": {"$exists": False}}).sort("_order", 1):
         images = record["images"]
         folder = image_root / str(images.get("folder", ""))
         names = [images.get("landing", "")] + [n for key in ("interiors", "floorPlans", "gallery") for n in images.get(key, [])]

@@ -1,10 +1,9 @@
 {
-  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }],
-  "functions": {
-    "api/index.py": {
-      "excludeFiles": "{static,site,data,tests,_templates,listing-manager-preview,property,resources,all-listings,landed-properties-for-sale,new-launches,search-by-mrt,search-by-school,about-us,our-people,services,contact,for-rent,good-class-bungalows,buy-with-us,sell-with-us,home-valuation,privacy-policy,disclaimer,data-protection,.github}/**"
-    }
-  },
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/", "destination": "/manager/", "permanent": false },
+    { "source": "/manager", "destination": "/manager/", "permanent": false }
+  ],
   "crons": [{ "path": "/api/purge", "schedule": "0 3 * * *" }],
   "headers": [
     {
