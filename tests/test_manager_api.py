@@ -18,13 +18,17 @@ class ManagerApiTests(unittest.TestCase):
     def setUp(self):
         self.users, self.listings = MagicMock(), MagicMock()
         self.site_data, self.limits, self.trash = MagicMock(), MagicMock(), MagicMock()
+        self.image_state = MagicMock()
+        self.image_state.find_one.return_value = None
         db = MagicMock()
         db.__getitem__.side_effect = {
             "users": self.users, "listings": self.listings, "site_data": self.site_data, "limits": self.limits,
-            "listings_trash": self.trash,
+            "listings_trash": self.trash, "manager_image_state": self.image_state,
         }.__getitem__
         mongo = MagicMock()
         mongo.__getitem__.return_value = db
+        session = mongo.start_session.return_value.__enter__.return_value
+        session.with_transaction.side_effect = lambda callback: callback(session)
         patcher = patch("manager_core.MongoClient", return_value=mongo)
         patcher.start()
         self.addCleanup(patcher.stop)
@@ -106,11 +110,14 @@ class ManagerApiTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "$set": 1}}, headers=AJAX).status_code, 400)
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "_order": 1}}, headers=AJAX).status_code, 400)
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "_deleted": {}}}, headers=AJAX).status_code, 400)
+        self.assertEqual(self.client.post("/api/listings", json={
+            "document": {"id": "a", "images": {"landing": "landing.jpg"}}
+        }, headers=AJAX).status_code, 400)
         self.listings.insert_one.assert_not_called()
 
         self.listings.find_one.return_value = {"_id": "z", "_order": 4}
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "address": "A"}}, headers=AJAX).status_code, 201)
-        self.listings.insert_one.assert_called_once_with({"_id": "a", "id": "a", "address": "A", "_order": 5})
+        self.assertEqual(self.listings.insert_one.call_args.args[0], {"_id": "a", "id": "a", "address": "A", "_order": 5})
         self.listings.insert_one.side_effect = DuplicateKeyError("duplicate")
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a"}}, headers=AJAX).status_code, 409)
 
@@ -159,21 +166,21 @@ class ManagerApiTests(unittest.TestCase):
         items = self.client.get("/api/trash").get_json()["items"]
         self.assertEqual((items[0]["id"], items[0]["daysLeft"]), ("a", 10))
 
-        self.listings.update_one.return_value.matched_count = 0
+        self.listings.find_one.return_value = None
         self.trash.find_one.return_value = None
         self.assertEqual(self.client.post("/api/trash/a/restore", json={}, headers=AJAX).status_code, 404)
-        self.listings.update_one.return_value.matched_count = 1
+        self.listings.find_one.return_value = {"_id": "a", "id": "a"}
         self.assertEqual(self.client.post("/api/trash/a/restore", json={}, headers=AJAX).status_code, 200)
         self.assertEqual(self.listings.update_one.call_args.args[1], {"$unset": {"_deleted": ""}})
-        self.listings.update_one.return_value.matched_count = 0
+        self.listings.find_one.return_value = None
         self.trash.find_one.return_value = entry
         self.listings.insert_one.side_effect = DuplicateKeyError("duplicate")
         self.assertEqual(self.client.post("/api/trash/a/restore", json={}, headers=AJAX).status_code, 409)
         self.trash.delete_one.assert_not_called()
         self.listings.insert_one.side_effect = None
         self.assertEqual(self.client.post("/api/trash/a/restore", json={}, headers=AJAX).status_code, 200)
-        self.listings.insert_one.assert_called_with(entry["record"])
-        self.trash.delete_one.assert_called_once_with({"_id": "a"})
+        self.assertEqual(self.listings.insert_one.call_args.args[0], entry["record"])
+        self.assertEqual(self.trash.delete_one.call_args.args[0], {"_id": "a"})
 
         self.assertEqual(self.client.get("/api/purge").status_code, 501)
         config = {**self.config, "CRON_SECRET": "c" * 40}
@@ -181,8 +188,9 @@ class ManagerApiTests(unittest.TestCase):
         self.assertEqual(client.get("/api/purge", headers={"Authorization": "Bearer nope"}).status_code, 401)
         self.listings.delete_many.return_value.deleted_count = 2
         self.trash.delete_many.return_value.deleted_count = 1
+        self.trash.find_one.return_value = None
         response = client.get("/api/purge", headers={"Authorization": f"Bearer {'c' * 40}"})
-        self.assertEqual(response.get_json(), {"purged": 3})
+        self.assertEqual(response.get_json(), {"purged": 3, "imagesDeleted": 0, "imageCleanupPending": False})
         self.assertIn("_deleted.expires_at", self.listings.delete_many.call_args.args[0])
         self.assertIn("expires_at", self.trash.delete_many.call_args.args[0])
 
@@ -215,6 +223,31 @@ class ManagerApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertNotIn("secret", response.get_data(as_text=True))
 
+    def test_public_page_uses_current_public_data_without_admin_session(self):
+        documents = [{"_id": "a", "id": "a", "address": "First Road", "listed": True,
+                      "images": {"landing": "https://res.cloudinary.com/demo/image/upload/a.jpg"}}]
+        self.listings.find.return_value.sort.return_value = documents
+        reference = {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}
+        self.site_data.find_one.side_effect = lambda query: {
+            "_id": query["_id"], "payload": reference[query["_id"]]
+        }
+        response = self.client.get("/api/public/page", query_string={"path": "/property/a/"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("First Road", response.get_data(as_text=True))
+        self.listings.find.assert_called_with({"_deleted": {"$exists": False}, "listed": {"$ne": False}})
+        documents[0]["address"] = "Second Road"
+        response = self.client.get("/api/public/page", query_string={"path": "/property/a/"})
+        self.assertIn("Second Road", response.get_data(as_text=True))
+        self.assertNotIn("First Road", response.get_data(as_text=True))
+        self.assertEqual(self.client.get("/api/session").status_code, 401)
+
+    def test_public_page_rejects_manager_and_external_paths(self):
+        for path in ("/listing-manager-preview", "https://example.test/", "//example.test/"):
+            with self.subTest(path=path):
+                response = self.client.get("/api/public/page", query_string={"path": path})
+                self.assertIn(response.status_code, (400, 404))
+        self.listings.find.assert_not_called()
+
     def test_publish_dispatches_workflow_only_when_configured(self):
         self.login()
         self.assertEqual(self.client.post("/api/publish", json={}, headers=AJAX).status_code, 501)
@@ -246,6 +279,32 @@ class ManagerApiTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 manager_core.validate_listing({"id": "a-1", "images": {"interiors": [bad]}})
 
+    def test_removed_image_is_recoverable_only_for_its_listing(self):
+        config = {**self.config, "CLOUDINARY_CLOUD_NAME": "demo"}
+        client = create_app(config).test_client()
+        client.post("/api/login", json={"username": "agent", "password": "correct-password"}, headers=AJAX)
+        url = "https://res.cloudinary.com/demo/image/upload/v1/listings/a/photo.jpg"
+        record = {"_id": "a", "id": "a", "_order": 1,
+                  "images": {"landing": url, "gallery": [url]}}
+        self.listings.find_one.return_value = record
+        self.listings.replace_one.return_value.matched_count = 1
+        response = client.put("/api/listings/a", json={
+            "revision": revision(record), "document": {"id": "a", "images": {"landing": "", "gallery": []}},
+        }, headers=AJAX)
+        self.assertEqual(response.status_code, 200)
+        replacement = self.listings.replace_one.call_args.args[1]
+        self.assertEqual(len(replacement["_image_trash"]), 1)
+        self.assertEqual(replacement["_image_trash"][0]["url"], url)
+        self.assertNotIn("_image_trash", manager_core.strip_internal(replacement))
+        self.listings.find_one.return_value = replacement
+        result = client.get("/api/listings/a").get_json()
+        self.assertEqual(result["imageTrash"][0]["url"], url)
+        restored = client.put("/api/listings/a", json={
+            "revision": result["revision"], "document": {"id": "a", "images": {"landing": url}},
+        }, headers=AJAX)
+        self.assertEqual(restored.status_code, 200)
+        self.assertNotIn("_image_trash", self.listings.replace_one.call_args.args[1])
+
     def test_configuration_fails_closed(self):
         for key, value in (("MONGODB_URI", "mongodb://REPLACE_WITH_HOST"), ("MANAGER_SECRET_KEY", "short"),
                            ("BUILD_API_TOKEN", "s" * 40), ("MONGODB_LISTINGS_COLLECTION", "users"),
@@ -258,8 +317,17 @@ class ManagerApiTests(unittest.TestCase):
 
 
 class HostedImageTests(unittest.TestCase):
+    def test_live_page_rejects_unmigrated_local_images(self):
+        import public_site as site
+        data = {"listings": {"schemaVersion": 1, "listings": [
+            {"id": "a", "address": "Example", "listed": True,
+             "images": {"folder": "d10-1-example", "landing": "landing.jpg"}}
+        ]}, "siteData": {}}
+        with site.live_data(data), self.assertRaisesRegex(ValueError, "not been migrated"):
+            site.load_listings()
+
     def test_build_accepts_hosted_urls_without_local_folder(self):
-        import app as site
+        import public_site as site
         url = "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto/v1/listings/a-1/landing.jpg"
         media = site._listing_images({"id": "a-1", "images": {"landing": url, "interiors": [url], "gallery": [url]}})
         self.assertEqual(media["image"], url)
@@ -268,7 +336,7 @@ class HostedImageTests(unittest.TestCase):
             site._listing_images({"id": "a-1", "images": {"landing": "https://evil.example/a.jpg"}})
 
     def test_customer_page_uses_saved_hosted_images(self):
-        import app as site
+        import public_site as site
         url = "https://res.cloudinary.com/demo/image/upload/v1/listings/a-1/landing.jpg"
         document = {"id": "a-1", "address": "Example Road", "listed": True, "images": {"landing": url}}
         data = {"listings": {"schemaVersion": 1, "listings": [document]}}

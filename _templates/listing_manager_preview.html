@@ -4,7 +4,7 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='4') }}">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='3') }}" defer></script>
+    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='5') }}" defer></script>
 {% endblock %}
 {% block content %}
 <div class="manager-preview">
@@ -21,7 +21,7 @@
         <div data-workspace hidden>
         <div class="preview-notice" role="note">
             <strong>Team workspace</strong>
-            <span>Save changes to MongoDB, then publish to update the public website. Removed images remain in Cloudinary.</span>
+            <span>Saved changes appear on the public website. Removed images can be restored for 30 days.</span>
         </div>
         <section class="workspace-heading">
             <div><p class="eyebrow">SS PROPERTY / TEAM WORKSPACE</p><h1>Listings, <em>made simple.</em></h1><p>Manage your property details, photography and listing status in one place.</p></div>
@@ -48,14 +48,14 @@
         <form class="editor-form" data-form>
             <div class="editor-header"><div><p class="eyebrow">LISTING DETAILS</p><h2 data-form-title>Add a listing</h2><p>Complete the details you want to show on the property page.</p></div><button type="button" class="icon-button" data-close aria-label="Close editor">×</button></div>
             <div class="editor-body">
-                <p class="editor-note">Save changes, then publish the site to make them public.</p>
+                <p class="editor-note">Saved changes to visible listings appear on the public site.</p>
                 <fieldset><legend>01 &nbsp; Property details</legend><div class="form-grid">
                     <label class="wide"><span>Full address <span class="required" aria-hidden="true">*</span></span><input name="address" required maxlength="200" placeholder="e.g. 7 Coronation Road, Singapore"></label>
                     <label><span>District <span class="required" aria-hidden="true">*</span></span><select name="district" required><option value="">Select district</option>{% for district in districts %}<option value="{{ district[:3] }}">{{ district }}</option>{% endfor %}</select></label>
                     <label><span>Property type <span class="required" aria-hidden="true">*</span></span><select name="type" required><option value="">Select type</option>{% for type in property_types %}<option value="{{ type }}">{{ type }}</option>{% endfor %}</select></label>
                     <label><span>Listing agent <span class="required" aria-hidden="true">*</span></span><select name="lister" required><option value="">Select agent</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option><option>Lynn/Joyce</option><option>Sean/Lynn</option></select></label>
                     <label>Status<select name="status"><option value="unknown">Not set</option><option value="available">Available</option><option value="sold">Sold</option></select></label>
-                    <label>Public visibility<select name="listed"><option value="true">Published after next site build</option><option value="false">Unlisted</option></select></label>
+                    <label>Public visibility<select name="listed"><option value="true">Visible</option><option value="false">Unlisted</option></select></label>
                     <label>Asking price (S$)<input name="price" type="number" min="0" step="1" placeholder="e.g. 14800000"></label>
                     <label>Price text <small>Used when a numerical price is not provided</small><input name="priceText" placeholder="e.g. Price on request"></label>
                     <label>Tenure<input name="tenure" placeholder="e.g. Freehold"></label>
@@ -83,6 +83,9 @@
                     <div class="media-grid" data-photos></div>
                     <label class="upload-zone">+ Add floor plans<input type="file" name="floorPlans" accept="image/jpeg,image/png,image/webp,image/gif" multiple><small>Choose image files. Existing PDFs remain supported.</small></label>
                     <div class="media-grid" data-floor-plans></div>
+                    <h3>Recently removed images</h3>
+                    <p class="field-intro">Saved removals can be restored for 30 days. Restore an image, then save the listing.</p>
+                    <div class="media-grid" data-image-trash></div>
                 </fieldset>
             </div>
             <p data-editor-message role="status" aria-live="polite"></p>
@@ -100,7 +103,7 @@
         </form>
     </dialog>
     <dialog class="editor-dialog" data-trash-dialog><div class="editor-body"><h2>Recently deleted</h2><p>Listings can be restored for 30 days.</p><div data-trash-list></div><p data-trash-error role="alert"></p><button type="button" class="manager-button manager-button-secondary" data-trash-close>Close</button></div></dialog>
-    <dialog class="editor-dialog" data-customer-dialog><div class="editor-body"><h2>Customer view</h2><p>This preview includes unsaved changes; publish after saving to update the public site.</p><article data-customer-content></article><button type="button" class="manager-button manager-button-secondary" data-customer-close>Back to editing</button></div></dialog>
+    <dialog class="editor-dialog" data-customer-dialog><div class="editor-body"><h2>Customer view</h2><p>This preview includes unsaved changes; save to update the public site.</p><article data-customer-content></article><button type="button" class="manager-button manager-button-secondary" data-customer-close>Back to editing</button></div></dialog>
     <dialog class="editor-dialog" data-reference-dialog><form class="editor-form" data-reference-form><div class="editor-body"><h2>Reference data</h2><label>Data set <select name="dataset"><option value="schools">Schools</option><option value="mrt_lines">MRT lines</option><option value="psf_benchmarks">PSF benchmarks</option></select></label><textarea name="payload" rows="18" aria-label="Reference data JSON"></textarea><p data-reference-error role="alert"></p></div><div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-reference-close>Cancel</button><button type="submit" class="manager-button manager-button-primary">Save</button></div></form></dialog>
 </div>
 {% endblock %}

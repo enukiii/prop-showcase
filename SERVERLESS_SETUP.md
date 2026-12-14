@@ -1,15 +1,15 @@
 # Serverless listing manager
 
-GitHub Pages serves the public site and the manager at `/manager/`. MongoDB holds
-the users, listings and reference JSON; a Vercel serverless API (`api/index.py`,
-logic in `manager_core.py`) is the only thing that talks to MongoDB. The manager
-uses the original listing-manager design in `_templates/listing_manager_preview.html`
-and `static/listing-manager-preview.js`; the Pages build exports it into the site.
+GitHub Pages serves the manager at `/manager/` and the public site's page shells,
+CSS and JavaScript. The browser loads public page content from the Vercel API
+on each visit. MongoDB holds users, listings and reference data; Cloudinary holds
+listing images. The manager uses the original listing-manager design.
 
 ```
+Browser -> GitHub Pages -> Vercel (/api/public/page) -> MongoDB Atlas
 Browser -> GitHub Pages (/manager/) -> Vercel (/api/*) -> MongoDB Atlas
 Browser -> Cloudinary (signed image uploads)
-GitHub Actions build -> GET /api/export (build token) -> static pages on GitHub Pages
+GitHub Actions build -> GET /api/export (build token) -> page shells and sitemap
 ```
 
 The Vercel repository and the public-site repository can be separate. Configure
@@ -32,10 +32,15 @@ Set these as Vercel environment variables (see `.env.example`):
 | `MANAGER_SECRET_KEY` | Random string, 32+ chars (signs manager sessions) |
 | `BUILD_API_TOKEN` | A different random string, 32+ chars (lets GitHub Actions read data) |
 | `MANAGER_ALLOWED_ORIGIN` | Exact HTTPS origin of GitHub Pages, e.g. `https://ssproperty.sg`, with no path or trailing slash |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | The Cloudinary account and API key used for listing images; the key needs upload and deletion permissions |
+| `CRON_SECRET` | A separate random string, 32+ chars, authorizing the daily cleanup cron |
+| `MONGODB_IMAGE_STATE_COLLECTION` | Optional; defaults to `manager_image_state`, a distinct collection for image-cleanup state |
 | `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPOSITORY` | Optional, for the Publish button: fine-grained token with Actions read/write on the public-site repository, and its `owner/repo` (for example `enukiii/prop-showcase`) |
 
 Generate secrets with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
-The four collections must be different. Atlas must allow connections from Vercel
+All configured collections must be different. MongoDB must support transactions (an Atlas
+replica set or sharded cluster) and the database user must be able to write to the image-state
+collection. Atlas must allow connections from Vercel
 (Network Access; Vercel's IPs are not fixed, so use `0.0.0.0/0` with a strong password and a
 database user limited to this database).
 
@@ -66,27 +71,38 @@ are not automatically available to Vercel. Use actual values, not the
    ```
    `seed` copies `data/listings.json` and the three `static/*.json` files into MongoDB and refuses to
    run if those collections already contain data.
-2. Deploy the API code to Vercel and set the variables above, including the exact origin of the
+2. Before deploying the live-data version, back up MongoDB and migrate **all** listing images
+   using the image instructions below. Stop concurrent edits while migrating. The live renderer
+   rejects local listing images, so deploying it before migration can make public pages fail.
+3. Deploy the API code to Vercel and set the variables above, including the exact origin of the
    public site in `MANAGER_ALLOWED_ORIGIN`. Redeploy after changing variables. If Vercel uses a
-   separate repository, update its `manager_core.py` and API files as well.
-3. Configure GitHub Pages to build from MongoDB: in the **public-site repository's** GitHub Settings >
+   separate repository, update its `manager_core.py`, `public_site.py`, `site_data_source.py`,
+   `_templates`, and `.vercelignore` as well. Check `/api/public/page?path=%2Fall-listings`
+   on the Vercel production URL before deploying the Pages changes.
+4. Configure GitHub Pages to build from MongoDB: in the **public-site repository's** GitHub Settings >
    Secrets and variables > Actions, add
    `SITE_DATA_API_URL` = `https://<your-project>.vercel.app/api/export` and `BUILD_API_TOKEN`
    = the same token as in Vercel. Seed the database first. The GitHub Actions build fails explicitly if
-   either secret is missing, rather than publishing stale local JSON. Local builds without these
-   variables still use the checked-in JSON files.
-4. Push the manager and Pages build changes to the public-site repository and run the Pages workflow.
+   either secret is missing. Local builds without these variables still use the checked-in JSON files
+   to determine which property URLs to generate.
+5. Push the manager and Pages build changes to the public-site repository and run the Pages workflow.
    The build derives the public Vercel API origin from `SITE_DATA_API_URL` and writes it into
    `/manager/config.js` (no secret is included). After publishing, open
    `https://ssproperty.sg/manager/`, or the equivalent `/manager/` under your GitHub Pages base path.
    The browser origin must match `MANAGER_ALLOWED_ORIGIN` exactly; alternate domains are not enabled.
+   The workflow commits generated pages to `main`, so Actions needs repository write permission and
+   Pages must publish from the root of `main`. Review branch history before merging or pushing.
 
 ## Day to day
 
-Log in, edit listings (JSON documents) or reference data, then press **Publish site**. That triggers
-the `pages.yml` workflow on `main` in `GITHUB_REPOSITORY`, which downloads the data from `/api/export`
-and republishes GitHub Pages.
+Log in and edit listings or reference data. Public pages fetch the latest data through Vercel.
+**Publish site** triggers the `pages.yml` workflow to refresh the sitemap and generated property URLs.
 Without the optional GitHub token, run the workflow manually from the Actions tab.
+
+Public pages require JavaScript. Existing property URLs load current data; a new property URL that
+has not yet been generated initially returns GitHub Pages' 404 response and redirects browsers
+to `/property/?id=...`. Search engines and link previews may not execute this redirect or render
+live data. A Pages rebuild creates the normal URL and refreshes the sitemap.
 
 ## Images (Cloudinary)
 
@@ -94,31 +110,43 @@ Without the optional GitHub token, run the workflow manually from the Actions ta
    **Cloud name**, **API key** and **API secret**.
 2. Add them as `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` in your local
    `.env` and in the Vercel project, then redeploy.
-3. Move the existing photos (about 2,300 files, 234 MB): `python manage_mongodb.py upload-images --dry-run`
-   to preview, then `python manage_mongodb.py upload-images`. It is safe to re-run; listings already
-   converted are skipped. Each listing's `images` entries in MongoDB become Cloudinary links.
-4. Publish the site and check the images. Keep `static/img/HousesIMG` while any listings or PDF
-   documents still reference it.
+3. Back up MongoDB and Cloudinary before migrating. Run `python manage_mongodb.py upload-images --dry-run`
+   to preview, then `python manage_mongodb.py upload-images`. Listings already converted are skipped.
+   The command refuses to overwrite a listing's images if they changed during its upload; review the
+   reported conflict and retry. Failed uploads or conflicts make the command fail. Uploaded files may
+   remain in Cloudinary after a failure, so review them before deleting anything. Each successfully
+   migrated listing's `images` entries in MongoDB become Cloudinary links. The migration includes
+   soft-deleted listings and legacy trash so recovered listings keep their images.
+4. Verify the migration completed with no errors, then deploy the API and Pages changes and check
+   the images. Keep `static/img/HousesIMG` while PDF documents still reference it. Historical
+   JSON and image files remain in the repository; the live public listing renderer does not use them.
 5. New photos: in the manager, open a listing, select photos, then **Save listing**.
    The browser uploads straight to Cloudinary using a signature from the login-protected `/api/images/sign`;
    the API secret never leaves the server. Each image can be up to 10 MB (jpg, png, webp, gif).
-   Use the image's **Remove** control to remove it from the listing, then save and
-   publish. The file remains in Cloudinary; deleting or replacing an image does not delete the file.
+   Use the image's **Remove** control, then save, to move it to that listing's **Recently removed images**.
+   To restore it within 30 days, open the listing, choose **Restore**, and save. Removed images are
+   retained while another listing or an unexpired trash entry references the same Cloudinary asset.
+   After 30 days, the daily `/api/purge` cron deletes unreferenced assets from Cloudinary and
+   requests CDN invalidation. The next scheduled run may occur after the 30-day deadline; failures
+   and larger backlogs are retried on later runs. Cloudinary backups, if enabled, are separate.
+   Deleting a listing retains its images through the listing's 30-day recovery period.
+   Keep `CRON_SECRET` configured and check Vercel logs for cleanup errors. Uploads abandoned before
+   a listing is saved may remain in Cloudinary and require manual review.
 
 ## Creating, previewing, deleting and restoring listings
 
 * **Create:** *Add a listing* opens the original property form. Select photos, check **Customer view**, then **Save listing**.
-  Set `"listed": true` to show it publicly, then press **Publish site**.
+  Set `"listed": true` to show it publicly. Rebuild Pages when you want its normal URL added to the sitemap.
 * **Customer view:** renders the JSON in the editor (even unsaved changes) the way customers will see it.
-  **Open live page** links to the published page (only exists after publishing).
+  **Open live page** links to the public page.
 * **Delete:** needs two checks enforced by the server: type the listing id, and re-enter your password.
-  The listing is marked deleted atomically in the listings collection and disappears from the next publish.
+  The listing is marked deleted atomically in the listings collection and disappears from live public pages.
   Previously deleted items in `MONGODB_TRASH_COLLECTION` remain recoverable.
 * **Restore:** *Recently deleted* lists everything deleted in the last 30 days with a **Restore** button.
 * **Cost control:** a listing is one small MongoDB document. Large non-GIF photos are compressed when practical
   before upload and served with Cloudinary's automatic format/quality. After 30 days the daily Vercel cron
-  `/api/purge` permanently removes expired listing records. Cloudinary files remain and may incur storage costs;
-  review references before deleting files manually.
+  `/api/purge` removes expired listing records after scheduling their unreferenced Cloudinary images for deletion.
+  Shared images remain until no listing or recoverable image trash references them.
   Set `CRON_SECRET` (32+ random characters) in Vercel so the cron is authorised. Re-run `python manage_mongodb.py init`
   once to create the trash index.
 
@@ -132,7 +160,8 @@ Without the optional GitHub token, run the workflow manually from the Actions ta
 * Saves and deletes fail with a conflict if someone else changed the item first.
 * Logins are rate-limited per IP and username using MongoDB; `init` creates the cleanup index.
 * Photos are hosted on Cloudinary; listing documents store only their `https://res.cloudinary.com/...` links
-  in `images` (see "Images" below). Older entries that are plain filenames still read from `static/img/HousesIMG`.
+  in `images` (see "Images" above). The live renderer rejects older plain filenames instead of falling back
+  to repository images.
 * `/api/export` returns all data in one response; Vercel limits responses to about 4.5 MB.
 * `/listing-manager-preview/` is the same authenticated manager as `/manager/`, not a separate demo.
 * Local trial: `vercel dev` with `MANAGER_ALLOW_INSECURE_HTTP=1` set (never in production).

@@ -9,6 +9,14 @@ import build_pages
 
 
 class ListingManagerPreviewTests(unittest.TestCase):
+    def test_public_shell_does_not_embed_listing_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(build_pages, "OUTPUT", Path(directory)):
+                html = build_pages.export_live_shell("/all-listings").read_text(encoding="utf-8")
+        self.assertIn("public-site.js", html)
+        self.assertNotIn('data-listing-card', html)
+        self.assertNotIn("/static/img/HousesIMG/", html)
+
     def test_build_exports_manager_with_public_api_origin(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)

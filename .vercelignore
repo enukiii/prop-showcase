@@ -1,6 +1,11 @@
 /*
 !/api
 !/public
+!/_templates
 !/manager_core.py
+!/image_trash.py
+!/public_site.py
+!/site_data_source.py
 !/requirements.txt
+!/.python-version
 !/vercel.json

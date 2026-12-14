@@ -23,6 +23,8 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from image_trash import IMAGE_KEYS, TRASH_DAYS, ImageTrash
+
 SESSION_SECONDS = 8 * 3600
 SITE_DATA_NAMES = ("schools", "mrt_lines", "psf_benchmarks")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,119}$")
@@ -49,13 +51,12 @@ OPTIONAL_KEYS = (
     "CLOUDINARY_API_KEY",
     "CLOUDINARY_API_SECRET",
     "MONGODB_TRASH_COLLECTION",
+    "MONGODB_IMAGE_STATE_COLLECTION",
     "CRON_SECRET",
     "MANAGER_ALLOWED_ORIGIN",
 )
-TRASH_DAYS = 30
 IMAGE_FORMATS = "jpg,jpeg,png,webp,gif"
 HOSTED_IMAGE_PATTERN = re.compile(r"^https://res\.cloudinary\.com/[A-Za-z0-9_-]+/image/upload/[A-Za-z0-9_,./%-]+$")
-IMAGE_KEYS = ("landing", "interiors", "floorPlans", "gallery")
 
 
 def cloudinary_signature(params, api_secret):
@@ -68,6 +69,7 @@ def load_config(overrides=None, web=True):
     config.update(overrides or {})
     config["MONGODB_RATE_LIMIT_COLLECTION"] = config.get("MONGODB_RATE_LIMIT_COLLECTION") or "manager_login_limits"
     config["MONGODB_TRASH_COLLECTION"] = config.get("MONGODB_TRASH_COLLECTION") or "listings_trash"
+    config["MONGODB_IMAGE_STATE_COLLECTION"] = config.get("MONGODB_IMAGE_STATE_COLLECTION") or "manager_image_state"
     missing = [
         key for key in REQUIRED_KEYS + (WEB_KEYS if web else ())
         if not isinstance(config.get(key), str) or not config[key].strip() or "REPLACE_WITH_" in config[key]
@@ -86,7 +88,7 @@ def load_config(overrides=None, web=True):
             if (parts.scheme != "https" or not parts.hostname or parts.username or parts.password
                     or parts.path or parts.query or parts.fragment):
                 raise RuntimeError("MANAGER_ALLOWED_ORIGIN must be an HTTPS origin without a path or trailing slash")
-    for key in ("MONGODB_DATABASE",) + tuple(k for k in REQUIRED_KEYS if k.endswith("_COLLECTION")) + ("MONGODB_RATE_LIMIT_COLLECTION", "MONGODB_TRASH_COLLECTION"):
+    for key in ("MONGODB_DATABASE",) + tuple(k for k in REQUIRED_KEYS if k.endswith("_COLLECTION")) + ("MONGODB_RATE_LIMIT_COLLECTION", "MONGODB_TRASH_COLLECTION", "MONGODB_IMAGE_STATE_COLLECTION"):
         if not NAME_PATTERN.fullmatch(config[key]):
             raise RuntimeError(f"{key} may only contain letters, digits, underscores, hyphens and dots")
     names = [config[key] for key in (
@@ -95,9 +97,10 @@ def load_config(overrides=None, web=True):
         "MONGODB_SITE_DATA_COLLECTION",
         "MONGODB_RATE_LIMIT_COLLECTION",
         "MONGODB_TRASH_COLLECTION",
+        "MONGODB_IMAGE_STATE_COLLECTION",
     )]
     if len(set(names)) != len(names):
-        raise RuntimeError("The user, listing, site data, rate-limit and trash collections must all be different")
+        raise RuntimeError("The user, listing, site data, rate-limit, trash and image-state collections must all be different")
     return config
 
 
@@ -122,11 +125,11 @@ def validate_json_value(value, depth=0):
         raise ValueError("Unsupported value type.")
 
 
-def validate_listing(document):
+def validate_listing(document, require_hosted_images=False):
     if not isinstance(document, dict):
         raise ValueError("The listing must be a JSON object.")
-    if any(field in document for field in ("_id", "_order", "_deleted")):
-        raise ValueError("Do not include _id, _order or _deleted; they are managed automatically.")
+    if any(field in document for field in ("_id", "_order", "_deleted", "_image_trash")):
+        raise ValueError("Do not include internal fields; they are managed automatically.")
     listing_id = document.get("id")
     if not isinstance(listing_id, str) or not ID_PATTERN.fullmatch(listing_id):
         raise ValueError('"id" must be lowercase letters, digits and hyphens, e.g. "d10-79-hillcrest-road".')
@@ -144,6 +147,9 @@ def validate_listing(document):
         for entry in entries:
             if isinstance(entry, str) and "://" in entry and not HOSTED_IMAGE_PATTERN.fullmatch(entry):
                 raise ValueError("Image URLs must be Cloudinary https://res.cloudinary.com/... image links.")
+            if require_hosted_images and entry not in ("", None):
+                if not isinstance(entry, str) or not HOSTED_IMAGE_PATTERN.fullmatch(entry):
+                    raise ValueError("Listing images must be hosted on Cloudinary.")
     try:
         BSON.encode(document)
     except (BSONError, OverflowError) as exc:
@@ -152,7 +158,7 @@ def validate_listing(document):
 
 
 def strip_internal(record):
-    return {key: value for key, value in record.items() if key not in ("_id", "_order", "_deleted")}
+    return {key: value for key, value in record.items() if key not in ("_id", "_order", "_deleted", "_image_trash")}
 
 
 def revision(record):
@@ -177,6 +183,7 @@ def create_app(test_config=None):
     site_data = db[config["MONGODB_SITE_DATA_COLLECTION"]]
     limits = db[config["MONGODB_RATE_LIMIT_COLLECTION"]]
     trash = db[config["MONGODB_TRASH_COLLECTION"]]
+    images = ImageTrash(client, listings, trash, db[config["MONGODB_IMAGE_STATE_COLLECTION"]], config)
     dummy_hash = generate_password_hash(secrets.token_urlsafe(32))
 
     def fingerprint(password_hash):
@@ -329,8 +336,8 @@ def create_app(test_config=None):
         records = list(listings.find({"_deleted": {"$exists": False}}, projection).sort("_order", 1).skip((page - 1) * 50).limit(51))
         return jsonify(listings=[strip_internal(r) for r in records[:50]], page=page, hasNext=len(records) > 50)
 
-    def get_listing(listing_id):
-        record = listings.find_one({"_id": listing_id, "_deleted": {"$exists": False}}) if ID_PATTERN.fullmatch(listing_id) else None
+    def get_listing(listing_id, session=None):
+        record = listings.find_one({"_id": listing_id, "_deleted": {"$exists": False}}, session=session) if ID_PATTERN.fullmatch(listing_id) else None
         if record is None:
             abort(404, "Listing not found.")
         return record
@@ -346,39 +353,55 @@ def create_app(test_config=None):
     @protected
     def read_listing(listing_id):
         record = get_listing(listing_id)
-        return jsonify(document=strip_internal(record), revision=revision(record))
+        return jsonify(document=strip_internal(record), revision=revision(record),
+                       imageTrash=images.visible(record, datetime.now(timezone.utc)))
 
     @app.post("/api/listings")
     @protected
     def create_listing():
         try:
-            document = validate_listing(json_body().get("document"))
+            document = validate_listing(json_body().get("document"), require_hosted_images=True)
         except ValueError as exc:
             abort(400, str(exc))
-        last = listings.find_one({}, {"_order": 1}, sort=[("_order", -1)])
-        order = (last.get("_order", 0) if last else 0) + 1
+        def create(session):
+            if document.get("images"):
+                images.validate_references(document["images"], session)
+            last = listings.find_one({}, {"_order": 1}, sort=[("_order", -1)], session=session)
+            order = (last.get("_order", 0) if last else 0) + 1
+            listings.insert_one({"_id": document["id"], **document, "_order": order}, session=session)
         try:
-            listings.insert_one({"_id": document["id"], **document, "_order": order})
+            images.transaction(create)
         except DuplicateKeyError:
             abort(409, "A listing with this id already exists.")
+        except ValueError as exc:
+            abort(400, str(exc))
         return jsonify(ok=True), 201
 
     @app.put("/api/listings/<listing_id>")
     @protected
     def update_listing(listing_id):
-        record = get_listing(listing_id)
         body = json_body()
         try:
-            document = validate_listing(body.get("document"))
+            document = validate_listing(body.get("document"), require_hosted_images=True)
         except ValueError as exc:
             abort(400, str(exc))
-        if document["id"] != listing_id:
-            abort(400, "The listing id cannot be changed.")
-        checked_revision(record, body.get("revision"))
-        replacement = {"_id": listing_id, **document, "_order": record.get("_order", 0)}
-        if listings.replace_one(unchanged(record), replacement).matched_count != 1:
-            abort(409, "This item changed since you opened it. Reload it before saving.")
-        return jsonify(revision=revision(get_listing(listing_id)))
+        def update(session):
+            record = get_listing(listing_id, session)
+            if document["id"] != listing_id:
+                abort(400, "The listing id cannot be changed.")
+            checked_revision(record, body.get("revision"))
+            image_trash = images.update_images(record, document, session, datetime.now(timezone.utc))
+            replacement = {"_id": listing_id, **document, "_order": record.get("_order", 0)}
+            if image_trash:
+                replacement["_image_trash"] = image_trash
+            if listings.replace_one(unchanged(record), replacement, session=session).matched_count != 1:
+                abort(409, "This item changed since you opened it. Reload it before saving.")
+            return revision(replacement)
+        try:
+            updated_revision = images.transaction(update)
+        except ValueError as exc:
+            abort(400, str(exc))
+        return jsonify(revision=updated_revision)
 
     @app.delete("/api/listings/<listing_id>")
     @protected
@@ -404,9 +427,20 @@ def create_app(test_config=None):
 
     def purge_expired():
         now = datetime.now(timezone.utc)
-        current = listings.delete_many({"_deleted.expires_at": {"$lte": now}}).deleted_count
-        legacy = trash.delete_many({"expires_at": {"$lte": now}}).deleted_count
-        return current + legacy
+        images.prepare_expired_listings(now)
+        deadline = time.monotonic() + 15
+        deleted_images = 0
+        while time.monotonic() < deadline:
+            if images.finish_pending():
+                deleted_images += 1
+                continue
+            if images.claim(now) is None:
+                break
+        purged = images.remove_empty_expired_listings(now)
+        pending = images.has_pending(now)
+        if pending:
+            app.logger.warning("Image cleanup has pending work; it will retry on the next scheduled run.")
+        return {"purged": purged, "imagesDeleted": deleted_images, "imageCleanupPending": pending}
 
     @app.get("/api/trash")
     @protected
@@ -433,21 +467,30 @@ def create_app(test_config=None):
     def restore_listing(listing_id):
         if not ID_PATTERN.fullmatch(listing_id):
             abort(404, "This listing is no longer recoverable.")
-        now = datetime.now(timezone.utc)
-        result = listings.update_one(
-            {"_id": listing_id, "_deleted.expires_at": {"$gt": now}},
-            {"$unset": {"_deleted": ""}},
-        )
-        if result.matched_count:
-            return jsonify(ok=True)
-        entry = trash.find_one({"_id": listing_id, "expires_at": {"$gt": now}})
-        if entry is None:
-            abort(404, "This listing is no longer recoverable.")
         try:
-            listings.insert_one(entry["record"])
+            def restore(session):
+                now = datetime.now(timezone.utc)
+                record = listings.find_one({"_id": listing_id, "_deleted.expires_at": {"$gt": now}}, session=session)
+                if record:
+                    if record.get("images"):
+                        images.validate_references(record["images"], session)
+                    listings.update_one(
+                        {"_id": listing_id, "_deleted.expires_at": {"$gt": now}},
+                        {"$unset": {"_deleted": ""}}, session=session,
+                    )
+                    return
+                entry = trash.find_one({"_id": listing_id, "expires_at": {"$gt": now}}, session=session)
+                if entry is None:
+                    abort(404, "This listing is no longer recoverable.")
+                if entry["record"].get("images"):
+                    images.validate_references(entry["record"]["images"], session)
+                listings.insert_one(entry["record"], session=session)
+                trash.delete_one({"_id": listing_id}, session=session)
+            images.transaction(restore)
         except DuplicateKeyError:
             abort(409, "A listing with this id already exists. Rename or delete it before restoring.")
-        trash.delete_one({"_id": listing_id})
+        except ValueError as exc:
+            abort(400, str(exc))
         return jsonify(ok=True)
 
     @app.get("/api/purge")
@@ -457,12 +500,57 @@ def create_app(test_config=None):
             abort(501, "CRON_SECRET is not configured.")
         if not hmac.compare_digest(request.headers.get("Authorization", "").encode(), f"Bearer {secret}".encode()):
             return jsonify(error="Invalid cron secret."), 401
-        return jsonify(purged=purge_expired())
+        try:
+            return jsonify(purge_expired())
+        except (ValueError, RuntimeError) as exc:
+            app.logger.error("Image cleanup failed: %s", str(exc))
+            return jsonify(error="Image cleanup failed; check the server logs and retry."), 503
 
     def site_data_name(name):
         if name not in SITE_DATA_NAMES:
             abort(404, "Unknown data set.")
         return name
+
+    @app.get("/api/public/page")
+    def public_page():
+        from public_site import app as public_app, live_data
+
+        target = request.args.get("path", "/")
+        try:
+            parts = urlsplit(target)
+        except ValueError:
+            abort(400, "Invalid page path.")
+        if (parts.scheme or parts.netloc or not parts.path.startswith("/")
+                or parts.path.startswith("//") or parts.fragment):
+            abort(400, "Invalid page path.")
+        path = parts.path.rstrip("/") or "/"
+        adapter = public_app.url_map.bind("ssproperty.sg")
+        try:
+            endpoint, _values = adapter.match(path, method="GET")
+        except HTTPException as error:
+            abort(error.code or 404, "Page not found.")
+        if endpoint in ("static", "listing_manager_preview"):
+            abort(404, "Page not found.")
+
+        records = [
+            strip_internal(record)
+            for record in listings.find(
+                {"_deleted": {"$exists": False}, "listed": {"$ne": False}}
+            ).sort("_order", 1)
+        ]
+        reference = {}
+        for name in SITE_DATA_NAMES:
+            record = site_data.find_one({"_id": name})
+            if record is None:
+                abort(503, f"Site data {name!r} has not been seeded.")
+            reference[name] = record["payload"]
+        data = {"listings": {"schemaVersion": 1, "listings": records}, "siteData": reference}
+        with live_data(data), public_app.test_client() as client:
+            rendered = client.get(path, query_string=parts.query)
+        return app.response_class(
+            rendered.get_data(), status=rendered.status_code,
+            content_type=rendered.content_type,
+        )
 
     @app.get("/api/site-data/<name>")
     @protected

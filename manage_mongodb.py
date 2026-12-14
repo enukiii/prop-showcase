@@ -2,6 +2,7 @@
 
 import argparse
 import getpass
+import hashlib
 import json
 import os
 import sys
@@ -9,7 +10,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from pymongo import MongoClient
@@ -18,6 +19,10 @@ from werkzeug.security import generate_password_hash
 import manager_core
 
 ROOT = Path(__file__).resolve().parent
+
+
+class CloudinaryPermissionError(RuntimeError):
+    pass
 
 
 def load_dotenv(path=ROOT / ".env"):
@@ -106,7 +111,7 @@ def _multipart(fields, filename, content):
 
 
 def _cloudinary_upload(config, path, public_id):
-    params = {"overwrite": "true", "public_id": public_id, "timestamp": str(int(time.time()))}
+    params = {"overwrite": "false", "public_id": public_id, "timestamp": str(int(time.time()))}
     fields = {**params, "api_key": config["CLOUDINARY_API_KEY"],
               "signature": manager_core.cloudinary_signature(params, config["CLOUDINARY_API_SECRET"])}
     body, content_type = _multipart(fields, path.name.replace('"', ""), path.read_bytes())
@@ -118,6 +123,10 @@ def _cloudinary_upload(config, path, public_id):
             with urllib.request.urlopen(request, timeout=120) as response:
                 return json.load(response)["secure_url"].replace("/upload/", "/upload/f_auto,q_auto/")
         except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403):
+                raise CloudinaryPermissionError(
+                    f"Cloudinary rejected the upload (HTTP {exc.code}); check the API key and its upload permissions."
+                ) from None
             last_error = f"{exc.code} {exc.read()[:200]!r}"
             if exc.code < 500 and exc.code != 429:
                 break
@@ -127,24 +136,53 @@ def _cloudinary_upload(config, path, public_id):
     raise RuntimeError(f"{path.name}: {last_error}")
 
 
+def _image_public_id(listing_id, name, path):
+    digest = hashlib.sha256()
+    with path.open("rb") as image:
+        for chunk in iter(lambda: image.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return f"listings/{listing_id}/{Path(name).stem.replace(' ', '-')}-{digest.hexdigest()}"
+
+
 def upload_images(args):
     load_dotenv()
     config = manager_core.load_config(web=False)
     if not args.dry_run and not all(config.get(k) and "REPLACE_WITH_" not in config[k] for k in ("CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET")):
         sys.exit("Set CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in .env first.")
-    listings = connect()[1]
+    _users, listings, _site_data, _limits, trash = connect()
     image_root = ROOT / "static" / "img" / "HousesIMG"
-    failures, uploaded, skipped = [], 0, 0
-    for record in listings.find({"images": {"$type": "object"}, "_deleted": {"$exists": False}}).sort("_order", 1):
+    failures, uploaded = [], 0
+
+    def records():
+        for collection, prefix in ((listings, ""), (trash, "record.")):
+            for entry in collection.find({f"{prefix}images": {"$type": "object"}}).sort("_id", 1):
+                yield collection, prefix, entry, entry["record"] if prefix else entry
+
+    for collection, prefix, entry, record in records():
         images = record["images"]
-        folder = image_root / str(images.get("folder", ""))
         names = [images.get("landing", "")] + [n for key in ("interiors", "floorPlans", "gallery") for n in images.get(key, [])]
         local = list(dict.fromkeys(n for n in names if isinstance(n, str) and n and "://" not in n))
         if not local:
             continue
+        folder_name = images.get("folder")
+        if (not isinstance(folder_name, str) or not folder_name or folder_name in (".", "..")
+                or "/" in folder_name or "\\" in folder_name):
+            failures.append(f"{record['_id']}: invalid image folder")
+            continue
+        folder = (image_root / folder_name).resolve()
+        try:
+            folder.relative_to(image_root.resolve())
+        except ValueError:
+            failures.append(f"{record['_id']}: image folder is outside the listing image directory")
+            continue
         files = {}
         for name in local:
             path = (folder / name).resolve()
+            try:
+                path.relative_to(folder)
+            except ValueError:
+                failures.append(f"{record['_id']}: image path is outside its listing folder")
+                continue
             if path.is_file() and path.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp", ".gif"):
                 files[name] = path
             else:
@@ -156,12 +194,16 @@ def upload_images(args):
             continue
         urls = {}
         with ThreadPoolExecutor(max_workers=6) as pool:
-            futures = {pool.submit(_cloudinary_upload, config, path, f"listings/{record['_id']}/{Path(name).stem.replace(' ', '-')}"): name
+            futures = {pool.submit(_cloudinary_upload, config, path, _image_public_id(record["_id"], name, path)): name
                        for name, path in files.items()}
-            for future, name in futures.items():
+            for future in as_completed(futures):
                 try:
-                    urls[name] = future.result()
-                except Exception as exc:
+                    urls[futures[future]] = future.result()
+                except CloudinaryPermissionError:
+                    for pending in futures:
+                        pending.cancel()
+                    raise
+                except (OSError, RuntimeError) as exc:
                     failures.append(f"{record['_id']}: {exc}")
         if len(urls) != len(files):
             continue
@@ -172,13 +214,20 @@ def upload_images(args):
         for key in ("interiors", "floorPlans", "gallery"):
             if key in images:
                 updated[key] = [swap(n) for n in images[key]]
-        listings.update_one({"_id": record["_id"]}, {"$set": {"images": updated}})
+        query = {"_id": entry["_id"], f"{prefix}images": images}
+        if not prefix:
+            query["_deleted"] = entry.get("_deleted", {"$exists": False})
+        result = collection.update_one(query, {"$set": {f"{prefix}images": updated}})
+        if not result.matched_count:
+            failures.append(f"{record['_id']}: listing changed or was deleted during upload; retry after reviewing it")
+            continue
         uploaded += len(urls)
         print(f"{record['_id']}: {len(urls)} images uploaded")
-    skipped = len(failures)
-    print(f"Done. Uploaded {uploaded} images; {skipped} problem(s).")
+    print(f"Done. Uploaded {uploaded} images; {len(failures)} problem(s).")
     for failure in failures:
         print("  FAILED", failure)
+    if failures:
+        raise RuntimeError("Image migration did not complete; resolve the problems above and retry.")
 
 
 def main():
