@@ -9,7 +9,8 @@
     const search = $('[data-search]');
     const dialog = $('[data-editor]');
     const form = $('[data-form]');
-    let token = null;
+    const tokenStorageKey = `manager-session:${apiOrigin}`;
+    let token = apiOrigin === window.location.origin ? null : sessionStorage.getItem(tokenStorageKey);
     let listings = [];
     let editing = null;
     let photos = [];
@@ -46,6 +47,7 @@
         const data = await response.json().catch(() => ({}));
         if (response.status === 401 && path !== '/api/login') {
             token = null;
+            sessionStorage.removeItem(tokenStorageKey);
             login.hidden = false;
             workspace.hidden = true;
         }
@@ -412,13 +414,18 @@
         form.querySelectorAll('button, input, select, textarea').forEach(element => { element.disabled = true; });
         try {
             await uploadPending(draft.id);
-            const document = buildDocument();
+            const savedDocument = buildDocument();
             if (editing.id) {
-                await api('PUT', `/api/listings/${encodeURIComponent(editing.id)}`, {document, revision: editing.revision});
-            } else await api('POST', '/api/listings', {document});
+                await api('PUT', `/api/listings/${encodeURIComponent(editing.id)}`, {
+                    document: savedDocument, revision: editing.revision,
+                });
+            } else await api('POST', '/api/listings', {document: savedDocument});
+            const index = listings.findIndex(record => record.id === savedDocument.id);
+            if (index < 0) listings.push(savedDocument);
+            else listings[index] = savedDocument;
             dialog.close();
             say('Saved to MongoDB. Public pages use the latest data.');
-            await loadListings();
+            renderListings();
         } finally {
             saving = false;
             form.querySelectorAll('button, input, select, textarea').forEach(element => { element.disabled = false; });
@@ -479,6 +486,8 @@
             const data = await api('POST', '/api/login', {username: event.target.username.value, password: event.target.password.value});
             if (apiOrigin !== window.location.origin && typeof data.token !== 'string') throw new Error('Check MANAGER_ALLOWED_ORIGIN in Vercel.');
             token = data.token || null;
+            if (token) sessionStorage.setItem(tokenStorageKey, token);
+            else sessionStorage.removeItem(tokenStorageKey);
             event.target.reset();
             login.hidden = true;
             workspace.hidden = false;
@@ -490,6 +499,7 @@
         try {
             await api('POST', '/api/logout');
             token = null;
+            sessionStorage.removeItem(tokenStorageKey);
             listings = [];
             workspace.hidden = true;
             login.hidden = false;
@@ -560,11 +570,6 @@
             $('[data-reference-dialog]').close();
             say('Reference data saved. Public pages use the latest data.');
         } catch (error) { $('[data-reference-error]').textContent = error.message; }
-    });
-    $('[data-publish]').addEventListener('click', async () => {
-        if (!window.confirm('Rebuild GitHub Pages to refresh property URLs and the sitemap?')) return;
-        try { await api('POST', '/api/publish', {}); say('Pages rebuild started. Check the GitHub Actions run.'); }
-        catch (error) { say(error.message); }
     });
     if (apiOrigin === window.location.origin) {
         api('GET', '/api/session').then(async () => { login.hidden = true; workspace.hidden = false; await loadListings(); })

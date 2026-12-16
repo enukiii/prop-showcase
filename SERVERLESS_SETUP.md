@@ -96,8 +96,9 @@ are not automatically available to Vercel. Use actual values, not the
 ## Day to day
 
 Log in and edit listings or reference data. Public pages fetch the latest data through Vercel.
-**Publish site** triggers the `pages.yml` workflow to refresh the sitemap and generated property URLs.
-Without the optional GitHub token, run the workflow manually from the Actions tab.
+To refresh generated property URLs and the sitemap, run the `pages.yml` workflow manually from
+the Actions tab. The manager does not offer a publish button; API-triggered publishing is optional
+and requires `GITHUB_DISPATCH_TOKEN` and `GITHUB_REPOSITORY` on the server.
 
 Public pages require JavaScript. Existing property URLs load current data; a new property URL that
 has not yet been generated initially returns GitHub Pages' 404 response and redirects browsers

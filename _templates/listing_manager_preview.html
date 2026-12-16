@@ -4,7 +4,7 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='4') }}">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='6') }}" defer></script>
+    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='7') }}" defer></script>
 {% endblock %}
 {% block content %}
 <div class="manager-preview">
@@ -27,7 +27,7 @@
             <div><p class="eyebrow">SS PROPERTY / TEAM WORKSPACE</p><h1>Listings, <em>made simple.</em></h1><p>Manage your property details, photography and listing status in one place.</p></div>
             <button type="button" class="manager-button manager-button-primary" data-new-listing>+ &nbsp; Add a listing</button>
         </section>
-        <p><button class="manager-button manager-button-secondary" type="button" data-publish>Publish site</button> <button class="manager-button manager-button-secondary" type="button" data-trash-open>Recently deleted</button> <button class="manager-button manager-button-secondary" type="button" data-reference-open>Reference data</button> <button class="manager-button manager-button-secondary" type="button" data-logout>Log out</button></p>
+        <p><button class="manager-button manager-button-secondary" type="button" data-trash-open>Recently deleted</button> <button class="manager-button manager-button-secondary" type="button" data-reference-open>Reference data</button> <button class="manager-button manager-button-secondary" type="button" data-logout>Log out</button></p>
         <section class="manager-stats" aria-label="Listing summary">
             <div><span>ALL LISTINGS</span><strong data-total>0</strong><small>All active records</small></div>
             <div><span>AVAILABLE</span><strong data-available>0</strong><small>Marked available</small></div>

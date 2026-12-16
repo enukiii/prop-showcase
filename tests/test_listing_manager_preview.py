@@ -44,6 +44,8 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertIn('data-workspace hidden', html)
         self.assertIn('Listing agent <small>Optional</small>', html)
         self.assertIn('<option value="">Unassigned</option>', html)
+        self.assertNotIn('data-publish', html)
+        self.assertIn('listing-manager-preview.js?v=7', html)
         self.assertNotRegex(html, r'<select name="lister" required')
 
     def test_footer_links_to_exported_preview(self):
