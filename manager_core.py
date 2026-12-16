@@ -31,7 +31,7 @@ ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,119}$")
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 REPOSITORY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 SUMMARY_FIELDS = ("id", "houseNumber", "address", "districtCode", "propertyType", "lister", "listed", "isSold",
-                  "images", "tenure", "priceSgd", "priceText")
+                  "images", "tenure", "priceSgd", "priceText", "tag")
 REQUIRED_KEYS = (
     "MONGODB_URI",
     "MONGODB_DATABASE",

@@ -103,6 +103,17 @@ class ManagerApiTests(unittest.TestCase):
         self.limits.find_one.return_value = {"revoked": True}
         self.assertEqual(client.get("/api/session", headers=authorized).status_code, 401)
 
+    def test_listing_summary_includes_tag_for_market_filters(self):
+        self.login()
+        cursor = self.listings.find.return_value.sort.return_value.skip.return_value
+        cursor.limit.return_value = [{"_id": "a", "_order": 1, "id": "a", "tag": "Brand new"}]
+
+        response = self.client.get("/api/listings")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["listings"], [{"id": "a", "tag": "Brand new"}])
+        self.assertEqual(self.listings.find.call_args.args[1]["tag"], 1)
+
     def test_listing_writes_need_header_and_valid_revision(self):
         self.login()
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a"}}).status_code, 400)

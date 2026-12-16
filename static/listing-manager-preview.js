@@ -9,6 +9,9 @@
     const grid = $('[data-listings]');
     const search = $('[data-search]');
     const districtFilter = $('[data-district-filter]');
+    const visibilityFilter = $('[data-visibility-filter]');
+    const marketFilter = $('[data-market-filter]');
+    const availabilityFilter = $('[data-availability-filter]');
     const dialog = $('[data-editor]');
     const form = $('[data-form]');
     const tokenStorageKey = `manager-session:${apiOrigin}`;
@@ -81,6 +84,14 @@
         return record.isSold === false ? 'available' : 'unknown';
     }
 
+    function saleType(record) {
+        return String(record.tag || '').trim().toLowerCase() === 'brand new' ? 'brand-new' : 'resale';
+    }
+
+    function visibility(record) {
+        return record.listed === false ? 'unlisted' : 'listed';
+    }
+
     async function loadListings() {
         const result = [];
         let page = 1;
@@ -99,8 +110,14 @@
         grid.replaceChildren();
         const query = search.value.trim().toLowerCase();
         const district = districtFilter.value;
+        const selectedVisibility = visibilityFilter.value;
+        const selectedMarket = marketFilter.value;
+        const selectedAvailability = availabilityFilter.value;
         const matches = listings.filter(record =>
             (!district || String(record.districtCode || '').toUpperCase() === district) &&
+            (!selectedVisibility || visibility(record) === selectedVisibility) &&
+            (!selectedMarket || saleType(record) === selectedMarket) &&
+            (!selectedAvailability || status(record) === selectedAvailability) &&
             [record.address, record.districtCode, record.propertyType, record.lister]
                 .some(value => String(value || '').toLowerCase().includes(query))
         ).sort((a, b) => Number(status(a) === 'sold') - Number(status(b) === 'sold'));
@@ -531,6 +548,9 @@
     $('[data-new-listing]').addEventListener('click', () => openEditor().catch(error => say(error.message)));
     search.addEventListener('input', renderListings);
     districtFilter.addEventListener('change', renderListings);
+    visibilityFilter.addEventListener('change', renderListings);
+    marketFilter.addEventListener('change', renderListings);
+    availabilityFilter.addEventListener('change', renderListings);
     document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => { if (!saving) dialog.close(); }));
     for (const [name, items] of [['photos', () => photos], ['floorPlans', () => floorPlans]]) {
         form.elements[name].addEventListener('change', event => {

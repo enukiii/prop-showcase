@@ -42,10 +42,13 @@
         </section>
         <section class="manager-listings" aria-labelledby="listings-heading">
             <div class="section-heading"><div><p class="eyebrow">YOUR PROPERTY PORTFOLIO</p><h2 id="listings-heading">All listings</h2><p>Search and manage your listings, including unpublished records.</p></div>
-                <div class="manager-filters">
-                    <label class="district-filter-label">District<select data-district-filter><option value="">All districts</option>{% for district in districts %}<option value="{{ district[:3] }}">{{ district }}</option>{% endfor %}</select></label>
-                    <label class="search-label"><span class="sr-only">Search listings</span><input type="search" data-search placeholder="Search address or agent"></label>
-                </div>
+            </div>
+            <div class="manager-filters">
+                <label>District<select data-district-filter><option value="">All districts</option>{% for district in districts %}<option value="{{ district[:3] }}">{{ district }}</option>{% endfor %}</select></label>
+                <label>Visibility<select data-visibility-filter><option value="">Listed and unlisted</option><option value="listed">Listed</option><option value="unlisted">Unlisted</option></select></label>
+                <label>Property market<select data-market-filter><option value="">Brand new and resale</option><option value="brand-new">Brand new</option><option value="resale">Resale</option></select></label>
+                <label>Availability<select data-availability-filter><option value="">All statuses</option><option value="available">Available</option><option value="sold">Sold</option><option value="unknown">Status not set</option></select></label>
+                <label class="search-label"><span class="sr-only">Search listings</span><input type="search" data-search placeholder="Search address or agent"></label>
             </div>
             <p class="manager-result-count" data-count aria-live="polite"></p>
             <div class="manager-grid" data-listings></div>

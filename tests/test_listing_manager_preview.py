@@ -51,6 +51,12 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertIn('data-login hidden', html)
         self.assertIn('data-district-filter', html)
         self.assertIn('option value="D01"', html)
+        self.assertIn('data-visibility-filter', html)
+        self.assertIn('value="unlisted"', html)
+        self.assertIn('data-market-filter', html)
+        self.assertIn('value="brand-new"', html)
+        self.assertIn('value="resale"', html)
+        self.assertIn('data-availability-filter', html)
         self.assertIn('Listing agent <small>Optional</small>', html)
         self.assertIn('<option value="">Unassigned</option>', html)
         self.assertNotIn('data-publish', html)
@@ -73,6 +79,9 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertIn("const district = districtFilter.value;", script)
         self.assertIn("districtFilter.addEventListener('change', renderListings)", script)
         self.assertIn("String(record.districtCode || '').toUpperCase() === district", script)
+        self.assertIn("visibility(record) === selectedVisibility", script)
+        self.assertIn("saleType(record) === selectedMarket", script)
+        self.assertIn("status(record) === selectedAvailability", script)
 
     def test_footer_links_to_exported_preview(self):
         with tempfile.TemporaryDirectory() as directory:

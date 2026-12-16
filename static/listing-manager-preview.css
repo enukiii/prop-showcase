@@ -101,10 +101,9 @@
 .property-portal .manager-preview input::placeholder,
 .property-portal .manager-preview textarea::placeholder { color: #aaa196; opacity: 1; }
 .property-portal .search-label { width: min(310px, 100%); }
-.property-portal .manager-filters { align-items: end; display: flex; gap: 12px; }
+.property-portal .manager-filters { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(220px, 1.4fr); margin: 28px 0; }
 .property-portal .manager-filters label { color: var(--manager-muted); display: grid; font-size: 10px; gap: 7px; letter-spacing: .1em; }
-.property-portal .manager-filters .district-filter-label { width: min(260px, 100%); }
-.property-portal .manager-filters .search-label { flex: 1; min-width: 220px; width: auto; }
+.property-portal .manager-filters .search-label { min-width: 0; width: auto; }
 .property-portal .manager-result-count { color: var(--manager-muted); font-size: 12px; margin: 26px 0 14px; }
 .property-portal .manager-grid { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .property-portal .manager-card { background: #201f1c; border: 1px solid #403a33; box-shadow: 0 4px 18px rgba(0, 0, 0, .4); display: flex; flex-direction: column; min-width: 0; }
@@ -163,12 +162,15 @@
     .property-portal .media-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .property-portal .manager-stats > div:nth-child(2) { border-right: 0; }
     .property-portal .manager-stats > div:nth-child(-n+2) { border-bottom: 1px solid var(--manager-line); }
+    .property-portal .manager-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .property-portal .manager-filters .search-label { grid-column: span 2; }
 }
 @media (max-width: 750px) {
     .property-portal .workspace-heading,
     .property-portal .manager-preview .section-heading { align-items: start; flex-direction: column; }
     .property-portal .preview-notice { flex-direction: column; gap: 4px; }
-    .property-portal .manager-filters { width: 100%; }
+    .property-portal .manager-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .property-portal .manager-filters .search-label { grid-column: span 2; }
 }
 @media (max-width: 600px) {
     .property-portal .manager-shell { padding-left: 6vw; padding-right: 6vw; }
@@ -187,9 +189,8 @@
     .property-portal .editor-header,
     .property-portal .editor-body,
     .property-portal .editor-footer { padding-left: 18px; padding-right: 18px; }
-    .property-portal .manager-filters { align-items: stretch; flex-direction: column; }
-    .property-portal .manager-filters .district-filter-label,
-    .property-portal .manager-filters .search-label { min-width: 0; width: 100%; }
+    .property-portal .manager-filters { grid-template-columns: 1fr; }
+    .property-portal .manager-filters .search-label { grid-column: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
