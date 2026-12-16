@@ -5,8 +5,10 @@
     const apiOrigin = window.MANAGER_API_ORIGIN || window.location.origin;
     const login = $('[data-login]');
     const workspace = $('[data-workspace]');
+    const loading = $('[data-manager-loading]');
     const grid = $('[data-listings]');
     const search = $('[data-search]');
+    const districtFilter = $('[data-district-filter]');
     const dialog = $('[data-editor]');
     const form = $('[data-form]');
     const tokenStorageKey = `manager-session:${apiOrigin}`;
@@ -23,6 +25,17 @@
 
     function say(message) {
         $('[data-message]').textContent = message;
+    }
+
+    function showLoading(message) {
+        $('[data-manager-loading-message]').textContent = message;
+        loading.hidden = false;
+        loading.setAttribute('aria-busy', 'true');
+    }
+
+    function hideLoading() {
+        loading.hidden = true;
+        loading.setAttribute('aria-busy', 'false');
     }
 
     function text(tag, className, value) {
@@ -85,7 +98,9 @@
     function renderListings() {
         grid.replaceChildren();
         const query = search.value.trim().toLowerCase();
+        const district = districtFilter.value;
         const matches = listings.filter(record =>
+            (!district || String(record.districtCode || '').toUpperCase() === district) &&
             [record.address, record.districtCode, record.propertyType, record.lister]
                 .some(value => String(value || '').toLowerCase().includes(query))
         ).sort((a, b) => Number(status(a) === 'sold') - Number(status(b) === 'sold'));
@@ -482,6 +497,10 @@
 
     $('[data-login-form]').addEventListener('submit', async event => {
         event.preventDefault();
+        say('');
+        login.hidden = true;
+        workspace.hidden = true;
+        showLoading('Signing in and loading your listings...');
         try {
             const data = await api('POST', '/api/login', {username: event.target.username.value, password: event.target.password.value});
             if (apiOrigin !== window.location.origin && typeof data.token !== 'string') throw new Error('Check MANAGER_ALLOWED_ORIGIN in Vercel.');
@@ -489,11 +508,14 @@
             if (token) sessionStorage.setItem(tokenStorageKey, token);
             else sessionStorage.removeItem(tokenStorageKey);
             event.target.reset();
-            login.hidden = true;
-            workspace.hidden = false;
             await loadListings();
+            workspace.hidden = false;
             say('');
-        } catch (error) { say(error.message); }
+        } catch (error) {
+            login.hidden = false;
+            workspace.hidden = true;
+            say(error.message);
+        } finally { hideLoading(); }
     });
     $('[data-logout]').addEventListener('click', async () => {
         try {
@@ -508,6 +530,7 @@
     });
     $('[data-new-listing]').addEventListener('click', () => openEditor().catch(error => say(error.message)));
     search.addEventListener('input', renderListings);
+    districtFilter.addEventListener('change', renderListings);
     document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => { if (!saving) dialog.close(); }));
     for (const [name, items] of [['photos', () => photos], ['floorPlans', () => floorPlans]]) {
         form.elements[name].addEventListener('change', event => {
@@ -571,8 +594,24 @@
             say('Reference data saved. Public pages use the latest data.');
         } catch (error) { $('[data-reference-error]').textContent = error.message; }
     });
-    if (apiOrigin === window.location.origin || token) {
-        api('GET', '/api/session').then(async () => { login.hidden = true; workspace.hidden = false; await loadListings(); })
-            .catch(error => { login.hidden = false; if (!error.message.includes('Authentication required')) say(error.message); });
+    async function restoreWorkspace() {
+        if (apiOrigin !== window.location.origin && !token) {
+            hideLoading();
+            login.hidden = false;
+            return;
+        }
+        showLoading('Checking your secure session and loading listings...');
+        try {
+            await api('GET', '/api/session');
+            await loadListings();
+            login.hidden = true;
+            workspace.hidden = false;
+            say('');
+        } catch (error) {
+            login.hidden = false;
+            workspace.hidden = true;
+            if (!error.message.includes('Authentication required')) say(error.message);
+        } finally { hideLoading(); }
     }
+    restoreWorkspace();
 })();

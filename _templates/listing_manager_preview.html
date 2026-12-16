@@ -2,14 +2,20 @@
 {% block title %}Listing manager | SS Property{% endblock %}
 {% block extra_head %}
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='4') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='5') }}">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='8') }}" defer></script>
+    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='9') }}" defer></script>
 {% endblock %}
 {% block content %}
 <div class="manager-preview">
     <div class="manager-shell">
-        <section data-login>
+        <section class="manager-loading" data-manager-loading role="status" aria-live="polite" aria-busy="true">
+            <span class="manager-loading-spinner" aria-hidden="true"></span>
+            <p class="eyebrow">SS PROPERTY / TEAM WORKSPACE</p>
+            <h1>Preparing your workspace.</h1>
+            <p data-manager-loading-message>Checking your secure session and loading listings...</p>
+        </section>
+        <section data-login hidden>
             <h1>Listing manager login</h1>
             <form data-login-form>
                 <label>Username <input name="username" autocomplete="username" required></label>
@@ -36,7 +42,10 @@
         </section>
         <section class="manager-listings" aria-labelledby="listings-heading">
             <div class="section-heading"><div><p class="eyebrow">YOUR PROPERTY PORTFOLIO</p><h2 id="listings-heading">All listings</h2><p>Search and manage your listings, including unpublished records.</p></div>
-                <label class="search-label"><span class="sr-only">Search listings</span><input type="search" data-search placeholder="Search address or agent"></label>
+                <div class="manager-filters">
+                    <label class="district-filter-label">District<select data-district-filter><option value="">All districts</option>{% for district in districts %}<option value="{{ district[:3] }}">{{ district }}</option>{% endfor %}</select></label>
+                    <label class="search-label"><span class="sr-only">Search listings</span><input type="search" data-search placeholder="Search address or agent"></label>
+                </div>
             </div>
             <p class="manager-result-count" data-count aria-live="polite"></p>
             <div class="manager-grid" data-listings></div>

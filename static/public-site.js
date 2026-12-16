@@ -2,8 +2,17 @@
     const message = document.querySelector('[data-live-page-status]');
     const base = window.SITE_BASE_PATH || '';
     const apiOrigin = window.MANAGER_API_ORIGIN;
+    const loadingMessage = message.querySelector('[data-live-page-message]');
+    const retry = message.querySelector('[data-live-page-retry]');
+    function showError(text) {
+        message.dataset.state = 'error';
+        message.setAttribute('aria-busy', 'false');
+        loadingMessage.textContent = text;
+        retry.href = window.location.href;
+        retry.hidden = false;
+    }
     if (!apiOrigin) {
-        message.textContent = 'The live site API is not configured.';
+        showError('The live property service is not configured. Please try again later.');
         return;
     }
 
@@ -40,6 +49,6 @@
             document.close();
         })
         .catch(error => {
-            message.textContent = error.message || 'The page could not be loaded.';
+            showError(error.message || 'The page could not be loaded. Please try again.');
         });
 })();

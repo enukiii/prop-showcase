@@ -15,6 +15,11 @@ class ListingManagerPreviewTests(unittest.TestCase):
             with patch.object(build_pages, "OUTPUT", Path(directory)):
                 html = build_pages.export_live_shell("/all-listings").read_text(encoding="utf-8")
         self.assertIn("public-site.js", html)
+        self.assertIn("live-page-loader.css", html)
+        self.assertIn("Preparing your property page.", html)
+        self.assertIn('data-live-page-retry', html)
+        self.assertIn('aria-busy="true"', html)
+        self.assertNotIn("Loading page...</p>", html)
         self.assertNotIn('data-listing-card', html)
         self.assertNotIn("/static/img/HousesIMG/", html)
 
@@ -42,17 +47,32 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn('id="preview-listings"', html)
         self.assertIn('data-login-form', html)
         self.assertIn('data-workspace hidden', html)
+        self.assertIn('data-manager-loading', html)
+        self.assertIn('data-login hidden', html)
+        self.assertIn('data-district-filter', html)
+        self.assertIn('option value="D01"', html)
         self.assertIn('Listing agent <small>Optional</small>', html)
         self.assertIn('<option value="">Unassigned</option>', html)
         self.assertNotIn('data-publish', html)
-        self.assertIn('listing-manager-preview.js?v=8', html)
+        self.assertIn('listing-manager-preview.js?v=9', html)
+        self.assertIn('listing-manager-preview.css?v=5', html)
         self.assertNotRegex(html, r'<select name="lister" required')
 
     def test_manager_restores_saved_cross_origin_session(self):
         script = (Path(__file__).resolve().parents[1] / "static" / "listing-manager-preview.js").read_text(encoding="utf-8")
         self.assertIn("sessionStorage.getItem(tokenStorageKey)", script)
-        self.assertIn("if (apiOrigin === window.location.origin || token)", script)
+        self.assertIn("apiOrigin !== window.location.origin && !token", script)
         self.assertIn("api('GET', '/api/session')", script)
+
+    def test_manager_waits_for_listings_before_showing_workspace(self):
+        script = (Path(__file__).resolve().parents[1] / "static" / "listing-manager-preview.js").read_text(encoding="utf-8")
+        self.assertIn("await loadListings();\n            workspace.hidden = false;", script)
+
+    def test_manager_filters_by_district_and_search_together(self):
+        script = (Path(__file__).resolve().parents[1] / "static" / "listing-manager-preview.js").read_text(encoding="utf-8")
+        self.assertIn("const district = districtFilter.value;", script)
+        self.assertIn("districtFilter.addEventListener('change', renderListings)", script)
+        self.assertIn("String(record.districtCode || '').toUpperCase() === district", script)
 
     def test_footer_links_to_exported_preview(self):
         with tempfile.TemporaryDirectory() as directory:
