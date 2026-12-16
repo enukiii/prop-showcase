@@ -45,8 +45,14 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertIn('Listing agent <small>Optional</small>', html)
         self.assertIn('<option value="">Unassigned</option>', html)
         self.assertNotIn('data-publish', html)
-        self.assertIn('listing-manager-preview.js?v=7', html)
+        self.assertIn('listing-manager-preview.js?v=8', html)
         self.assertNotRegex(html, r'<select name="lister" required')
+
+    def test_manager_restores_saved_cross_origin_session(self):
+        script = (Path(__file__).resolve().parents[1] / "static" / "listing-manager-preview.js").read_text(encoding="utf-8")
+        self.assertIn("sessionStorage.getItem(tokenStorageKey)", script)
+        self.assertIn("if (apiOrigin === window.location.origin || token)", script)
+        self.assertIn("api('GET', '/api/session')", script)
 
     def test_footer_links_to_exported_preview(self):
         with tempfile.TemporaryDirectory() as directory:

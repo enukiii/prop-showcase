@@ -571,7 +571,7 @@
             say('Reference data saved. Public pages use the latest data.');
         } catch (error) { $('[data-reference-error]').textContent = error.message; }
     });
-    if (apiOrigin === window.location.origin) {
+    if (apiOrigin === window.location.origin || token) {
         api('GET', '/api/session').then(async () => { login.hidden = true; workspace.hidden = false; await loadListings(); })
             .catch(error => { login.hidden = false; if (!error.message.includes('Authentication required')) say(error.message); });
     }
