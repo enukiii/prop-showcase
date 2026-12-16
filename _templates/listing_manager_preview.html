@@ -4,7 +4,7 @@
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='4') }}">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='5') }}" defer></script>
+    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='6') }}" defer></script>
 {% endblock %}
 {% block content %}
 <div class="manager-preview">
@@ -53,7 +53,7 @@
                     <label class="wide"><span>Full address <span class="required" aria-hidden="true">*</span></span><input name="address" required maxlength="200" placeholder="e.g. 7 Coronation Road, Singapore"></label>
                     <label><span>District <span class="required" aria-hidden="true">*</span></span><select name="district" required><option value="">Select district</option>{% for district in districts %}<option value="{{ district[:3] }}">{{ district }}</option>{% endfor %}</select></label>
                     <label><span>Property type <span class="required" aria-hidden="true">*</span></span><select name="type" required><option value="">Select type</option>{% for type in property_types %}<option value="{{ type }}">{{ type }}</option>{% endfor %}</select></label>
-                    <label><span>Listing agent <span class="required" aria-hidden="true">*</span></span><select name="lister" required><option value="">Select agent</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option><option>Lynn/Joyce</option><option>Sean/Lynn</option></select></label>
+                    <label><span>Listing agent <small>Optional</small></span><select name="lister"><option value="">Unassigned</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option><option>Lynn/Joyce</option><option>Sean/Lynn</option></select></label>
                     <label>Status<select name="status"><option value="unknown">Not set</option><option value="available">Available</option><option value="sold">Sold</option></select></label>
                     <label>Public visibility<select name="listed"><option value="true">Visible</option><option value="false">Unlisted</option></select></label>
                     <label>Asking price (S$)<input name="price" type="number" min="0" step="1" placeholder="e.g. 14800000"></label>

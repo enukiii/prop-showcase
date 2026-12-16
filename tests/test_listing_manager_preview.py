@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from app import LISTINGS, app
 import build_pages
+import public_site
 
 
 class ListingManagerPreviewTests(unittest.TestCase):
@@ -41,6 +42,9 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn('id="preview-listings"', html)
         self.assertIn('data-login-form', html)
         self.assertIn('data-workspace hidden', html)
+        self.assertIn('Listing agent <small>Optional</small>', html)
+        self.assertIn('<option value="">Unassigned</option>', html)
+        self.assertNotRegex(html, r'<select name="lister" required')
 
     def test_footer_links_to_exported_preview(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -80,6 +84,7 @@ class SoldListingTests(unittest.TestCase):
                         [listing["id"] for listing in LISTINGS if listing["id"] in ids and not listing["is_sold"]],
                     )
 
+
     def test_sold_detail_and_homepage_do_not_promote_it_for_sale(self):
         with app.test_client() as client:
             detail = client.get("/property/d10-7-coronation-road").get_data(as_text=True)
@@ -104,6 +109,30 @@ class SoldListingTests(unittest.TestCase):
                 self.assertIn("d10-7-coronation-road", cards[-1])
                 self.assertIn('<span class="sold-stamp">Sold</span>', cards[-1])
                 self.assertIn("<span>Sold</span>", detail_page.read_text(encoding="utf-8"))
+
+
+class UnassignedListingTests(unittest.TestCase):
+    def test_unassigned_listing_uses_email_enquiry_without_default_agent(self):
+        record = {
+            "id": "d19-210b-ponggol-seventeenth-avenue",
+            "address": "210B Ponggol Seventeenth Avenue",
+            "districtCode": "D19",
+            "propertyType": "Detached House",
+            "lister": "",
+            "listed": True,
+            "images": {},
+        }
+        data = {
+            "listings": {"schemaVersion": 1, "listings": [record]},
+            "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": []},
+        }
+        with public_site.live_data(data), app.test_client() as client:
+            response = client.get(f"/property/{record['id']}")
+        self.assertEqual(response.status_code, 200)
+        html = response.get_data(as_text=True)
+        self.assertIn('<form class="property-enquiry-form"', html)
+        self.assertNotIn("property-whatsapp-button", html)
+        self.assertNotIn("wa.me/6588595000", html)
 
 
 if __name__ == "__main__":

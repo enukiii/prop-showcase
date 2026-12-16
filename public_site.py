@@ -314,7 +314,7 @@ def load_listings():
         condition = str(record.get("condition", "")).strip()
         tag = str(record.get("tag", "")).strip()
         lister = str(record.get("lister") or "").strip()
-        agent_name = lister if lister in AGENT_WHATSAPP_NUMBERS else "Gary"
+        agent_name = lister if lister in AGENT_WHATSAPP_NUMBERS else ""
         is_launch = bool(record.get("isLaunch", False))
         is_brand_new = tag.casefold() == "brand new"
         bedrooms = _display_count(record.get("bedrooms"))
@@ -369,7 +369,7 @@ def load_listings():
             "developer": record.get("developer", ""),
             "lister": lister,
             "agent_name": agent_name,
-            "agent_whatsapp_number": AGENT_WHATSAPP_NUMBERS[agent_name],
+            "agent_whatsapp_number": AGENT_WHATSAPP_NUMBERS.get(agent_name, ""),
             "collection": editorial.get("collection", ""),
             "note": editorial.get("note", ""),
             "floor_plan_description": editorial.get("floorPlanDescription", ""),

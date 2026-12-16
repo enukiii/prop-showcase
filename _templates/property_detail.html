@@ -128,11 +128,13 @@
             </ul>
         </div>
         <form class="property-enquiry-form" data-enquiry-form>
+            {% if listing.agent_whatsapp_number %}
             <div class="property-whatsapp-option">
                 <a class="button button-dark property-whatsapp-button" href="https://wa.me/{{ listing.agent_whatsapp_number }}?text={{ ('Hi, I am interested in this property:\n\nListing: ' ~ listing.name ~ '\nType: ' ~ listing.type ~ '\nPrice: ' ~ listing.price ~ '\n\n' ~ listing_url ~ '\n\nCould you please share more details and arrange a viewing?')|urlencode }}" target="_blank" rel="noopener noreferrer">Enquire on WhatsApp <span aria-hidden="true">↗</span></a>
                 <p class="property-whatsapp-note">Opens WhatsApp with a property-specific message. Review it and send it to the agent.</p>
             </div>
             <div class="property-enquiry-divider"><span>Or send an email enquiry</span></div>
+            {% endif %}
             <label><span>Name</span><input name="name" type="text" required minlength="2" autocomplete="name" placeholder="Name"><small class="field-error" data-error-for="name"></small></label>
             <label><span>Email</span><input name="email" type="email" required autocomplete="email" placeholder="Email"><small class="field-error" data-error-for="email"></small></label>
             <label><span>Phone</span><input name="phone" type="tel" required minlength="8" maxlength="20" autocomplete="tel" placeholder="Phone"><small class="field-error" data-error-for="phone"></small></label>

@@ -178,7 +178,7 @@
         if (saving) return;
         form.reset();
         const data = id ? await api('GET', `/api/listings/${encodeURIComponent(id)}`) : {
-            document: {id: '', address: '', lister: 'Gary', listed: true, isSold: false, images: {}}, revision: '',
+            document: {id: '', address: '', lister: '', listed: true, isSold: false, images: {}}, revision: '',
         };
         editing = {id, document: data.document, revision: data.revision, imageTrash: data.imageTrash || [], restoredImages: []};
         baseline = formValues(data.document);
