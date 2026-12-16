@@ -86,9 +86,9 @@
     <link rel="stylesheet" href="/static/sold-stamp.css?v=1">
     
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="/static/listing-manager-preview.css?v=4">
+    <link rel="stylesheet" href="/static/listing-manager-preview.css?v=5">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="/static/listing-manager-preview.js?v=8" defer></script>
+    <script id="listing-manager-script" src="/static/listing-manager-preview.js?v=9" defer></script>
 
 </head>
 <body class="property-portal">
@@ -362,7 +362,13 @@
     <main>
 <div class="manager-preview">
     <div class="manager-shell">
-        <section data-login>
+        <section class="manager-loading" data-manager-loading role="status" aria-live="polite" aria-busy="true">
+            <span class="manager-loading-spinner" aria-hidden="true"></span>
+            <p class="eyebrow">SS PROPERTY / TEAM WORKSPACE</p>
+            <h1>Preparing your workspace.</h1>
+            <p data-manager-loading-message>Checking your secure session and loading listings...</p>
+        </section>
+        <section data-login hidden>
             <h1>Listing manager login</h1>
             <form data-login-form>
                 <label>Username <input name="username" autocomplete="username" required></label>
@@ -389,6 +395,12 @@
         </section>
         <section class="manager-listings" aria-labelledby="listings-heading">
             <div class="section-heading"><div><p class="eyebrow">YOUR PROPERTY PORTFOLIO</p><h2 id="listings-heading">All listings</h2><p>Search and manage your listings, including unpublished records.</p></div>
+            </div>
+            <div class="manager-filters">
+                <label>District<select data-district-filter><option value="">All districts</option><option value="D01">D01 Raffles Place / Marina Bay</option><option value="D02">D02 Shenton Way / Tanjong Pagar</option><option value="D03">D03 Alexandra / Commonwealth / Tiong Bahru</option><option value="D04">D04 Harbourfront / Telok Blangah</option><option value="D05">D05 Buona Vista / Pasir Panjang / Clementi</option><option value="D06">D06 City Hall / Clarke Quay</option><option value="D07">D07 Beach Road / Bugis / Rochor</option><option value="D08">D08 Farrer Park / Little India</option><option value="D09">D09 Orchard / River Valley</option><option value="D10">D10 Tanglin / Holland / Bukit Timah</option><option value="D11">D11 Newton / Novena / Watten Estate</option><option value="D12">D12 Balestier / Toa Payoh / Serangoon</option><option value="D13">D13 Macpherson / Potong Pasir</option><option value="D14">D14 Eunos / Geylang / Paya Lebar</option><option value="D15">D15 East Coast / Marine Parade</option><option value="D16">D16 Bedok / Upper East Coast</option><option value="D17">D17 Loyang / Changi</option><option value="D18">D18 Pasir Ris / Simei / Tampines</option><option value="D19">D19 Serangoon / Kovan</option><option value="D20">D20 Ang Mo Kio / Bishan / Thomson</option><option value="D21">D21 Upper Bukit Timah / Clementi Park</option><option value="D22">D22 Boon Lay / Jurong / Tuas</option><option value="D23">D23 Hillview / Dairy Farm / Bukit Batok</option><option value="D24">D24 Lim Chu Kang / Tengah</option><option value="D25">D25 Admiralty / Woodlands</option><option value="D26">D26 Upper Thomson / Springleaf</option><option value="D27">D27 Sembawang / Yishun</option><option value="D28">D28 Seletar / Yio Chu Kang</option></select></label>
+                <label>Visibility<select data-visibility-filter><option value="">Listed and unlisted</option><option value="listed">Listed</option><option value="unlisted">Unlisted</option></select></label>
+                <label>Property market<select data-market-filter><option value="">Brand new and resale</option><option value="brand-new">Brand new</option><option value="resale">Resale</option></select></label>
+                <label>Availability<select data-availability-filter><option value="">All statuses</option><option value="available">Available</option><option value="sold">Sold</option><option value="unknown">Status not set</option></select></label>
                 <label class="search-label"><span class="sr-only">Search listings</span><input type="search" data-search placeholder="Search address or agent"></label>
             </div>
             <p class="manager-result-count" data-count aria-live="polite"></p>

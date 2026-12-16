@@ -1,10 +1,21 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SS Property</title>
+<meta name="theme-color" content="#f6f4ee">
+<title>SS Property | Property listings</title>
 <link rel="stylesheet" href="/static/styles.css">
+<link rel="stylesheet" href="/static/live-page-loader.css?v=1">
 <script src="/manager/config.js" defer></script>
-<script src="/static/public-site.js" defer></script>
-</head><body><main><p data-live-page-status>Loading page...</p>
-<noscript>JavaScript is required to display live property information.</noscript>
+<script src="/static/public-site.js?v=2" defer></script>
+</head><body class="live-page-loading"><main class="live-loader-page">
+<section class="live-loader-card" data-live-page-status data-state="loading" role="status" aria-live="polite" aria-busy="true">
+<div class="live-loader-brand"><span class="live-loader-monogram" aria-hidden="true">SS</span><span>SS PROPERTY</span></div>
+<span class="live-loader-spinner" aria-hidden="true"></span>
+<p class="live-loader-eyebrow">LIVE PROPERTY COLLECTION</p>
+<h1>Preparing your property page.</h1>
+<p class="live-loader-message" data-live-page-message>Loading the latest listings, images and details...</p>
+<div class="live-loader-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+<a class="live-loader-retry" data-live-page-retry href="" hidden>Try again</a>
+</section>
+<noscript><p class="live-loader-noscript">JavaScript is required to display live property information.</p></noscript>
 </main></body></html>
