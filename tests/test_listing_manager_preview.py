@@ -10,6 +10,21 @@ import public_site
 
 
 class ListingManagerPreviewTests(unittest.TestCase):
+    def test_home_export_renders_landing_page_before_live_refresh(self):
+        data = {"listings": {"schemaVersion": 1, "listings": [
+            {"id": "public-home", "address": "Snapshot Road", "listed": True, "images": {}},
+            {"id": "private-home", "address": "Private Road", "listed": False, "images": {}},
+        ]}, "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(build_pages, "OUTPUT", Path(directory)), public_site.live_data(data), app.test_client() as client:
+                html = build_pages.export_home_page(client).read_text(encoding="utf-8")
+        self.assertIn("Snapshot Road", html)
+        self.assertNotIn("Private Road", html)
+        self.assertIn('data-live-home', html)
+        self.assertIn('data-live-home-status', html)
+        self.assertIn('public-site.js?v=3', html)
+        self.assertNotIn('data-live-page-status', html)
+
     def test_public_shell_does_not_embed_listing_data(self):
         with tempfile.TemporaryDirectory() as directory:
             with patch.object(build_pages, "OUTPUT", Path(directory)):

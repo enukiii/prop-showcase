@@ -482,3 +482,12 @@
         transform: none !important;
     }
 }
+.property-portal .home-live-status {
+    background: #30291e;
+    color: #eadbbd;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 14px 5vw;
+}
+.property-portal .home-live-status[hidden] { display: none; }
+.property-portal .home-live-status a { color: #e0c27e; margin-left: 12px; }

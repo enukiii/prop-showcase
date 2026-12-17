@@ -1,7 +1,7 @@
 .live-page-loading {
     align-items: center;
-    background: radial-gradient(ellipse at 50% 24%, #fff 0, #f8f6f0 48%, #eeeae1 100%);
-    color: #20201d;
+    background: #151515;
+    color: #f4efe5;
     display: grid;
     min-height: 100vh;
 }
@@ -15,9 +15,9 @@
 }
 
 .live-loader-card {
-    background: rgba(255, 255, 255, .9);
-    border: 1px solid #e4ded1;
-    box-shadow: 0 24px 80px rgba(37, 31, 20, .09);
+    background: #201f1c;
+    border: 1px solid #403a33;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .3);
     max-width: 620px;
     overflow: hidden;
     padding: clamp(30px, 7vw, 68px);
@@ -36,7 +36,7 @@
 
 .live-loader-brand {
     align-items: center;
-    color: #39352c;
+    color: #e0c27e;
     display: flex;
     font-size: 10px;
     font-weight: 700;
@@ -49,7 +49,7 @@
 .live-loader-monogram {
     align-items: center;
     border: 1px solid #a47b2c;
-    color: #8d6926;
+    color: #e0c27e;
     display: inline-flex;
     font-family: var(--serif, Georgia, serif);
     font-size: 15px;
@@ -61,7 +61,7 @@
 
 .live-loader-spinner {
     animation: live-loader-spin 1.1s linear infinite;
-    border: 2px solid #e6dfd1;
+    border: 2px solid #554a35;
     border-radius: 50%;
     border-top-color: #a47b2c;
     display: block;
@@ -71,7 +71,7 @@
 }
 
 .live-loader-eyebrow {
-    color: #987226;
+    color: #d7b76f;
     font-family: var(--mono, monospace);
     font-size: 10px;
     letter-spacing: .16em;
@@ -88,7 +88,7 @@
 }
 
 .live-loader-message {
-    color: #747067;
+    color: #b8afa1;
     font-size: 13px;
     line-height: 1.7;
     margin: 0 auto;
@@ -104,7 +104,7 @@
 
 .live-loader-skeleton span {
     animation: live-loader-pulse 1.8s ease-in-out infinite;
-    background: linear-gradient(90deg, #eeeae1 25%, #f7f5ef 50%, #eeeae1 75%);
+    background: linear-gradient(90deg, #312e28 25%, #4a4337 50%, #312e28 75%);
     background-size: 200% 100%;
     height: 5px;
 }
@@ -114,7 +114,7 @@
 
 .live-loader-retry {
     border-bottom: 1px solid #987226;
-    color: #765719;
+    color: #e0c27e;
     display: inline-block;
     font-size: 12px;
     margin-top: 24px;
@@ -127,7 +127,7 @@
 .live-loader-card[data-state="error"] .live-loader-skeleton { display: none; }
 
 .live-loader-noscript {
-    color: #747067;
+    color: #b8afa1;
     font-size: 12px;
     text-align: center;
 }

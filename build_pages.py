@@ -73,18 +73,31 @@ def export_page(client, route_path, request_path=None):
     return destination
 
 
+def export_home_page(client):
+    destination = export_page(client, "/")
+    html = destination.read_text(encoding="utf-8")
+    scripts = add_base_path(
+        '<script src="/manager/config.js" defer></script>\n'
+        '<script src="/static/public-site.js?v=3" defer></script>\n'
+    )
+    html = html.replace("</head>", scripts + "</head>", 1)
+    html = re.sub(r"^[ \t]+$", "", html, flags=re.MULTILINE)
+    destination.write_text(html, encoding="utf-8")
+    return destination
+
+
 def export_live_shell(route_path):
     destination = output_path(route_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     html = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f6f4ee">
+<meta name="theme-color" content="#151515">
 <title>SS Property | Property listings</title>
 <link rel="stylesheet" href="/static/styles.css">
-<link rel="stylesheet" href="/static/live-page-loader.css?v=1">
+<link rel="stylesheet" href="/static/live-page-loader.css?v=2">
 <script src="/manager/config.js" defer></script>
-<script src="/static/public-site.js?v=2" defer></script>
+<script src="/static/public-site.js?v=3" defer></script>
 </head><body class="live-page-loading"><main class="live-loader-page">
 <section class="live-loader-card" data-live-page-status data-state="loading" role="status" aria-live="polite" aria-busy="true">
 <div class="live-loader-brand"><span class="live-loader-monogram" aria-hidden="true">SS</span><span>SS PROPERTY</span></div>
@@ -209,7 +222,9 @@ def build():
                 continue
             if "GET" not in rule.methods:
                 continue
-            if rule.endpoint == "listing_manager_preview":
+            if rule.endpoint == "home":
+                written.append(export_home_page(client))
+            elif rule.endpoint == "listing_manager_preview":
                 with live_data(empty):
                     written.append(export_page(client, rule.rule))
             else:

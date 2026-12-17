@@ -100,7 +100,9 @@ To refresh generated property URLs and the sitemap, run the `pages.yml` workflow
 the Actions tab. The manager does not offer a publish button; API-triggered publishing is optional
 and requires `GITHUB_DISPATCH_TOKEN` and `GITHUB_REPOSITORY` on the server.
 
-Public pages require JavaScript. Existing property URLs load current data; a new property URL that
+The homepage displays the last published snapshot immediately and refreshes listings from the API.
+If the refresh fails, it displays a warning that the snapshot may be out of date. Other public pages
+require JavaScript. Existing property URLs load current data; a new property URL that
 has not yet been generated initially returns GitHub Pages' 404 response and redirects browsers
 to `/property/?id=...`. Search engines and link previews may not execute this redirect or render
 live data. A Pages rebuild creates the normal URL and refreshes the sitemap.
