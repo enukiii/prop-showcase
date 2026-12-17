@@ -205,6 +205,25 @@ class ManagerApiTests(unittest.TestCase):
         self.assertIn("_deleted.expires_at", self.listings.delete_many.call_args.args[0])
         self.assertIn("expires_at", self.trash.delete_many.call_args.args[0])
 
+    def test_trash_includes_images_for_current_and_legacy_listings(self):
+        self.login()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        deleted = {"deleted_at": now, "expires_at": now + timedelta(days=10)}
+        current_images = {"landing": "https://res.cloudinary.com/demo/image/upload/house.jpg"}
+        legacy_images = {"folder": "old-house", "gallery": ["front.jpg"]}
+        self.listings.find.return_value.sort.return_value.limit.return_value = [
+            {"_id": "current", "images": current_images, "_deleted": deleted},
+            {"_id": "no-photo", "_deleted": deleted},
+        ]
+        self.trash.find.return_value.sort.return_value.limit.return_value = [
+            {"record": {"_id": "legacy", "images": legacy_images}, **deleted},
+        ]
+
+        items = {item["id"]: item for item in self.client.get("/api/trash").get_json()["items"]}
+        self.assertEqual(items["current"]["images"], current_images)
+        self.assertEqual(items["legacy"]["images"], legacy_images)
+        self.assertEqual(items["no-photo"]["images"], {})
+
     def test_site_data_and_export(self):
         self.login()
         self.assertEqual(self.client.get("/api/site-data/other").status_code, 404)

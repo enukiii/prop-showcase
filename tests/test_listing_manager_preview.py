@@ -60,8 +60,8 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertIn('Listing agent <small>Optional</small>', html)
         self.assertIn('<option value="">Unassigned</option>', html)
         self.assertNotIn('data-publish', html)
-        self.assertIn('listing-manager-preview.js?v=9', html)
-        self.assertIn('listing-manager-preview.css?v=5', html)
+        self.assertIn('listing-manager-preview.js?v=10', html)
+        self.assertIn('listing-manager-preview.css?v=7', html)
         self.assertNotRegex(html, r'<select name="lister" required')
 
     def test_manager_restores_saved_cross_origin_session(self):

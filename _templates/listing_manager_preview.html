@@ -2,9 +2,9 @@
 {% block title %}Listing manager | SS Property{% endblock %}
 {% block extra_head %}
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='5') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='7') }}">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='9') }}" defer></script>
+    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='10') }}" defer></script>
 {% endblock %}
 {% block content %}
 <div class="manager-preview">
@@ -15,13 +15,24 @@
             <h1>Preparing your workspace.</h1>
             <p data-manager-loading-message>Checking your secure session and loading listings...</p>
         </section>
-        <section data-login hidden>
-            <h1>Listing manager login</h1>
-            <form data-login-form>
-                <label>Username <input name="username" autocomplete="username" required></label>
-                <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
-                <button class="manager-button manager-button-primary" type="submit">Log in</button>
-            </form>
+        <section data-login hidden class="manager-login" aria-labelledby="manager-login-title">
+            <div class="manager-login-intro">
+                <p class="eyebrow">SS PROPERTY / TEAM WORKSPACE</p>
+                <h1 id="manager-login-title">Your listings,<br><em>all in one place.</em></h1>
+                <p>Welcome to your workspace for managing property listings and keeping every detail up to date.</p>
+                <div class="manager-login-signature" aria-hidden="true"><span></span> MADE FOR THE SS PROPERTY TEAM</div>
+            </div>
+            <div class="manager-login-card">
+                <p class="eyebrow">LISTING MANAGER</p>
+                <h2>Welcome back.</h2>
+                <p class="manager-login-description">Sign in to continue to your workspace.</p>
+                <form data-login-form>
+                    <label>Username <input name="username" autocomplete="username" required></label>
+                    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+                    <button class="manager-button manager-button-primary" type="submit">Log in <span aria-hidden="true">→</span></button>
+                </form>
+                <p class="manager-login-note">For SS Property team members.</p>
+            </div>
         </section>
         <p data-message role="status" aria-live="polite"></p>
         <div data-workspace hidden>
@@ -114,7 +125,19 @@
             <div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-delete-cancel>Cancel</button><button type="submit" class="manager-button manager-button-primary">Delete</button></div>
         </form>
     </dialog>
-    <dialog class="editor-dialog" data-trash-dialog><div class="editor-body"><h2>Recently deleted</h2><p>Listings can be restored for 30 days.</p><div data-trash-list></div><p data-trash-error role="alert"></p><button type="button" class="manager-button manager-button-secondary" data-trash-close>Close</button></div></dialog>
+    <dialog class="editor-dialog trash-dialog" data-trash-dialog aria-labelledby="trash-title" aria-describedby="trash-description">
+        <div class="editor-header">
+            <div><p class="eyebrow">YOUR PROPERTY PORTFOLIO</p><h2 id="trash-title">Recently deleted</h2><p id="trash-description">Listings can be restored for 30 days after deletion.</p></div>
+            <button type="button" class="icon-button" data-trash-close aria-label="Close recently deleted">×</button>
+        </div>
+        <div class="editor-body trash-body">
+            <div class="trash-list" data-trash-list></div>
+        </div>
+        <div class="editor-footer trash-footer">
+            <p data-trash-error role="alert"></p>
+            <button type="button" class="manager-button manager-button-secondary" data-trash-close>Close</button>
+        </div>
+    </dialog>
     <dialog class="editor-dialog" data-customer-dialog><div class="editor-body"><h2>Customer view</h2><p>This preview includes unsaved changes; save to update the public site.</p><article data-customer-content></article><button type="button" class="manager-button manager-button-secondary" data-customer-close>Back to editing</button></div></dialog>
     <dialog class="editor-dialog" data-reference-dialog><form class="editor-form" data-reference-form><div class="editor-body"><h2>Reference data</h2><label>Data set <select name="dataset"><option value="schools">Schools</option><option value="mrt_lines">MRT lines</option><option value="psf_benchmarks">PSF benchmarks</option></select></label><textarea name="payload" rows="18" aria-label="Reference data JSON"></textarea><p data-reference-error role="alert"></p></div><div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-reference-close>Cancel</button><button type="submit" class="manager-button manager-button-primary">Save</button></div></form></dialog>
 </div>

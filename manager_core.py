@@ -455,6 +455,7 @@ def create_app(test_config=None):
                 "id": record["_id"],
                 "houseNumber": record.get("houseNumber", ""),
                 "address": record.get("address", ""),
+                "images": record.get("images") or {},
                 "deletedAt": entry["deleted_at"].isoformat(),
                 "deletedBy": entry.get("deleted_by", ""),
                 "daysLeft": max(0, math.ceil((expires - now).total_seconds() / 86400)),

@@ -79,6 +79,12 @@
         return `${basePath}/static/img/HousesIMG/${encodeURIComponent(images.folder)}/${parts}`;
     }
 
+    function listingImageUrl(record) {
+        const images = record.images || {};
+        const first = images.landing || (images.gallery || [])[0] || (images.interiors || [])[0];
+        return assetUrl(images, first);
+    }
+
     function status(record) {
         if (record.isSold === true) return 'sold';
         return record.isSold === false ? 'available' : 'unknown';
@@ -132,9 +138,7 @@
             card.className = 'manager-card';
             const image = document.createElement('div');
             image.className = 'card-image';
-            const images = record.images || {};
-            const first = images.landing || (images.gallery || [])[0] || (images.interiors || [])[0];
-            const source = assetUrl(images, first);
+            const source = listingImageUrl(record);
             if (source) {
                 const img = document.createElement('img');
                 img.src = source;
@@ -478,21 +482,44 @@
         const data = await api('GET', '/api/trash');
         const container = $('[data-trash-list]');
         container.replaceChildren();
-        if (!data.items.length) container.textContent = 'No recoverable listings.';
+        if (!data.items.length) container.append(text('p', 'trash-empty', 'No recoverable listings.'));
         for (const item of data.items) {
-            const row = document.createElement('p');
-            row.append(text('span', '', `${item.address || item.id} (${item.id}) — ${item.daysLeft} day(s) left `));
+            const row = document.createElement('article');
+            row.className = 'trash-item';
+            const image = document.createElement('div');
+            image.className = 'trash-image';
+            const source = listingImageUrl(item);
+            const showNoPhoto = () => image.replaceChildren(text('span', 'no-photo', 'No photo'));
+            if (source) {
+                const img = document.createElement('img');
+                img.src = source;
+                img.alt = '';
+                img.loading = 'lazy';
+                img.addEventListener('error', showNoPhoto, {once: true});
+                image.append(img);
+            } else showNoPhoto();
+            const details = document.createElement('div');
+            details.className = 'trash-details';
+            details.append(text('h3', '', item.address || item.id));
+            details.append(text('p', 'trash-id', `ID: ${item.id}`));
+            details.append(text('p', 'trash-expiry', `${item.daysLeft} ${item.daysLeft === 1 ? 'day' : 'days'} left to restore`));
             const restore = text('button', 'manager-button manager-button-secondary', 'Restore');
             restore.type = 'button';
+            restore.setAttribute('aria-label', `Restore ${item.address || item.id}`);
             restore.addEventListener('click', async () => {
+                restore.disabled = true;
+                $('[data-trash-error]').textContent = '';
                 try {
                     await api('POST', `/api/trash/${encodeURIComponent(item.id)}/restore`, {});
                     await loadTrash();
                     await loadListings();
                     say('Listing restored. Public pages use the latest data.');
-                } catch (error) { $('[data-trash-error]').textContent = error.message; }
+                } catch (error) {
+                    $('[data-trash-error]').textContent = error.message;
+                    restore.disabled = false;
+                }
             });
-            row.append(restore);
+            row.append(image, details, restore);
             container.append(row);
         }
     }
@@ -594,10 +621,14 @@
     });
     $('[data-trash-open]').addEventListener('click', () => {
         $('[data-trash-error]').textContent = '';
+        $('[data-trash-list]').replaceChildren(text('p', 'trash-empty', 'Loading deleted listings...'));
         $('[data-trash-dialog]').showModal();
-        loadTrash().catch(error => { $('[data-trash-error]').textContent = error.message; });
+        loadTrash().catch(error => {
+            $('[data-trash-list]').replaceChildren();
+            $('[data-trash-error]').textContent = error.message;
+        });
     });
-    $('[data-trash-close]').addEventListener('click', () => $('[data-trash-dialog]').close());
+    document.querySelectorAll('[data-trash-close]').forEach(button => button.addEventListener('click', () => $('[data-trash-dialog]').close()));
     $('[data-reference-open]').addEventListener('click', () => {
         $('[data-reference-dialog]').showModal();
         loadReference().catch(error => { $('[data-reference-error]').textContent = error.message; });
