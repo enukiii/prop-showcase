@@ -307,6 +307,7 @@
                     const button = text('button', '', delta < 0 ? '←' : '→');
                     button.type = 'button';
                     button.setAttribute('aria-label', `Move ${delta < 0 ? 'left' : 'right'} ${isPhoto ? 'photo' : 'floor plan'} ${index + 1}`);
+                    button.title = delta < 0 ? 'Move earlier' : 'Move later';
                     button.disabled = index + delta < 0 || index + delta >= items.length;
                     button.addEventListener('click', () => {
                         [items[index], items[index + delta]] = [items[index + delta], items[index]];
@@ -317,6 +318,7 @@
                 const remove = text('button', '', '×');
                 remove.type = 'button';
                 remove.setAttribute('aria-label', `Remove ${isPhoto ? 'photo' : 'floor plan'} ${index + 1}`);
+                remove.title = 'Remove';
                 remove.addEventListener('click', () => {
                     if (media.file) URL.revokeObjectURL(media.url);
                     items.splice(index, 1);
