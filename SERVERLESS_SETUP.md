@@ -96,16 +96,19 @@ are not automatically available to Vercel. Use actual values, not the
 ## Day to day
 
 Log in and edit listings or reference data. Public pages fetch the latest data through Vercel.
-To refresh generated property URLs and the sitemap, run the `pages.yml` workflow manually from
+To refresh published snapshots, generated property URLs and the sitemap, run the `pages.yml` workflow manually from
 the Actions tab. The manager does not offer a publish button; API-triggered publishing is optional
 and requires `GITHUB_DISPATCH_TOKEN` and `GITHUB_REPOSITORY` on the server.
 
-Public pages load current data from the API instead of displaying a saved snapshot, so deleted listings
-cannot reappear when the API is unavailable. JavaScript and a working API are required. Existing property URLs load current data; a new property URL that
+Public pages display their last published snapshot immediately while listing, property and search pages
+refresh from the API. A snapshot can contain outdated or deleted listings until the refresh succeeds;
+if it fails, a warning remains visible. Updates to a property or search page are offered rather than
+replacing it while someone is interacting with it. JavaScript is required for live updates.
+Existing property URLs load current data; a new property URL that
 has not yet been generated initially returns GitHub Pages' 404 response and redirects browsers
 to `/property/?id=...`. Search engines and link previews may not execute this redirect or render
-live data. A Pages rebuild creates the normal URL. Property-specific URLs are omitted from the static sitemap
-because a listing may be deleted between builds.
+live data. A Pages rebuild creates the normal URL and refreshes the snapshots and sitemap, including
+removing generated pages for listings no longer public.
 
 ## Images (Cloudinary)
 

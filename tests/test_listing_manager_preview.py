@@ -7,12 +7,49 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
+from flask import Flask
+
 from app import LISTINGS, app
 import build_pages
 import public_site
 
 
 class ListingManagerPreviewTests(unittest.TestCase):
+    def test_build_publishes_immediate_pages_and_keeps_property_fallback(self):
+        test_app = Flask(__name__)
+        page = '<html><head><link href="/static/styles.css"></head><body><main>{}</main></body></html>'
+        test_app.add_url_rule("/", "home", lambda: page.format('<div data-live-home>Home snapshot</div>'))
+        test_app.add_url_rule("/all-listings", "listings", lambda: page.format("Listing snapshot"))
+        test_app.add_url_rule("/services", "services", lambda: page.format("Services snapshot"))
+        test_app.add_url_rule("/property/<property_name>", "property_detail",
+                              lambda property_name: page.format(f"Property {property_name}"))
+        test_app.add_url_rule("/listing-manager-preview", "listing_manager_preview", lambda: page.format("Manager"))
+
+        def copy_static(_source, destination):
+            destination.mkdir()
+            for name in ("styles.css", "live-page-loader.css", "public-site.js", "property-fallback.js"):
+                (destination / name).write_text("", encoding="utf-8")
+
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "site"
+            with patch.object(build_pages, "OUTPUT", output), patch.object(build_pages, "BASE_PATH", ""), \
+                 patch.object(build_pages, "app", test_app), \
+                 patch.object(build_pages, "LISTINGS", [{"id": "public-home", "is_listed": True},
+                                                       {"id": "hidden-home", "is_listed": False}]), \
+                 patch.object(build_pages.shutil, "copytree", side_effect=copy_static), \
+                 patch.object(build_pages, "publish_root_pages"):
+                build_pages.build()
+                for path, text in ((Path("index.html"), "Home snapshot"),
+                                   (Path("all-listings") / "index.html", "Listing snapshot"),
+                                   (Path("services") / "index.html", "Services snapshot"),
+                                   (Path("property") / "public-home" / "index.html", "Property public-home")):
+                    html = (output / path).read_text(encoding="utf-8")
+                    self.assertIn(text, html)
+                    self.assertNotIn("Preparing your property page.", html)
+                self.assertIn("Preparing your property page.",
+                              (output / "property" / "index.html").read_text(encoding="utf-8"))
+                self.assertFalse((output / "property" / "hidden-home" / "index.html").exists())
+
     def test_home_identifies_site_name_in_structured_data(self):
         with app.test_client() as client:
             html = client.get("/").get_data(as_text=True)
@@ -52,7 +89,7 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn("Private Road", html)
         self.assertIn('data-live-home', html)
         self.assertIn('data-live-home-status', html)
-        self.assertIn('public-site.js?v=5', html)
+        self.assertIn('public-site.js?v=6', html)
         self.assertNotIn('data-live-page-status', html)
 
     def test_listing_snapshot_shows_public_listings_before_refresh(self):
@@ -67,7 +104,7 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn("Private Road", html)
         self.assertIn('data-listing-card', html)
         self.assertIn('data-live-snapshot-status', html)
-        self.assertIn('public-site.js?v=5', html)
+        self.assertIn('public-site.js?v=6', html)
         self.assertNotIn("Preparing your property page.", html)
 
     def test_static_page_does_not_wait_for_live_api(self):

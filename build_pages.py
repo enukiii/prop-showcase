@@ -80,7 +80,7 @@ def export_snapshot_page(client, route_path, refresh=False):
     html = destination.read_text(encoding="utf-8")
     scripts = add_base_path(
         '<script src="/manager/config.js" defer></script>\n'
-        '<script src="/static/public-site.js?v=5" defer></script>\n'
+        '<script src="/static/public-site.js?v=6" defer></script>\n'
     )
     if route_path != "/":
         html = html.replace(
@@ -184,8 +184,6 @@ def write_search_files(pages):
             route = f"/{relative_path[:-len('index.html')]}"
         else:
             continue
-        if route.startswith("/property/"):
-            continue
         url = ET.SubElement(sitemap, f"{{{namespace}}}url")
         ET.SubElement(url, f"{{{namespace}}}loc").text = f"{SITE_URL}{route}"
 
@@ -243,14 +241,18 @@ def build():
                 with live_data(empty):
                     written.append(export_page(client, rule.rule))
             else:
-                written.append(export_live_shell(rule.rule))
+                refresh = rule.endpoint in {
+                    "home", "listings", "landed_properties", "good_class_bungalows",
+                    "launches", "for_rent", "search_by_school", "search_by_mrt",
+                }
+                written.append(export_snapshot_page(client, rule.rule, refresh=refresh))
 
         for listing in LISTINGS:
             if not listing.get("is_listed"):
                 continue
             listing_id = quote(listing["id"], safe="")
             request_path = f"/property/{listing_id}"
-            written.append(export_live_shell(request_path))
+            written.append(export_snapshot_page(client, request_path, refresh=True))
 
         written.append(export_live_shell("/property"))
         written.extend(export_manager(client))
