@@ -176,7 +176,7 @@ def write_search_files(pages):
     sitemap = ET.Element(f"{{{namespace}}}urlset")
     for page in pages:
         relative_path = page.relative_to(OUTPUT).as_posix()
-        if relative_path in ("listing-manager-preview/index.html", "manager/index.html"):
+        if relative_path in ("listing-manager-preview/index.html", "manager/index.html", "property/index.html"):
             continue
         if relative_path == "index.html":
             route = "/"

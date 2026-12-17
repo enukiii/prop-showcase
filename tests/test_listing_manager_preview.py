@@ -1,7 +1,9 @@
+import json
 import re
 import shutil
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
@@ -11,6 +13,33 @@ import public_site
 
 
 class ListingManagerPreviewTests(unittest.TestCase):
+    def test_home_identifies_site_name_in_structured_data(self):
+        with app.test_client() as client:
+            html = client.get("/").get_data(as_text=True)
+        blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.DOTALL)
+        sites = [data for data in map(json.loads, blocks) if data.get("@type") == "WebSite"]
+        self.assertEqual(len(sites), 1)
+        self.assertEqual(sites[0]["name"], "SS Property")
+        self.assertEqual(sites[0]["url"], "https://ssproperty.sg/")
+
+    def test_new_launches_has_distinct_search_metadata(self):
+        with app.test_client() as client:
+            html = client.get("/new-launches").get_data(as_text=True)
+        self.assertIn("<title>New Launch Properties in Singapore | SS Property</title>", html)
+        self.assertIn('content="Explore new launch and brand-new properties for sale in Singapore', html)
+        self.assertIn('rel="canonical" href="https://ssproperty.sg/new-launches/"', html)
+
+    def test_sitemap_excludes_property_fallback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            pages = [output / "index.html", output / "property" / "index.html",
+                     output / "property" / "example" / "index.html"]
+            with patch.object(build_pages, "OUTPUT", output):
+                sitemap, _ = build_pages.write_search_files(pages)
+                urls = [element.text for element in ET.parse(sitemap).iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+        self.assertIn("https://ssproperty.sg/property/example/", urls)
+        self.assertNotIn("https://ssproperty.sg/property/", urls)
+
     def test_home_export_renders_landing_page_before_live_refresh(self):
         data = {"listings": {"schemaVersion": 1, "listings": [
             {"id": "public-home", "address": "Snapshot Road", "listed": True, "images": {}},

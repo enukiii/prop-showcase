@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Singapore Landed Property for Sale | SS Property{% endblock %}
 {% block meta_description %}Find landed property for sale in Singapore with SS Property. Explore terrace houses, semi-detached homes, detached houses, luxury homes and Good Class Bungalows.{% endblock %}
+{% block extra_head %}
+<script type="application/ld+json">{{ {
+	"@context": "https://schema.org",
+	"@type": "WebSite",
+	"name": "SS Property",
+	"url": site_url ~ "/"
+}|tojson }}</script>
+{% endblock %}
 {% block content %}
 <div class="home-live-status" data-live-home-status role="status" hidden>
 	<span>Live listings could not be refreshed. Showing the last published version.</span>
