@@ -58,7 +58,8 @@
                     .replace(/(url\(\s*["'])(\/(?!\/)[^"']*)/gi, addBase);
             }
             if (home) {
-                const freshHome = new DOMParser().parseFromString(html, 'text/html').querySelector('[data-live-home]');
+                const freshHome = new DOMParser().parseFromString(html, 'text/html')
+                    .querySelector('[data-live-home], .home-listings-only');
                 if (!freshHome) throw new Error('The live homepage response is invalid.');
                 const linkKey = href => {
                     if (!href) return '';

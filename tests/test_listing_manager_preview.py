@@ -22,7 +22,7 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn("Private Road", html)
         self.assertIn('data-live-home', html)
         self.assertIn('data-live-home-status', html)
-        self.assertIn('public-site.js?v=3', html)
+        self.assertIn('public-site.js?v=4', html)
         self.assertNotIn('data-live-page-status', html)
 
     def test_public_shell_does_not_embed_listing_data(self):

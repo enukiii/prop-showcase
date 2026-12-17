@@ -78,7 +78,7 @@ def export_home_page(client):
     html = destination.read_text(encoding="utf-8")
     scripts = add_base_path(
         '<script src="/manager/config.js" defer></script>\n'
-        '<script src="/static/public-site.js?v=3" defer></script>\n'
+        '<script src="/static/public-site.js?v=4" defer></script>\n'
     )
     html = html.replace("</head>", scripts + "</head>", 1)
     html = re.sub(r"^[ \t]+$", "", html, flags=re.MULTILINE)
@@ -97,7 +97,7 @@ def export_live_shell(route_path):
 <link rel="stylesheet" href="/static/styles.css">
 <link rel="stylesheet" href="/static/live-page-loader.css?v=2">
 <script src="/manager/config.js" defer></script>
-<script src="/static/public-site.js?v=3" defer></script>
+<script src="/static/public-site.js?v=4" defer></script>
 </head><body class="live-page-loading"><main class="live-loader-page">
 <section class="live-loader-card" data-live-page-status data-state="loading" role="status" aria-live="polite" aria-busy="true">
 <div class="live-loader-brand"><span class="live-loader-monogram" aria-hidden="true">SS</span><span>SS PROPERTY</span></div>
