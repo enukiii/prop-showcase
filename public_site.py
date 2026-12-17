@@ -30,7 +30,7 @@ AGENT_WHATSAPP_NUMBERS = {
     "Lynn": "6588595000",
 }
 
-SINGAPORE_DISTRICTS = [
+DEFAULT_SINGAPORE_DISTRICTS = [
     "D01 Raffles Place / Marina Bay",
     "D02 Shenton Way / Tanjong Pagar",
     "D03 Alexandra / Commonwealth / Tiong Bahru",
@@ -128,6 +128,9 @@ def _listing_payload():
 SCHOOLS = LocalProxy(lambda: _site_json("schools"))
 MRT_LINES = LocalProxy(lambda: _site_json("mrt_lines"))
 PSF_BENCHMARKS = LocalProxy(lambda: _site_json("psf_benchmarks"))
+SINGAPORE_DISTRICTS = LocalProxy(
+    lambda: list(PSF_BENCHMARKS) if PSF_BENCHMARKS else DEFAULT_SINGAPORE_DISTRICTS
+)
 
 LANDED_TYPES = {"Terraced House", "Inter-Terrace House", "Corner Terrace", "Semi-Detached House", "Detached House", "Detached Bungalow", "Good Class Bungalow", "Cluster House", "Strata Landed"}
 CONDO_TYPES = {"Condominium", "Executive Condominium", "Luxury Apartment", "Penthouse", "Service Residence"}

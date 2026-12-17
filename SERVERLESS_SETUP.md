@@ -100,13 +100,12 @@ To refresh generated property URLs and the sitemap, run the `pages.yml` workflow
 the Actions tab. The manager does not offer a publish button; API-triggered publishing is optional
 and requires `GITHUB_DISPATCH_TOKEN` and `GITHUB_REPOSITORY` on the server.
 
-Public pages display their last published snapshot immediately. Listing, property and search pages
-refresh from the API; if this fails, a warning says the snapshot may be out of date. Updates to a
-property or search page are offered rather than replacing it while someone is interacting with it.
-JavaScript is required for live updates. Existing property URLs load current data; a new property URL that
+Public pages load current data from the API instead of displaying a saved snapshot, so deleted listings
+cannot reappear when the API is unavailable. JavaScript and a working API are required. Existing property URLs load current data; a new property URL that
 has not yet been generated initially returns GitHub Pages' 404 response and redirects browsers
 to `/property/?id=...`. Search engines and link previews may not execute this redirect or render
-live data. A Pages rebuild creates the normal URL and refreshes the sitemap.
+live data. A Pages rebuild creates the normal URL. Property-specific URLs are omitted from the static sitemap
+because a listing may be deleted between builds.
 
 ## Images (Cloudinary)
 
@@ -140,12 +139,19 @@ live data. A Pages rebuild creates the normal URL and refreshes the sitemap.
 ## Creating, previewing, deleting and restoring listings
 
 * **Create:** *Add a listing* opens the property form. Select **Brand new**, **Resale**, or **For rent** as the listing category. Rentals appear on the rental page rather than sale pages; use price text to specify the rental period when needed. Existing listings without a category retain their previous brand-new/resale classification. Select **TBC** when the listing agent is unassigned; these listings use the site's email enquiry form without routing WhatsApp enquiries to another agent. Select photos, check **Customer view**, then **Save listing**.
-  Set `"listed": true` to show it publicly. Rebuild Pages when you want its normal URL added to the sitemap.
-* **Customer view:** renders the JSON in the editor (even unsaved changes) the way customers will see it.
-  **Open live page** links to the public page.
+  Set its visibility to show it publicly. Rebuild Pages when you want its normal URL generated.
+* **Customer view:** shows an approximate preview of the editor's current details and photos, including unsaved changes.
+  The live page is the authoritative customer view.
+* **Filter and search:** choose filters or enter a search term, then select **Filter** or **Search** to apply them together.
+* **Status:** sold or rented takes priority; otherwise listed homes are available and unlisted homes are unlisted.
+  A missing sold value is treated as not sold; saving unrelated changes preserves existing sold and visibility values.
+* **Reference data:** edit schools, MRT lines, or district names and PSF benchmarks in the table. District names and
+  benchmarks share rows; retain codes used by listings when editing them, as listing records are not updated.
 * **Delete:** needs two checks enforced by the server: type the listing id, and re-enter your password.
   The listing is marked deleted atomically in the listings collection and disappears from live public pages.
   Previously deleted items in `MONGODB_TRASH_COLLECTION` remain recoverable.
+  Public Cloudinary image URLs remain accessible during the recovery period. Historical listing files and
+  images committed to GitHub, Git history, caches and backups are not removed by this operation.
 * **Restore:** *Recently deleted* lists everything deleted in the last 30 days with a **Restore** button.
 * **Cost control:** a listing is one small MongoDB document. Large non-GIF photos are compressed when practical
   before upload and served with Cloudinary's automatic format/quality. After 30 days the daily Vercel cron
@@ -156,8 +162,8 @@ live data. A Pages rebuild creates the normal URL and refreshes the sitemap.
 
 ## Notes and limits
 
-* The cross-origin manager keeps its signed login token in memory only, so refreshing the page
-  requires another login. Logout revokes it in MongoDB; disabling the account or changing its
+* The cross-origin manager keeps its signed login token in browser session storage to restore a session after refresh.
+  Logout revokes it in MongoDB; disabling the account or changing its
   password invalidates it. The Vercel-hosted manager can still use an HttpOnly, Secure,
   SameSite=Strict cookie. Manager API writes require a custom request header.
   `/api/export` requires the build token and `/api/purge` requires the cron secret.

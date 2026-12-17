@@ -112,7 +112,7 @@ def export_live_shell(route_path):
 <link rel="stylesheet" href="/static/styles.css">
 <link rel="stylesheet" href="/static/live-page-loader.css?v=2">
 <script src="/manager/config.js" defer></script>
-<script src="/static/public-site.js?v=5" defer></script>
+<script src="/static/public-site.js?v=6" defer></script>
 </head><body class="live-page-loading"><main class="live-loader-page">
 <section class="live-loader-card" data-live-page-status data-state="loading" role="status" aria-live="polite" aria-busy="true">
 <div class="live-loader-brand"><span class="live-loader-monogram" aria-hidden="true">SS</span><span>SS PROPERTY</span></div>
@@ -184,6 +184,8 @@ def write_search_files(pages):
             route = f"/{relative_path[:-len('index.html')]}"
         else:
             continue
+        if route.startswith("/property/"):
+            continue
         url = ET.SubElement(sitemap, f"{{{namespace}}}url")
         ET.SubElement(url, f"{{{namespace}}}loc").text = f"{SITE_URL}{route}"
 
@@ -241,18 +243,14 @@ def build():
                 with live_data(empty):
                     written.append(export_page(client, rule.rule))
             else:
-                refresh = rule.endpoint in {
-                    "home", "listings", "landed_properties", "good_class_bungalows",
-                    "launches", "for_rent", "search_by_school", "search_by_mrt",
-                }
-                written.append(export_snapshot_page(client, rule.rule, refresh=refresh))
+                written.append(export_live_shell(rule.rule))
 
         for listing in LISTINGS:
             if not listing.get("is_listed"):
                 continue
             listing_id = quote(listing["id"], safe="")
             request_path = f"/property/{listing_id}"
-            written.append(export_snapshot_page(client, request_path, refresh=True))
+            written.append(export_live_shell(request_path))
 
         written.append(export_live_shell("/property"))
         written.extend(export_manager(client))

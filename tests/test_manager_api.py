@@ -174,8 +174,8 @@ class ManagerApiTests(unittest.TestCase):
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         entry = {"_id": "a", "record": {"_id": "a", "id": "a", "address": "Old", "_order": 2},
                  "deleted_at": now, "deleted_by": "agent", "expires_at": now + timedelta(days=10)}
-        self.listings.find.return_value.sort.return_value.limit.return_value = []
-        self.trash.find.return_value.sort.return_value.limit.return_value = [entry]
+        self.listings.find.return_value.sort.return_value = []
+        self.trash.find.return_value.sort.return_value = [entry]
         items = self.client.get("/api/trash").get_json()["items"]
         self.assertEqual((items[0]["id"], items[0]["daysLeft"]), ("a", 10))
 
@@ -207,17 +207,74 @@ class ManagerApiTests(unittest.TestCase):
         self.assertIn("_deleted.expires_at", self.listings.delete_many.call_args.args[0])
         self.assertIn("expires_at", self.trash.delete_many.call_args.args[0])
 
+    def test_deleted_listed_and_unlisted_records_are_only_in_trash(self):
+        self.login()
+        for listed in (True, False):
+            with self.subTest(listed=listed):
+                record = {"_id": "a", "id": "a", "address": "Example Road", "listed": listed, "_order": 1, "images": {}}
+                state = {"record": record}
+
+                def find_one(query, *args, **kwargs):
+                    current = state["record"]
+                    if "_deleted" in query and "_deleted" in current:
+                        return None
+                    return current
+
+                def update_one(query, update, **kwargs):
+                    state["record"] = {**state["record"], **update["$set"]}
+                    return MagicMock(matched_count=1)
+
+                def find(query, *args, **kwargs):
+                    current = state["record"]
+                    matches = [current] if "_deleted" not in current else []
+                    if "_deleted.expires_at" in query:
+                        matches = [current] if "_deleted" in current else []
+                    if "listed" in query and not listed:
+                        matches = []
+                    cursor = MagicMock()
+                    cursor.sort.return_value = cursor
+                    cursor.skip.return_value = cursor
+                    cursor.limit.return_value = matches
+                    cursor.__iter__.return_value = iter(matches)
+                    return cursor
+
+                self.listings.find_one.side_effect = find_one
+                self.listings.find.side_effect = find
+                self.listings.update_one.side_effect = update_one
+                self.trash.find.return_value.sort.return_value = []
+                data = {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}
+                self.site_data.find_one.side_effect = lambda query: {"payload": data[query["_id"]]}
+                response = self.client.delete("/api/listings/a", json={
+                    "revision": revision(record), "confirmId": "a", "password": "correct-password",
+                }, headers=AJAX)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(self.client.get("/api/listings").get_json()["listings"], [])
+                self.assertEqual(self.client.get("/api/listings/a").status_code, 404)
+                self.assertEqual(self.client.get("/api/public/page?path=/property/a").status_code, 404)
+                self.assertNotIn(b"Example Road", self.client.get("/api/public/page?path=/all-listings").data)
+                self.assertEqual([item["id"] for item in self.client.get("/api/trash").get_json()["items"]], ["a"])
+
+    def test_trash_does_not_hide_older_recoverable_listings(self):
+        self.login()
+        now = datetime.now(timezone.utc)
+        deleted = {"deleted_at": now, "expires_at": now + timedelta(days=10)}
+        self.listings.find.return_value.sort.return_value = [
+            {"_id": f"listing-{i}", "_deleted": deleted} for i in range(201)
+        ]
+        self.trash.find.return_value.sort.return_value = []
+        self.assertEqual(len(self.client.get("/api/trash").get_json()["items"]), 201)
+
     def test_trash_includes_images_for_current_and_legacy_listings(self):
         self.login()
         now = datetime.now(timezone.utc).replace(tzinfo=None)
         deleted = {"deleted_at": now, "expires_at": now + timedelta(days=10)}
         current_images = {"landing": "https://res.cloudinary.com/demo/image/upload/house.jpg"}
         legacy_images = {"folder": "old-house", "gallery": ["front.jpg"]}
-        self.listings.find.return_value.sort.return_value.limit.return_value = [
+        self.listings.find.return_value.sort.return_value = [
             {"_id": "current", "images": current_images, "_deleted": deleted},
             {"_id": "no-photo", "_deleted": deleted},
         ]
-        self.trash.find.return_value.sort.return_value.limit.return_value = [
+        self.trash.find.return_value.sort.return_value = [
             {"record": {"_id": "legacy", "images": legacy_images}, **deleted},
         ]
 
@@ -354,7 +411,7 @@ class HostedImageTests(unittest.TestCase):
         data = {"listings": {"schemaVersion": 1, "listings": [
             {"id": "a", "address": "Example", "listed": True,
              "images": {"folder": "d10-1-example", "landing": "landing.jpg"}}
-        ]}, "siteData": {}}
+        ]}, "siteData": {"psf_benchmarks": {}}}
         with site.live_data(data), self.assertRaisesRegex(ValueError, "not been migrated"):
             site.load_listings()
 
@@ -371,7 +428,8 @@ class HostedImageTests(unittest.TestCase):
         import public_site as site
         url = "https://res.cloudinary.com/demo/image/upload/v1/listings/a-1/landing.jpg"
         document = {"id": "a-1", "address": "Example Road", "listed": True, "images": {"landing": url}}
-        data = {"listings": {"schemaVersion": 1, "listings": [document]}}
+        data = {"listings": {"schemaVersion": 1, "listings": [document]},
+                "siteData": {"psf_benchmarks": {}}}
         with patch.object(site, "REMOTE_DATA", data):
             with patch.object(site, "LISTINGS", site.load_listings()), site.app.test_client() as client:
                 response = client.get("/property/a-1")

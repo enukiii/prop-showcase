@@ -50,12 +50,12 @@
     }
     const api = new URL('/api/public/page', apiOrigin);
     api.searchParams.set('path', path + url.search);
-    const refreshController = home || snapshot ? new AbortController() : null;
-    const timeout = refreshController ? window.setTimeout(() => refreshController.abort(), 15000) : null;
+    const refreshController = new AbortController();
+    const timeout = window.setTimeout(() => refreshController.abort(), 15000);
     fetch(api, {
         headers: {'Accept': 'text/html'},
         cache: 'no-store',
-        ...(refreshController ? {signal: refreshController.signal} : {}),
+        signal: refreshController.signal,
     })
         .then(response => {
             if (snapshot && path.startsWith('/property/') && response.status === 404) {
@@ -148,9 +148,11 @@
             }
         })
         .catch(error => {
-            showError(error.message || 'The page could not be loaded. Please try again.');
+            showError(error.name === 'AbortError'
+                ? 'The live property service took too long to respond. Please try again.'
+                : error.message || 'The page could not be loaded. Please try again.');
         })
         .finally(() => {
-            if (timeout !== null) window.clearTimeout(timeout);
+            window.clearTimeout(timeout);
         });
 })();

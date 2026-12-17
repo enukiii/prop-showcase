@@ -449,8 +449,8 @@ def create_app(test_config=None):
     def list_trash():
         now = datetime.now(timezone.utc)
         items = []
-        current = listings.find({"_deleted.expires_at": {"$gt": now}}).sort("_deleted.deleted_at", -1).limit(200)
-        legacy = trash.find({"expires_at": {"$gt": now}}).sort("deleted_at", -1).limit(200)
+        current = listings.find({"_deleted.expires_at": {"$gt": now}}).sort("_deleted.deleted_at", -1)
+        legacy = trash.find({"expires_at": {"$gt": now}}).sort("deleted_at", -1)
         for record, entry in [(record, record["_deleted"]) for record in current] + [(entry["record"], entry) for entry in legacy]:
             expires = entry["expires_at"].replace(tzinfo=timezone.utc) if entry["expires_at"].tzinfo is None else entry["expires_at"]
             items.append({
@@ -463,7 +463,7 @@ def create_app(test_config=None):
                 "daysLeft": max(0, math.ceil((expires - now).total_seconds() / 86400)),
             })
         items.sort(key=lambda item: item["deletedAt"], reverse=True)
-        return jsonify(items=items[:200], retentionDays=TRASH_DAYS)
+        return jsonify(items=items, retentionDays=TRASH_DAYS)
 
     @app.post("/api/trash/<listing_id>/restore")
     @protected

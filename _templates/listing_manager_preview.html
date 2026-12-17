@@ -2,18 +2,21 @@
 {% block title %}Listing manager | SS Property{% endblock %}
 {% block extra_head %}
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='9') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='live-page-loader.css', v='2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='10') }}">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='15') }}" defer></script>
+    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='16') }}" defer></script>
 {% endblock %}
 {% block content %}
 <div class="manager-preview">
     <div class="manager-shell">
-        <section class="manager-loading" data-manager-loading role="status" aria-live="polite" aria-busy="true">
-            <span class="manager-loading-spinner" aria-hidden="true"></span>
-            <p class="eyebrow">SS PROPERTY / TEAM WORKSPACE</p>
+        <section class="manager-loading live-loader-card" data-manager-loading role="status" aria-live="polite" aria-busy="true">
+            <div class="live-loader-brand"><span class="live-loader-monogram" aria-hidden="true">SS</span><span>SS PROPERTY</span></div>
+            <span class="live-loader-spinner" aria-hidden="true"></span>
+            <p class="live-loader-eyebrow">SS PROPERTY / TEAM WORKSPACE</p>
             <h1>Preparing your workspace.</h1>
-            <p data-manager-loading-message>Checking your secure session and loading listings...</p>
+            <p class="live-loader-message" data-manager-loading-message>Checking your secure session and loading listings...</p>
+            <div class="live-loader-skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
         </section>
         <section data-login hidden class="manager-login" aria-labelledby="manager-login-title">
             <div class="manager-login-intro">
@@ -47,20 +50,19 @@
         <p><button class="manager-button manager-button-secondary" type="button" data-trash-open>Recently deleted</button> <button class="manager-button manager-button-secondary" type="button" data-reference-open>Reference data</button> <button class="manager-button manager-button-secondary" type="button" data-logout>Log out</button></p>
         <section class="manager-stats" aria-label="Listing summary">
             <div><span>ALL LISTINGS</span><strong data-total>0</strong><small>All active records</small></div>
-            <div><span>AVAILABLE</span><strong data-available>0</strong><small>Marked available</small></div>
+            <div><span>AVAILABLE</span><strong data-available>0</strong><small>Listed and not sold</small></div>
             <div><span>SOLD / RENTED</span><strong data-sold>0</strong><small>Marked sold or rented</small></div>
-            <div><span>STATUS NOT SET</span><strong data-unknown>0</strong><small>Needs a status</small></div>
+            <div><span>UNLISTED</span><strong data-unlisted>0</strong><small>Unlisted and not sold</small></div>
         </section>
         <section class="manager-listings" aria-labelledby="listings-heading">
             <div class="section-heading"><div><p class="eyebrow">YOUR PROPERTY PORTFOLIO</p><h2 id="listings-heading">All listings</h2><p>Search and manage your listings, including unpublished records.</p></div>
             </div>
-            <div class="manager-filters">
+            <form data-filter-form><div class="manager-filters">
                 <label>District<select data-district-filter><option value="">All districts</option>{% for district in districts %}<option value="{{ district[:3] }}">{{ district }}</option>{% endfor %}</select></label>
                 <label>Visibility<select data-visibility-filter><option value="">Listed and unlisted</option><option value="listed">Listed</option><option value="unlisted">Unlisted</option></select></label>
                 <label>Listing category<select data-market-filter><option value="">All categories</option><option value="brand-new">Brand new</option><option value="resale">Resale</option><option value="rent">For rent</option></select></label>
-                <label>Availability<select data-availability-filter><option value="">All statuses</option><option value="available">Available</option><option value="sold">Sold / rented</option><option value="unknown">Status not set</option></select></label>
-                <label class="search-label"><span class="sr-only">Search listings</span><input type="search" data-search placeholder="Search address or agent"></label>
-            </div>
+                <label>Availability<select data-availability-filter><option value="">All statuses</option><option value="available">Available</option><option value="sold">Sold / rented</option><option value="unlisted">Unlisted</option></select></label>
+            </div><div class="manager-search-row"><label class="search-label"><span class="sr-only">Search listings</span><input type="search" data-search placeholder="Search address or agent"></label><button class="manager-button manager-button-secondary" type="submit">Filter</button><button class="manager-button manager-button-primary" type="submit">Search</button></div></form>
             <p class="manager-result-count" data-count aria-live="polite"></p>
             <div class="manager-grid" data-listings></div>
             <p class="empty-state" data-empty hidden>No listings found. Try a different search or add a listing.</p>
@@ -78,7 +80,7 @@
                     <label><span>Property type <span class="required" aria-hidden="true">*</span></span><select name="type" required><option value="">Select type</option>{% for type in property_types %}<option value="{{ type }}">{{ type }}</option>{% endfor %}</select></label>
                     <label><span>Listing category <span class="required" aria-hidden="true">*</span></span><select name="listingType" required><option value="">Select category</option><option value="brand-new">Brand new (for sale)</option><option value="resale">Resale (for sale)</option><option value="rent">For rent</option></select></label>
                     <label><span>Listing agent <small>Optional</small></span><select name="lister"><option value="">TBC</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option></select></label>
-                    <label>Status<select name="status"><option value="unknown">Not set</option><option value="available">Available</option><option value="sold">Sold</option></select></label>
+                    <label>Sale status<select name="status"><option value="available">Not sold</option><option value="sold">Sold</option></select></label>
                     <label>Public visibility<select name="listed"><option value="true">Visible</option><option value="false">Unlisted</option></select></label>
                     <label>Asking price (S$)<input name="price" type="number" min="0" step="1" placeholder="e.g. 14800000"></label>
                     <label>Price text <small>Leave the numerical price empty to use this text. For rent, include the period, e.g. S$5,000 per month.</small><input name="priceText" placeholder="e.g. Price on request"></label>
@@ -142,7 +144,7 @@
             <button type="button" class="manager-button manager-button-secondary" data-trash-close>Close</button>
         </div>
     </dialog>
-    <dialog class="editor-dialog" data-customer-dialog><div class="editor-body"><h2>Customer view</h2><p>This preview includes unsaved changes; save to update the public site.</p><article data-customer-content></article><button type="button" class="manager-button manager-button-secondary" data-customer-close>Back to editing</button></div></dialog>
-    <dialog class="editor-dialog" data-reference-dialog><form class="editor-form" data-reference-form><div class="editor-body"><h2>Reference data</h2><label>Data set <select name="dataset"><option value="schools">Schools</option><option value="mrt_lines">MRT lines</option><option value="psf_benchmarks">PSF benchmarks</option></select></label><textarea name="payload" rows="18" aria-label="Reference data JSON"></textarea><p data-reference-error role="alert"></p></div><div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-reference-close>Cancel</button><button type="submit" class="manager-button manager-button-primary">Save</button></div></form></dialog>
+    <dialog class="editor-dialog" data-customer-dialog><div class="editor-body"><h2>Customer view</h2><p>This approximate preview includes unsaved changes; save and open the live page to see the final layout.</p><article class="customer-preview" data-customer-content></article><button type="button" class="manager-button manager-button-secondary" data-customer-close>Back to editing</button></div></dialog>
+    <dialog class="editor-dialog" data-reference-dialog><form class="editor-form" data-reference-form><div class="editor-body"><h2>Reference data</h2><p>Edit rows below, then save changes.</p><label>Data set <select name="dataset"><option value="schools">Schools</option><option value="mrt_lines">MRT lines and stations</option><option value="psf_benchmarks">Districts and PSF benchmarks</option></select></label><div class="reference-table-wrap"><table class="reference-table"><thead data-reference-head></thead><tbody data-reference-rows></tbody></table></div><button type="button" class="manager-button manager-button-secondary" data-reference-add>Add row</button><p data-reference-error role="alert"></p></div><div class="editor-footer"><button type="button" class="manager-button manager-button-secondary" data-reference-close>Cancel</button><button type="submit" class="manager-button manager-button-primary">Save</button></div></form></dialog>
 </div>
 {% endblock %}

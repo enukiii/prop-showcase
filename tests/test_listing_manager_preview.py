@@ -1,4 +1,5 @@
 import re
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -105,8 +106,11 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn('name="condition"', html)
         self.assertNotIn('name="top"', html)
         self.assertNotIn('name="floorPlanDescription"', html)
-        self.assertIn('listing-manager-preview.js?v=15', html)
-        self.assertIn('listing-manager-preview.css?v=9', html)
+        self.assertIn('listing-manager-preview.js?v=16', html)
+        self.assertIn('listing-manager-preview.css?v=10', html)
+        self.assertIn('data-filter-form', html)
+        self.assertIn('data-reference-rows', html)
+        self.assertNotIn('Status not set', html)
         self.assertNotRegex(html, r'<select name="lister" required')
 
     def test_manager_restores_saved_cross_origin_session(self):
@@ -121,12 +125,53 @@ class ListingManagerPreviewTests(unittest.TestCase):
 
     def test_manager_filters_by_district_and_search_together(self):
         script = (Path(__file__).resolve().parents[1] / "static" / "listing-manager-preview.js").read_text(encoding="utf-8")
-        self.assertIn("const district = districtFilter.value;", script)
-        self.assertIn("districtFilter.addEventListener('change', renderListings)", script)
+        self.assertIn("district: districtFilter.value", script)
+        self.assertIn("$('[data-filter-form]').addEventListener('submit'", script)
         self.assertIn("String(record.districtCode || '').toUpperCase() === district", script)
         self.assertIn("visibility(record) === selectedVisibility", script)
         self.assertIn("saleType(record) === selectedMarket", script)
         self.assertIn("status(record) === selectedAvailability", script)
+
+    def test_public_shell_has_no_stale_listing_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(build_pages, "OUTPUT", Path(directory)):
+                for path in ("/", "/all-listings", "/property/example"):
+                    html = build_pages.export_live_shell(path).read_text(encoding="utf-8")
+                    self.assertIn('data-live-page-status', html)
+                    self.assertNotIn('data-listing-card', html)
+                    self.assertNotIn('data-live-snapshot', html)
+
+    def test_build_uses_live_pages_instead_of_listing_snapshots(self):
+        original_copytree = shutil.copytree
+
+        def copy_without_houses(*args, **kwargs):
+            if len(args) == 2 and "ignore" not in kwargs:
+                kwargs["ignore"] = shutil.ignore_patterns("HousesIMG")
+            return original_copytree(*args, **kwargs)
+
+        listings = [{"id": "public-home", "is_listed": True}, {"id": "private-home", "is_listed": False}]
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "site"
+            with patch.object(build_pages, "OUTPUT", output), patch.object(build_pages, "LISTINGS", listings), \
+                    patch.object(build_pages, "publish_root_pages"), \
+                    patch.object(build_pages.shutil, "copytree", side_effect=copy_without_houses), \
+                    patch("builtins.print"):
+                build_pages.build()
+            for path in ("index.html", "all-listings/index.html", "property/public-home/index.html"):
+                html = (output / path).read_text(encoding="utf-8")
+                self.assertIn('data-live-page-status', html)
+                self.assertNotIn('data-listing-card', html)
+            self.assertFalse((output / "property" / "private-home" / "index.html").exists())
+            self.assertNotIn("/property/public-home/", (output / "sitemap.xml").read_text(encoding="utf-8"))
+
+    def test_district_names_follow_current_benchmarks(self):
+        data = {"listings": {"schemaVersion": 1, "listings": []},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {
+                    "D19 Example district": {"landed": 10, "condo": 20, "hdb": 30},
+                }}}
+        with public_site.live_data(data), app.test_client() as client:
+            html = client.get("/resources/property-value-calculator").get_data(as_text=True)
+        self.assertIn("D19 Example district", html)
 
     def test_footer_links_to_exported_preview(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -188,12 +233,12 @@ class ListingCategoryTests(unittest.TestCase):
 
 class SoldListingTests(unittest.TestCase):
     def test_sold_listing_keeps_its_classification_and_visibility(self):
-        sold = [listing for listing in LISTINGS if listing["is_sold"]]
-        self.assertEqual([listing["id"] for listing in sold], ["d10-7-coronation-road"])
-        self.assertEqual(sold[0]["price_sgd"], 13200000)
-        self.assertTrue(sold[0]["is_listed"])
-        self.assertTrue(sold[0]["is_brand_new"])
-        self.assertEqual(sold[0]["tag"], "Brand new")
+        sold = next(listing for listing in LISTINGS if listing["id"] == "d10-7-coronation-road")
+        self.assertTrue(sold["is_sold"])
+        self.assertEqual(sold["price_sgd"], 13200000)
+        self.assertTrue(sold["is_listed"])
+        self.assertTrue(sold["is_brand_new"])
+        self.assertEqual(sold["tag"], "Brand new")
 
     def test_public_listing_pages_put_sold_last_without_changing_other_order(self):
         pages = ["/all-listings", "/all-listings?status=brand-new", "/landed-properties-for-sale", "/new-launches"]
@@ -203,12 +248,16 @@ class SoldListingTests(unittest.TestCase):
                     html = client.get(page).get_data(as_text=True)
                     cards = re.findall(r'<article class="listing-card" data-listing-card\b.*?</article>', html, re.DOTALL)
                     ids = [re.search(r'href="/property/([^"]+)"', card).group(1) for card in cards]
-                    self.assertEqual(ids[-1], "d10-7-coronation-road")
-                    self.assertIn('<span class="sold-stamp">Sold</span>', cards[-1])
+                    sold_ids = {listing["id"] for listing in LISTINGS if listing["is_sold"]}
+                    self.assertIn("d10-7-coronation-road", ids)
                     self.assertEqual(
-                        ids[:-1],
-                        [listing["id"] for listing in LISTINGS if listing["id"] in ids and not listing["is_sold"]],
+                        ids,
+                        [listing["id"] for listing in LISTINGS if listing["id"] in ids and not listing["is_sold"]]
+                        + [listing["id"] for listing in LISTINGS if listing["id"] in ids and listing["is_sold"]],
                     )
+                    for listing_id, card in zip(ids, cards):
+                        if listing_id in sold_ids:
+                            self.assertIn('<span class="sold-stamp">Sold</span>', card)
 
 
     def test_sold_detail_and_homepage_do_not_promote_it_for_sale(self):
@@ -232,8 +281,8 @@ class SoldListingTests(unittest.TestCase):
                     listing_page.read_text(encoding="utf-8"),
                     re.DOTALL,
                 )
-                self.assertIn("d10-7-coronation-road", cards[-1])
-                self.assertIn('<span class="sold-stamp">Sold</span>', cards[-1])
+                sold_card = next(card for card in cards if "d10-7-coronation-road" in card)
+                self.assertIn('<span class="sold-stamp">Sold</span>', sold_card)
                 self.assertIn("<span>Sold</span>", detail_page.read_text(encoding="utf-8"))
 
 

@@ -18,17 +18,7 @@
 .property-portal .manager-preview .eyebrow { color: #c6a15b; font-size: 11px; font-weight: 600; letter-spacing: .18em; }
 
 .property-portal .manager-preview .manager-loading[hidden] { display: none; }
-.property-portal .manager-preview .manager-loading {
-    align-content: center;
-    background: radial-gradient(ellipse at 50% 35%, #28231b 0, #191817 62%);
-    border: 1px solid #403a33;
-    display: grid;
-    justify-items: center;
-    margin: 20px auto;
-    min-height: min(62vh, 560px);
-    padding: 48px 24px;
-    text-align: center;
-}
+.property-portal .manager-preview .manager-loading { margin: 20px auto; }
 .property-portal .manager-loading-spinner {
     animation: manager-spin 1s linear infinite;
     border: 2px solid #554a35;
@@ -278,4 +268,38 @@
 
 @media (prefers-reduced-motion: reduce) {
     .property-portal .manager-loading-spinner { animation: none; }
+}
+
+.property-portal .manager-filters { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 28px 0 12px; }
+.property-portal .manager-search-row { align-items: stretch; display: flex; gap: 10px; }
+.property-portal .manager-search-row .search-label { flex: 1; min-width: 0; width: auto; }
+.property-portal .editor-dialog { overflow: auto; overscroll-behavior: contain; }
+.property-portal .reference-table-wrap { max-width: 100%; overflow-x: auto; margin: 20px 0; }
+.property-portal .reference-table { border-collapse: collapse; min-width: 600px; width: 100%; }
+.property-portal .reference-table th, .property-portal .reference-table td { border-bottom: 1px solid var(--manager-line); padding: 8px; text-align: left; vertical-align: top; }
+.property-portal .reference-table th { color: var(--manager-gold); font-size: 12px; }
+.property-portal .reference-table td:first-child { min-width: 170px; }
+.property-portal .reference-table textarea { min-width: 180px; }
+.property-portal .customer-preview { background: #151515; border: 1px solid var(--manager-line); line-height: 1.65; margin: 24px 0; overflow-wrap: anywhere; padding: clamp(16px, 4vw, 32px); }
+.property-portal .customer-preview h3 { font-family: var(--serif, Georgia, serif); font-size: clamp(26px, 5vw, 38px); line-height: 1.2; margin: 8px 0; }
+.property-portal .customer-preview h4 { color: var(--manager-gold); font-size: 16px; margin: 24px 0 8px; }
+.property-portal .customer-preview-district { color: var(--manager-gold); font-size: 12px; }
+.property-portal .customer-preview-price { color: #f6e5c4; display: block; font-size: 20px; }
+.property-portal .customer-preview-cover, .property-portal .customer-preview-plan { display: block; height: auto; max-width: 100%; width: 100%; }
+.property-portal .customer-preview-cover { aspect-ratio: 1.7; object-fit: cover; }
+.property-portal .customer-preview-plan { margin: 12px 0; }
+.property-portal .customer-preview-gallery { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.property-portal .customer-preview-gallery img { aspect-ratio: 1.4; height: 100%; object-fit: cover; width: 100%; }
+.property-portal .customer-preview-facts { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 24px 0; }
+.property-portal .customer-preview-facts div { border-top: 1px solid var(--manager-line); padding-top: 8px; }
+.property-portal .customer-preview-facts dt { color: var(--manager-muted); font-size: 12px; }
+.property-portal .customer-preview-facts dd { margin: 0; }
+.property-portal .customer-preview-copy { white-space: pre-line; }
+@media (max-width: 750px) {
+    .property-portal .manager-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .property-portal .editor-footer { flex-wrap: wrap; }
+}
+@media (max-width: 520px) {
+    .property-portal .manager-search-row { flex-wrap: wrap; }
+    .property-portal .manager-search-row .search-label { flex-basis: 100%; }
 }

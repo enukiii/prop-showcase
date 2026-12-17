@@ -24,7 +24,10 @@
     let deleting = null;
     let referenceRevision = '';
     let referenceName = null;
+    let referenceRows = [];
+    let referenceDirty = false;
     let saving = false;
+    let appliedFilters = {query: '', district: '', visibility: '', market: '', availability: ''};
 
     function say(message) {
         $('[data-message]').textContent = message;
@@ -87,7 +90,7 @@
 
     function status(record) {
         if (record.isSold === true) return 'sold';
-        return record.isSold === false ? 'available' : 'unknown';
+        return record.listed === false ? 'unlisted' : 'available';
     }
 
     function saleType(record) {
@@ -97,6 +100,27 @@
 
     function visibility(record) {
         return record.listed === false ? 'unlisted' : 'listed';
+    }
+
+    function updateDistrictOptions(payload) {
+        if (!payload || Array.isArray(payload) || typeof payload !== 'object' || !Object.keys(payload).length)
+            throw new Error('District reference data is empty or invalid.');
+        for (const select of [districtFilter, form.elements.district]) {
+            const selected = select.value;
+            while (select.options.length > 1) select.remove(1);
+            for (const name of Object.keys(payload)) select.add(new Option(name, name.slice(0, 3).toUpperCase()));
+            if (selected && !Array.from(select.options).some(option => option.value === selected)) select.add(new Option(selected, selected));
+            select.value = selected;
+        }
+    }
+
+    async function loadDistrictOptions() {
+        try {
+            updateDistrictOptions((await api('GET', '/api/site-data/psf_benchmarks')).payload);
+            return '';
+        } catch (error) {
+            return `Could not load district reference data: ${error.message} Existing district options are shown; check Reference data.`;
+        }
     }
 
     async function loadListings() {
@@ -115,11 +139,7 @@
 
     function renderListings() {
         grid.replaceChildren();
-        const query = search.value.trim().toLowerCase();
-        const district = districtFilter.value;
-        const selectedVisibility = visibilityFilter.value;
-        const selectedMarket = marketFilter.value;
-        const selectedAvailability = availabilityFilter.value;
+        const {query, district, visibility: selectedVisibility, market: selectedMarket, availability: selectedAvailability} = appliedFilters;
         const matches = listings.filter(record =>
             (!district || String(record.districtCode || '').toUpperCase() === district) &&
             (!selectedVisibility || visibility(record) === selectedVisibility) &&
@@ -131,7 +151,7 @@
         $('[data-total]').textContent = listings.length;
         $('[data-sold]').textContent = listings.filter(record => status(record) === 'sold').length;
         $('[data-available]').textContent = listings.filter(record => status(record) === 'available').length;
-        $('[data-unknown]').textContent = listings.filter(record => status(record) === 'unknown').length;
+        $('[data-unlisted]').textContent = listings.filter(record => status(record) === 'unlisted').length;
         $('[data-count]').textContent = `${matches.length} ${matches.length === 1 ? 'listing' : 'listings'} shown`;
         $('[data-empty]').hidden = matches.length > 0;
         for (const record of matches) {
@@ -147,7 +167,7 @@
                 img.loading = 'lazy';
                 image.append(img);
             } else image.append(text('span', 'no-photo', 'No photo'));
-            const label = record.listed === false ? 'UNLISTED' : status(record) === 'sold' && saleType(record) === 'rent' ? 'RENTED' : status(record).replace('unknown', 'status not set').toUpperCase();
+            const label = status(record) === 'sold' && saleType(record) === 'rent' ? 'RENTED' : status(record).toUpperCase();
             image.append(text('span', status(record) === 'sold' ? 'status sold' : 'status', label));
             const body = document.createElement('div');
             body.className = 'card-body';
@@ -197,7 +217,7 @@
         values.schools = (editorial.schools || []).map(item => item.name + (item.distance ? ` (${item.distance})` : '')).join('\n');
         values.transport = (editorial.transport || []).map(item => item.destination || '').join('\n');
         values.videoUrl = editorial.videoUrl || '';
-        values.status = status(record);
+        values.status = record.isSold === true ? 'sold' : 'available';
         values.listed = String(record.listed !== false);
         values.listingType = saleType(record);
         return values;
@@ -364,10 +384,7 @@
         }
         if (!editing.id || values.listed !== String(baseline.listed)) record.listed = values.listed === 'true';
         if (!editing.id || values.listingType !== String(baseline.listingType)) record.listingType = values.listingType;
-        if (!editing.id || values.status !== String(baseline.status)) {
-            if (values.status === 'unknown') delete record.isSold;
-            else record.isSold = values.status === 'sold';
-        }
+        if (!editing.id || values.status !== String(baseline.status)) record.isSold = values.status === 'sold';
         const editorial = record.editorial || {};
         for (const [field, key] of Object.entries(storyFields)) {
             if (editing.id && values[field] === String(baseline[field])) continue;
@@ -549,14 +566,96 @@
         const name = ref.elements.dataset.value;
         referenceName = null;
         ref.querySelector('button[type="submit"]').disabled = true;
-        ref.elements.payload.value = '';
+        $('[data-reference-add]').disabled = true;
+        $('[data-reference-head]').replaceChildren();
+        $('[data-reference-rows]').replaceChildren();
         const data = await api('GET', `/api/site-data/${encodeURIComponent(name)}`);
         if (ref.elements.dataset.value !== name) return;
+        if (name === 'schools' && Array.isArray(data.payload) && data.payload.every(item => typeof item === 'string')) {
+            referenceRows = data.payload.map(name => ({name}));
+        } else if (name === 'mrt_lines' && Array.isArray(data.payload) && data.payload.every(item =>
+            item && typeof item === 'object' && typeof item.code === 'string' && typeof item.name === 'string' &&
+            typeof item.color === 'string' && Array.isArray(item.stations) && item.stations.every(station => typeof station === 'string'))) {
+            referenceRows = data.payload.map(item => ({...item, stations: item.stations.join('\n')}));
+        } else if (name === 'psf_benchmarks' && data.payload && !Array.isArray(data.payload) && typeof data.payload === 'object' &&
+            Object.values(data.payload).every(item => item && !Array.isArray(item) && typeof item === 'object' &&
+                ['landed', 'condo', 'hdb'].every(key => typeof item[key] === 'number'))) {
+            referenceRows = Object.entries(data.payload).map(([district, values]) => ({...values, district}));
+        } else throw new Error('This data set has an unsupported format. No data was changed.');
         referenceName = name;
         referenceRevision = data.revision;
-        ref.elements.payload.value = JSON.stringify(data.payload, null, 2);
+        referenceDirty = false;
+        renderReference();
         ref.querySelector('button[type="submit"]').disabled = false;
+        $('[data-reference-add]').disabled = false;
         $('[data-reference-error]').textContent = '';
+    }
+
+    function renderReference() {
+        const fields = referenceName === 'schools' ? [['name', 'School name']] :
+            referenceName === 'mrt_lines' ? [['code', 'Code'], ['name', 'Line name'], ['color', 'Colour'], ['stations', 'Stations (one per line)']] :
+                [['district', 'District code and name'], ['landed', 'Landed PSF'], ['condo', 'Condo PSF'], ['hdb', 'HDB PSF']];
+        const head = document.createElement('tr');
+        for (const [, label] of fields) head.append(text('th', '', label));
+        head.append(text('th', '', 'Action'));
+        $('[data-reference-head]').replaceChildren(head);
+        const body = $('[data-reference-rows]');
+        body.replaceChildren();
+        referenceRows.forEach((row, index) => {
+            const tr = document.createElement('tr');
+            for (const [field, label] of fields) {
+                const td = document.createElement('td');
+                const input = document.createElement(field === 'stations' ? 'textarea' : 'input');
+                if (field === 'stations') input.rows = 3;
+                if (['landed', 'condo', 'hdb'].includes(field)) { input.type = 'number'; input.min = '0'; input.step = 'any'; }
+                input.value = row[field] ?? '';
+                input.setAttribute('aria-label', `${label}, row ${index + 1}`);
+                input.addEventListener('input', () => { row[field] = input.value; referenceDirty = true; });
+                td.append(input);
+                tr.append(td);
+            }
+            const td = document.createElement('td');
+            const remove = text('button', 'manager-button manager-button-secondary', 'Delete');
+            remove.type = 'button';
+            remove.setAttribute('aria-label', `Delete row ${index + 1}`);
+            remove.addEventListener('click', () => { referenceRows.splice(index, 1); referenceDirty = true; renderReference(); });
+            td.append(remove);
+            tr.append(td);
+            body.append(tr);
+        });
+    }
+
+    function referencePayload() {
+        if (referenceName === 'schools') {
+            const names = referenceRows.map(row => row.name.trim());
+            if (names.some(name => !name)) throw new Error('Enter a name for every school.');
+            return names;
+        }
+        if (referenceName === 'mrt_lines') return referenceRows.map(row => {
+            const stations = row.stations.split('\n').map(value => value.trim()).filter(Boolean);
+            if (!row.code.trim() || !row.name.trim() || !/^#[0-9a-f]{6}$/i.test(row.color.trim()) || !stations.length)
+                throw new Error('Each MRT line needs a code, name, hex colour and at least one station.');
+            return {...row, code: row.code.trim(), name: row.name.trim(), color: row.color.trim(), stations};
+        });
+        const result = {};
+        const codes = new Set();
+        for (const row of referenceRows) {
+            const input = String(row.district || '').trim();
+            const district = input.slice(0, 3).toUpperCase() + input.slice(3);
+            if (!/^D\d{2}\s+\S/.test(district) || codes.has(district.slice(0, 3)))
+                throw new Error('Each district needs a unique code and name, e.g. D01 Raffles Place.');
+            const values = {...row};
+            delete values.district;
+            for (const field of ['landed', 'condo', 'hdb']) {
+                if (String(values[field] ?? '').trim() === '' || !Number.isFinite(Number(values[field])) || Number(values[field]) < 0)
+                    throw new Error('Enter non-negative PSF values for each district.');
+                values[field] = Number(values[field]);
+            }
+            codes.add(district.slice(0, 3));
+            result[district] = values;
+        }
+        if (!Object.keys(result).length) throw new Error('At least one district is required.');
+        return result;
     }
 
     $('[data-login-form]').addEventListener('submit', async event => {
@@ -572,9 +671,10 @@
             if (token) sessionStorage.setItem(tokenStorageKey, token);
             else sessionStorage.removeItem(tokenStorageKey);
             event.target.reset();
+            const districtWarning = await loadDistrictOptions();
             await loadListings();
             workspace.hidden = false;
-            say('');
+            say(districtWarning);
         } catch (error) {
             login.hidden = false;
             workspace.hidden = true;
@@ -593,11 +693,12 @@
         } catch (error) { say(error.message); }
     });
     $('[data-new-listing]').addEventListener('click', () => openEditor().catch(error => say(error.message)));
-    search.addEventListener('input', renderListings);
-    districtFilter.addEventListener('change', renderListings);
-    visibilityFilter.addEventListener('change', renderListings);
-    marketFilter.addEventListener('change', renderListings);
-    availabilityFilter.addEventListener('change', renderListings);
+    $('[data-filter-form]').addEventListener('submit', event => {
+        event.preventDefault();
+        appliedFilters = {query: search.value.trim().toLowerCase(), district: districtFilter.value,
+            visibility: visibilityFilter.value, market: marketFilter.value, availability: availabilityFilter.value};
+        renderListings();
+    });
     form.elements.listingType.addEventListener('change', updateStatusLabel);
     document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => { if (!saving) dialog.close(); }));
     for (const [name, items] of [['photos', () => photos], ['floorPlans', () => floorPlans]]) {
@@ -614,15 +715,60 @@
     $('[data-customer-view]').addEventListener('click', () => {
         const values = currentValues();
         const content = $('[data-customer-content]');
-        content.replaceChildren(text('h3', '', values.address), text('p', '', [values.district, values.type, values.tenure].filter(Boolean).join(' · ')));
-        content.append(text('p', '', values.price ? `S$${Number(values.price).toLocaleString('en-SG')}` : values.priceText || 'Price on request'));
-        content.append(text('p', '', values.description));
-        for (const item of [...photos, ...floorPlans.filter(plan => !plan.isPdf)]) {
+        content.replaceChildren();
+        if (photos.length) {
             const img = document.createElement('img');
-            img.src = item.url;
-            img.alt = 'Listing image';
-            img.style.maxWidth = '100%';
+            img.src = photos[0].url;
+            img.alt = 'Main property photo';
+            img.className = 'customer-preview-cover';
             content.append(img);
+        }
+        content.append(text('p', 'customer-preview-district', values.district || 'District not set'));
+        content.append(text('h3', '', values.address || 'Property name'));
+        content.append(text('p', '', [values.type, values.tenure].filter(Boolean).join(' · ')));
+        content.append(text('strong', 'customer-preview-price', values.price ? `S$${Number(values.price).toLocaleString('en-SG')}` : values.priceText || 'Price on request'));
+        const facts = document.createElement('dl');
+        facts.className = 'customer-preview-facts';
+        for (const [label, value] of [['Bedrooms', values.bedrooms], ['Bathrooms', values.bathrooms],
+            ['Land size', values.landSize && `${values.landSize} sq ft`], ['Built-up', values.builtUp && `${values.builtUp} sq ft`],
+            ['Facing', values.facing], ['Storeys', values.floors]]) {
+            if (!value) continue;
+            const item = document.createElement('div');
+            item.append(text('dt', '', label), text('dd', '', value));
+            facts.append(item);
+        }
+        if (facts.childElementCount) content.append(facts);
+        for (const [heading, value] of [['About this property', values.description], ['Highlights', values.highlights],
+            ['Nearby schools', values.schools], ['Nearby transport', values.transport]]) {
+            if (value) content.append(text('h4', '', heading), text('p', 'customer-preview-copy', value));
+        }
+        if (photos.length > 1) {
+            content.append(text('h4', '', 'Property photos'));
+            const gallery = document.createElement('div');
+            gallery.className = 'customer-preview-gallery';
+            for (const [index, item] of photos.slice(1).entries()) {
+                const img = document.createElement('img');
+                img.src = item.url;
+                img.alt = `Property photo ${index + 2}`;
+                gallery.append(img);
+            }
+            content.append(gallery);
+        }
+        if (floorPlans.length) content.append(text('h4', '', 'Floor plans'));
+        for (const [index, item] of floorPlans.entries()) {
+            if (item.isPdf) {
+                const link = text('a', 'text-button', `Open floor plan ${index + 1}`);
+                link.href = item.url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                content.append(link);
+            } else {
+                const img = document.createElement('img');
+                img.src = item.url;
+                img.alt = `Floor plan ${index + 1}`;
+                img.className = 'customer-preview-plan';
+                content.append(img);
+            }
         }
         $('[data-customer-dialog]').showModal();
     });
@@ -634,9 +780,10 @@
             await api('DELETE', `/api/listings/${encodeURIComponent(deleting.id)}`, {
                 revision: deleting.revision, confirmId: event.target.confirmId.value, password: event.target.password.value,
             });
+            listings = listings.filter(record => record.id !== deleting.id);
+            renderListings();
             event.target.reset();
             $('[data-delete-dialog]').close();
-            await loadListings();
             say('Listing deleted. Restore it within 30 days.');
         } catch (error) { event.target.password.value = ''; $('[data-delete-error]').textContent = error.message; }
     });
@@ -654,14 +801,30 @@
         $('[data-reference-dialog]').showModal();
         loadReference().catch(error => { $('[data-reference-error]').textContent = error.message; });
     });
-    $('[data-reference-form]').elements.dataset.addEventListener('change', () => loadReference().catch(error => { $('[data-reference-error]').textContent = error.message; }));
-    $('[data-reference-close]').addEventListener('click', () => $('[data-reference-dialog]').close());
+    $('[data-reference-form]').elements.dataset.addEventListener('change', event => {
+        if (referenceDirty && !window.confirm('Discard unsaved reference data changes?')) { event.target.value = referenceName; return; }
+        loadReference().catch(error => { $('[data-reference-error]').textContent = error.message; });
+    });
+    $('[data-reference-add]').addEventListener('click', () => {
+        referenceRows.push(referenceName === 'schools' ? {name: ''} : referenceName === 'mrt_lines' ?
+            {code: '', name: '', color: '#000000', stations: ''} : {district: '', landed: '', condo: '', hdb: ''});
+        referenceDirty = true;
+        renderReference();
+    });
+    $('[data-reference-close]').addEventListener('click', () => {
+        if (!referenceDirty || window.confirm('Discard unsaved reference data changes?')) $('[data-reference-dialog]').close();
+    });
+    $('[data-reference-dialog]').addEventListener('cancel', event => {
+        if (referenceDirty && !window.confirm('Discard unsaved reference data changes?')) event.preventDefault();
+    });
     $('[data-reference-form]').addEventListener('submit', async event => {
         event.preventDefault();
         try {
             if (referenceName !== event.target.elements.dataset.value) throw new Error('Load the selected data set before saving.');
-            const payload = JSON.parse(event.target.elements.payload.value);
+            const payload = referencePayload();
             await api('PUT', `/api/site-data/${encodeURIComponent(event.target.elements.dataset.value)}`, {payload, revision: referenceRevision});
+            if (referenceName === 'psf_benchmarks') updateDistrictOptions(payload);
+            referenceDirty = false;
             $('[data-reference-dialog]').close();
             say('Reference data saved. Public pages use the latest data.');
         } catch (error) { $('[data-reference-error]').textContent = error.message; }
@@ -675,10 +838,11 @@
         showLoading('Checking your secure session and loading listings...');
         try {
             await api('GET', '/api/session');
+            const districtWarning = await loadDistrictOptions();
             await loadListings();
             login.hidden = true;
             workspace.hidden = false;
-            say('');
+            say(districtWarning);
         } catch (error) {
             login.hidden = false;
             workspace.hidden = true;
