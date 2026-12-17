@@ -136,7 +136,7 @@ live data. A Pages rebuild creates the normal URL and refreshes the sitemap.
 
 ## Creating, previewing, deleting and restoring listings
 
-* **Create:** *Add a listing* opens the property form. Select **Brand new**, **Resale**, or **For rent** as the listing category. Rentals appear on the rental page rather than sale pages; use price text to specify the rental period when needed. Existing listings without a category retain their previous brand-new/resale classification. A listing agent is optional; unassigned listings use the site's email enquiry form without routing WhatsApp enquiries to another agent. Select photos, check **Customer view**, then **Save listing**.
+* **Create:** *Add a listing* opens the property form. Select **Brand new**, **Resale**, or **For rent** as the listing category. Rentals appear on the rental page rather than sale pages; use price text to specify the rental period when needed. Existing listings without a category retain their previous brand-new/resale classification. Select **TBC** when the listing agent is unassigned; these listings use the site's email enquiry form without routing WhatsApp enquiries to another agent. Select photos, check **Customer view**, then **Save listing**.
   Set `"listed": true` to show it publicly. Rebuild Pages when you want its normal URL added to the sitemap.
 * **Customer view:** renders the JSON in the editor (even unsaved changes) the way customers will see it.
   **Open live page** links to the public page.

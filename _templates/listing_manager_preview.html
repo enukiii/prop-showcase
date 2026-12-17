@@ -2,9 +2,9 @@
 {% block title %}Listing manager | SS Property{% endblock %}
 {% block extra_head %}
     <meta name="robots" content="noindex, nofollow">
-    <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='8') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='9') }}">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='12') }}" defer></script>
+    <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='15') }}" defer></script>
 {% endblock %}
 {% block content %}
 <div class="manager-preview">
@@ -73,11 +73,11 @@
             <div class="editor-body">
                 <p class="editor-note">Saved changes to visible listings appear on the public site.</p>
                 <fieldset><legend>01 &nbsp; Property details</legend><div class="form-grid">
-                    <label class="wide"><span>Full address <span class="required" aria-hidden="true">*</span></span><input name="address" required maxlength="200" placeholder="e.g. 7 Coronation Road, Singapore"></label>
+                    <label class="wide"><span>Property Name <span class="required" aria-hidden="true">*</span></span><input name="address" required maxlength="200" placeholder="e.g. Coronation Road, Singapore"></label>
                     <label><span>District <span class="required" aria-hidden="true">*</span></span><select name="district" required><option value="">Select district</option>{% for district in districts %}<option value="{{ district[:3] }}">{{ district }}</option>{% endfor %}</select></label>
                     <label><span>Property type <span class="required" aria-hidden="true">*</span></span><select name="type" required><option value="">Select type</option>{% for type in property_types %}<option value="{{ type }}">{{ type }}</option>{% endfor %}</select></label>
                     <label><span>Listing category <span class="required" aria-hidden="true">*</span></span><select name="listingType" required><option value="">Select category</option><option value="brand-new">Brand new (for sale)</option><option value="resale">Resale (for sale)</option><option value="rent">For rent</option></select></label>
-                    <label><span>Listing agent <small>Optional</small></span><select name="lister"><option value="">Unassigned</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option><option>Lynn/Joyce</option><option>Sean/Lynn</option></select></label>
+                    <label><span>Listing agent <small>Optional</small></span><select name="lister"><option value="">TBC</option><option>Gary</option><option>Joyce</option><option>Sean</option><option>Lynn</option></select></label>
                     <label>Status<select name="status"><option value="unknown">Not set</option><option value="available">Available</option><option value="sold">Sold</option></select></label>
                     <label>Public visibility<select name="listed"><option value="true">Visible</option><option value="false">Unlisted</option></select></label>
                     <label>Asking price (S$)<input name="price" type="number" min="0" step="1" placeholder="e.g. 14800000"></label>
@@ -87,8 +87,6 @@
                     <label>Bathrooms<input name="bathrooms" type="number" min="0" step="1"></label>
                     <label>Land size (sq ft)<input name="landSize" type="number" min="0" step="any"></label>
                     <label>Built-up area (sq ft)<input name="builtUp" type="number" min="0" step="any"></label>
-                    <label>Condition<input name="condition" placeholder="e.g. Brand new"></label>
-                    <label>TOP<input name="top" placeholder="e.g. June 2026"></label>
                     <label>Facing<input name="facing" placeholder="e.g. East"></label>
                     <label>Developer<input name="developer"></label>
                     <label>Storeys<input name="floors" placeholder="e.g. 2 storeys with attic"></label>
@@ -98,16 +96,21 @@
                     <label class="wide">Highlights <small>One per line</small><textarea name="highlights" rows="4" placeholder="Private lift&#10;Parking for 3 cars"></textarea></label>
                     <label>Nearby schools <small>One per line</small><textarea name="schools" rows="4"></textarea></label>
                     <label>Nearby transport <small>One per line</small><textarea name="transport" rows="4"></textarea></label>
-                    <label class="wide">Floor plan description<textarea name="floorPlanDescription" rows="2"></textarea></label>
                     <label class="wide">Video tour URL<input name="videoUrl" type="url" placeholder="https://..."></label>
                 </div></fieldset>
                 <fieldset><legend>03 &nbsp; Images &amp; floor plans</legend>
-                    <p class="field-intro">The first photo is the main image. Hover a thumbnail to reorder or remove it. Images are uploaded when you save.</p>
-                    <label class="upload-zone"><span>+ Add property photos</span><input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/gif" multiple><small>Choose multiple images. You can add more at any time.</small></label>
+                    <div class="media-section-heading">
+                        <div><h3>Property photos</h3><p class="field-intro">Your first photo is the cover image. Use the arrows to arrange your gallery.</p></div>
+                        <label class="media-upload"><span aria-hidden="true">+</span> Add photos<input type="file" name="photos" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label>
+                    </div>
                     <div class="media-grid" data-photos></div>
-                    <label class="upload-zone">+ Add floor plans<input type="file" name="floorPlans" accept="image/jpeg,image/png,image/webp,image/gif" multiple><small>Choose image files. Existing PDFs remain supported.</small></label>
+                    <p class="media-hint">Images are uploaded when you save the listing.</p>
+                    <div class="media-section-heading media-section-divider">
+                        <div><h3>Floor plans</h3><p class="field-intro">Add floor plan images. Existing PDFs remain supported.</p></div>
+                        <label class="media-upload"><span aria-hidden="true">+</span> Add floor plans<input type="file" name="floorPlans" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label>
+                    </div>
                     <div class="media-grid" data-floor-plans></div>
-                    <h3>Recently removed images</h3>
+                    <h3 class="media-trash-heading">Recently removed images</h3>
                     <p class="field-intro">Saved removals can be restored for 30 days. Restore an image, then save the listing.</p>
                     <div class="media-grid" data-image-trash></div>
                 </fieldset>

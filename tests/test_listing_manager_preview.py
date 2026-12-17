@@ -60,10 +60,16 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertIn('value="rent"', html)
         self.assertIn('data-availability-filter', html)
         self.assertIn('Listing agent <small>Optional</small>', html)
-        self.assertIn('<option value="">Unassigned</option>', html)
+        agent_options = re.search(r'<select name="lister">(.*?)</select>', html).group(1)
+        self.assertEqual(re.findall(r'<option(?: value="[^"]*")?>([^<]+)</option>', agent_options),
+                         ["TBC", "Gary", "Joyce", "Sean", "Lynn"])
         self.assertNotIn('data-publish', html)
-        self.assertIn('listing-manager-preview.js?v=12', html)
-        self.assertIn('listing-manager-preview.css?v=8', html)
+        self.assertIn('placeholder="e.g. Coronation Road, Singapore"', html)
+        self.assertNotIn('name="condition"', html)
+        self.assertNotIn('name="top"', html)
+        self.assertNotIn('name="floorPlanDescription"', html)
+        self.assertIn('listing-manager-preview.js?v=15', html)
+        self.assertIn('listing-manager-preview.css?v=9', html)
         self.assertNotRegex(html, r'<select name="lister" required')
 
     def test_manager_restores_saved_cross_origin_session(self):

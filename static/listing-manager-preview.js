@@ -157,7 +157,7 @@
             body.append(text('strong', 'card-price', record.priceSgd != null ? `S$${Number(record.priceSgd).toLocaleString('en-SG')}` : record.priceText || 'Price on request'));
             const footer = document.createElement('div');
             footer.className = 'card-footer';
-            footer.append(text('span', '', `Listed by ${record.lister || 'Unassigned'}`));
+            footer.append(text('span', '', `Listed by ${record.lister || 'TBC'}`));
             const actions = document.createElement('div');
             const edit = text('button', 'text-button', 'Edit');
             edit.type = 'button';
@@ -179,12 +179,12 @@
 
     const basicFields = {
         address: 'address', district: 'districtCode', type: 'propertyType', lister: 'lister',
-        priceText: 'priceText', tenure: 'tenure', condition: 'condition', top: 'top',
+        priceText: 'priceText', tenure: 'tenure',
         facing: 'facing', developer: 'developer',
     };
     const numericFields = {price: 'priceSgd', bedrooms: 'bedrooms', bathrooms: 'bathrooms', landSize: 'landSizeSqft', builtUp: 'builtUpSqft'};
     const storyFields = {floors: 'floors', description: 'description', highlights: 'highlights',
-        schools: 'schools', transport: 'transport', floorPlanDescription: 'floorPlanDescription', videoUrl: 'videoUrl'};
+        schools: 'schools', transport: 'transport', videoUrl: 'videoUrl'};
 
     function formValues(record) {
         const editorial = record.editorial || {};
@@ -196,7 +196,6 @@
         values.highlights = (editorial.highlights || []).join('\n');
         values.schools = (editorial.schools || []).map(item => item.name + (item.distance ? ` (${item.distance})` : '')).join('\n');
         values.transport = (editorial.transport || []).map(item => item.destination || '').join('\n');
-        values.floorPlanDescription = editorial.floorPlanDescription || '';
         values.videoUrl = editorial.videoUrl || '';
         values.status = status(record);
         values.listed = String(record.listed !== false);
@@ -231,8 +230,14 @@
         for (const [field, value] of Object.entries(baseline)) {
             const input = form.elements[field];
             const string = String(value);
+            if (field === 'lister') input.querySelectorAll('option[data-legacy]').forEach(option => option.remove());
             if (input.tagName === 'SELECT' && string && !Array.from(input.options).some(option => option.value === string)) {
-                input.add(new Option(string, string));
+                const option = new Option(field === 'lister' ? `${string} (previous value)` : string, string);
+                if (field === 'lister') {
+                    option.dataset.legacy = '';
+                    option.disabled = true;
+                }
+                input.add(option);
             }
             input.value = string;
         }
@@ -255,7 +260,7 @@
         }
         for (const media of editing.imageTrash) {
             const item = document.createElement('div');
-            item.className = 'media-item';
+            item.className = 'media-trash-item';
             const image = document.createElement('img');
             image.src = media.url;
             image.alt = 'Removed listing image';
@@ -288,21 +293,25 @@
             items.forEach((media, index) => {
                 const item = document.createElement('div');
                 item.className = 'media-item';
+                const preview = document.createElement('div');
+                preview.className = 'media-preview';
                 if (media.isPdf) {
                     const link = text('a', 'media-document', 'Open PDF');
                     link.href = media.url;
                     link.target = '_blank';
                     link.rel = 'noopener noreferrer';
-                    item.append(link);
+                    preview.append(link);
                 } else {
                     const img = document.createElement('img');
                     img.src = media.url;
                     img.alt = `${isPhoto ? 'Property photo' : 'Floor plan'} ${index + 1}`;
-                    item.append(img);
+                    preview.append(img);
                 }
-                if (isPhoto && index === 0) item.append(text('span', 'media-main', 'MAIN'));
+                if (isPhoto && index === 0) preview.append(text('span', 'media-main', 'COVER PHOTO'));
+                item.append(preview);
                 const controls = document.createElement('div');
                 controls.className = 'media-controls';
+                controls.append(text('span', 'media-number', `${isPhoto ? 'Photo' : 'Plan'} ${String(index + 1).padStart(2, '0')}`));
                 for (const delta of [-1, 1]) {
                     const button = text('button', '', delta < 0 ? '←' : '→');
                     button.type = 'button';
