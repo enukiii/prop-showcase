@@ -22,21 +22,43 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn("Private Road", html)
         self.assertIn('data-live-home', html)
         self.assertIn('data-live-home-status', html)
-        self.assertIn('public-site.js?v=4', html)
+        self.assertIn('public-site.js?v=5', html)
         self.assertNotIn('data-live-page-status', html)
 
-    def test_public_shell_does_not_embed_listing_data(self):
+    def test_listing_snapshot_shows_public_listings_before_refresh(self):
+        data = {"listings": {"schemaVersion": 1, "listings": [
+            {"id": "public-home", "address": "Snapshot Road", "listed": True, "images": {}},
+            {"id": "private-home", "address": "Private Road", "listed": False, "images": {}},
+        ]}, "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
         with tempfile.TemporaryDirectory() as directory:
-            with patch.object(build_pages, "OUTPUT", Path(directory)):
-                html = build_pages.export_live_shell("/all-listings").read_text(encoding="utf-8")
-        self.assertIn("public-site.js", html)
-        self.assertIn("live-page-loader.css", html)
-        self.assertIn("Preparing your property page.", html)
-        self.assertIn('data-live-page-retry', html)
-        self.assertIn('aria-busy="true"', html)
-        self.assertNotIn("Loading page...</p>", html)
-        self.assertNotIn('data-listing-card', html)
-        self.assertNotIn("/static/img/HousesIMG/", html)
+            with patch.object(build_pages, "OUTPUT", Path(directory)), public_site.live_data(data), app.test_client() as client:
+                html = build_pages.export_snapshot_page(client, "/all-listings", refresh=True).read_text(encoding="utf-8")
+        self.assertIn("Snapshot Road", html)
+        self.assertNotIn("Private Road", html)
+        self.assertIn('data-listing-card', html)
+        self.assertIn('data-live-snapshot-status', html)
+        self.assertIn('public-site.js?v=5', html)
+        self.assertNotIn("Preparing your property page.", html)
+
+    def test_static_page_does_not_wait_for_live_api(self):
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(build_pages, "OUTPUT", Path(directory)), app.test_client() as client:
+                html = build_pages.export_snapshot_page(client, "/contact").read_text(encoding="utf-8")
+        self.assertIn("<main>", html)
+        self.assertNotIn("Preparing your property page.", html)
+        self.assertNotIn("public-site.js", html)
+
+    def test_property_snapshot_contains_details_and_refresh_hook(self):
+        data = {"listings": {"schemaVersion": 1, "listings": [
+            {"id": "public-home", "address": "Snapshot Road", "listed": True, "images": {}},
+        ]}, "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with tempfile.TemporaryDirectory() as directory:
+            with patch.object(build_pages, "OUTPUT", Path(directory)), public_site.live_data(data), app.test_client() as client:
+                html = build_pages.export_snapshot_page(client, "/property/public-home", refresh=True).read_text(encoding="utf-8")
+        self.assertIn("Snapshot Road", html)
+        self.assertIn('data-live-snapshot-status', html)
+        self.assertIn('data-live-snapshot', html)
+        self.assertNotIn("Preparing your property page.", html)
 
     def test_build_exports_manager_with_public_api_origin(self):
         with tempfile.TemporaryDirectory() as directory:

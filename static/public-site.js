@@ -2,6 +2,14 @@
     const message = document.querySelector('[data-live-page-status]');
     const home = document.querySelector('[data-live-home]');
     const homeStatus = document.querySelector('[data-live-home-status]');
+    const snapshot = document.querySelector('[data-live-snapshot]');
+    const snapshotStatus = document.querySelector('[data-live-snapshot-status]');
+    let snapshotInteracted = false;
+    if (snapshot && !snapshot.querySelector('.listing-page-grid')) {
+        for (const event of ['pointerdown', 'keydown', 'input']) {
+            document.addEventListener(event, () => { snapshotInteracted = true; }, {capture: true});
+        }
+    }
     const base = window.SITE_BASE_PATH || '';
     const apiOrigin = window.MANAGER_API_ORIGIN;
     const loadingMessage = message && message.querySelector('[data-live-page-message]');
@@ -10,6 +18,11 @@
         if (home) {
             homeStatus.hidden = false;
             console.error('Could not refresh the homepage:', text);
+            return;
+        }
+        if (snapshot) {
+            snapshotStatus.hidden = false;
+            console.error('Could not refresh the page:', text);
             return;
         }
         message.dataset.state = 'error';
@@ -37,18 +50,26 @@
     }
     const api = new URL('/api/public/page', apiOrigin);
     api.searchParams.set('path', path + url.search);
-    const refreshController = home ? new AbortController() : null;
-    const timeout = home ? window.setTimeout(() => refreshController.abort(), 15000) : null;
+    const refreshController = home || snapshot ? new AbortController() : null;
+    const timeout = refreshController ? window.setTimeout(() => refreshController.abort(), 15000) : null;
     fetch(api, {
         headers: {'Accept': 'text/html'},
         cache: 'no-store',
         ...(refreshController ? {signal: refreshController.signal} : {}),
     })
         .then(response => {
+            if (snapshot && path.startsWith('/property/') && response.status === 404) {
+                snapshot.replaceChildren();
+                const notice = document.createElement('p');
+                notice.textContent = 'This property is no longer available.';
+                snapshot.appendChild(notice);
+                return null;
+            }
             if (!response.ok) throw new Error(`The page could not be loaded (HTTP ${response.status}).`);
             return response.text();
         })
         .then(html => {
+            if (html === null) return;
             if (base) {
                 const addBase = (match, prefix, path) => (
                     path === base || path.startsWith(`${base}/`) ? match : `${prefix}${base}${path}`
@@ -94,6 +115,32 @@
                     (focusTarget || home).focus({preventScroll: true});
                 }
                 homeStatus.hidden = true;
+            } else if (snapshot) {
+                const fresh = new DOMParser().parseFromString(html, 'text/html');
+                const grid = snapshot.querySelector('.listing-page-grid');
+                if (grid) {
+                    const freshGrid = fresh.querySelector('.listing-page-grid');
+                    if (!freshGrid) throw new Error('The live listings response is invalid.');
+                    grid.replaceChildren(...freshGrid.childNodes);
+                    document.dispatchEvent(new Event('live-listings-updated'));
+                    snapshotStatus.hidden = true;
+                } else {
+                    if (!fresh.querySelector('main')) throw new Error('The live page response is invalid.');
+                    const apply = () => {
+                        document.open();
+                        document.write(html);
+                        document.close();
+                    };
+                    if (snapshotInteracted) {
+                        snapshotStatus.querySelector('span').textContent = 'Updated information is available.';
+                        const link = snapshotStatus.querySelector('a');
+                        link.textContent = 'Show updates';
+                        link.addEventListener('click', event => { event.preventDefault(); apply(); }, {once: true});
+                        snapshotStatus.hidden = false;
+                    } else {
+                        apply();
+                    }
+                }
             } else {
                 document.open();
                 document.write(html);

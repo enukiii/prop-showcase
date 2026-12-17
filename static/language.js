@@ -1,6 +1,9 @@
 (() => {
     const translations = {
         'Live listings could not be refreshed. Showing the last published version.': '无法刷新实时房源，当前显示最近发布的版本。',
+        'Updated information is available.': '有最新信息可查看。',
+        'Show updates': '查看更新',
+        'This property is no longer available.': '此房源已不再提供。',
         'Try again': '重试',
         'SS Property — Properties For Sale': 'SS Property — 新加坡房产',
         'All Listings - SS Property': '全部房源 - SS Property',

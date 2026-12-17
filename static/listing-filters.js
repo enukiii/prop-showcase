@@ -3,9 +3,7 @@
     const filterForm = document.querySelector('.listing-filters');
     if (!grid || !filterForm) return;
 
-    const cards = [...grid.querySelectorAll('[data-listing-card]')];
     const count = document.querySelector('[data-listing-count]');
-    const empty = grid.querySelector('[data-empty-results]');
     const params = new URLSearchParams(window.location.search);
     const selectedDistricts = params.getAll('district');
     const selectedTypes = params.getAll('type');
@@ -65,24 +63,29 @@
         if (selectedCount) selectedCount.textContent = `${selected.length} selected`;
     }
 
-    let visibleCount = 0;
-    for (const card of cards) {
-        const district = card.dataset.district || '';
-        const type = card.dataset.type || '';
-        const schools = (card.dataset.schools || '').split('|').map(value => value.toLowerCase());
-        const text = card.dataset.search || '';
-        const matches = (!selectedDistricts.length || selectedDistricts.includes(district))
-            && (!selectedTypes.length || selectedTypes.includes(type))
-            && (!category || card.dataset.category === category)
-            && (status !== 'resale' || card.dataset.brandNew !== 'true')
-            && (status !== 'brand-new' || card.dataset.brandNew === 'true')
-            && (!query || text.includes(query))
-            && (!school || schools.includes(school))
-            && (!mrt || (card.dataset.mrt || '').toLowerCase().includes(mrt));
-        card.hidden = !matches;
-        if (matches) visibleCount += 1;
-    }
+    const filterListings = () => {
+        let visibleCount = 0;
+        for (const card of grid.querySelectorAll('[data-listing-card]')) {
+            const district = card.dataset.district || '';
+            const type = card.dataset.type || '';
+            const schools = (card.dataset.schools || '').split('|').map(value => value.toLowerCase());
+            const text = card.dataset.search || '';
+            const matches = (!selectedDistricts.length || selectedDistricts.includes(district))
+                && (!selectedTypes.length || selectedTypes.includes(type))
+                && (!category || card.dataset.category === category)
+                && (status !== 'resale' || card.dataset.brandNew !== 'true')
+                && (status !== 'brand-new' || card.dataset.brandNew === 'true')
+                && (!query || text.includes(query))
+                && (!school || schools.includes(school))
+                && (!mrt || (card.dataset.mrt || '').toLowerCase().includes(mrt));
+            card.hidden = !matches;
+            if (matches) visibleCount += 1;
+        }
 
-    if (count) count.textContent = `${visibleCount} ${visibleCount === 1 ? 'property' : 'properties'} found`;
-    if (empty) empty.hidden = visibleCount !== 0;
+        if (count) count.textContent = `${visibleCount} ${visibleCount === 1 ? 'property' : 'properties'} found`;
+        const empty = grid.querySelector('[data-empty-results]');
+        if (empty) empty.hidden = visibleCount !== 0;
+    };
+    filterListings();
+    document.addEventListener('live-listings-updated', filterListings);
 })();

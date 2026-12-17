@@ -73,17 +73,32 @@ def export_page(client, route_path, request_path=None):
     return destination
 
 
-def export_home_page(client):
-    destination = export_page(client, "/")
+def export_snapshot_page(client, route_path, refresh=False):
+    destination = export_page(client, route_path)
+    if not refresh:
+        return destination
     html = destination.read_text(encoding="utf-8")
     scripts = add_base_path(
         '<script src="/manager/config.js" defer></script>\n'
-        '<script src="/static/public-site.js?v=4" defer></script>\n'
+        '<script src="/static/public-site.js?v=5" defer></script>\n'
     )
+    if route_path != "/":
+        html = html.replace(
+            "<main>",
+            '<main><div class="home-live-status" data-live-snapshot-status role="status" hidden>'
+            '<span>Live listings could not be refreshed. Showing the last published version.</span>'
+            ' <a href="">Try again</a></div>',
+            1,
+        )
+        html = html.replace("<main>", '<main data-live-snapshot>', 1)
     html = html.replace("</head>", scripts + "</head>", 1)
     html = re.sub(r"^[ \t]+$", "", html, flags=re.MULTILINE)
     destination.write_text(html, encoding="utf-8")
     return destination
+
+
+def export_home_page(client):
+    return export_snapshot_page(client, "/", refresh=True)
 
 
 def export_live_shell(route_path):
@@ -97,7 +112,7 @@ def export_live_shell(route_path):
 <link rel="stylesheet" href="/static/styles.css">
 <link rel="stylesheet" href="/static/live-page-loader.css?v=2">
 <script src="/manager/config.js" defer></script>
-<script src="/static/public-site.js?v=4" defer></script>
+<script src="/static/public-site.js?v=5" defer></script>
 </head><body class="live-page-loading"><main class="live-loader-page">
 <section class="live-loader-card" data-live-page-status data-state="loading" role="status" aria-live="polite" aria-busy="true">
 <div class="live-loader-brand"><span class="live-loader-monogram" aria-hidden="true">SS</span><span>SS PROPERTY</span></div>
@@ -222,20 +237,22 @@ def build():
                 continue
             if "GET" not in rule.methods:
                 continue
-            if rule.endpoint == "home":
-                written.append(export_home_page(client))
-            elif rule.endpoint == "listing_manager_preview":
+            if rule.endpoint == "listing_manager_preview":
                 with live_data(empty):
                     written.append(export_page(client, rule.rule))
             else:
-                written.append(export_live_shell(rule.rule))
+                refresh = rule.endpoint in {
+                    "home", "listings", "landed_properties", "good_class_bungalows",
+                    "launches", "for_rent", "search_by_school", "search_by_mrt",
+                }
+                written.append(export_snapshot_page(client, rule.rule, refresh=refresh))
 
         for listing in LISTINGS:
             if not listing.get("is_listed"):
                 continue
             listing_id = quote(listing["id"], safe="")
             request_path = f"/property/{listing_id}"
-            written.append(export_live_shell(request_path))
+            written.append(export_snapshot_page(client, request_path, refresh=True))
 
         written.append(export_live_shell("/property"))
         written.extend(export_manager(client))
