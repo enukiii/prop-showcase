@@ -91,6 +91,7 @@
     }
 
     function saleType(record) {
+        if (['brand-new', 'resale', 'rent'].includes(record.listingType)) return record.listingType;
         return String(record.tag || '').trim().toLowerCase() === 'brand new' ? 'brand-new' : 'resale';
     }
 
@@ -146,7 +147,7 @@
                 img.loading = 'lazy';
                 image.append(img);
             } else image.append(text('span', 'no-photo', 'No photo'));
-            const label = record.listed === false ? 'UNLISTED' : status(record).replace('unknown', 'status not set').toUpperCase();
+            const label = record.listed === false ? 'UNLISTED' : status(record) === 'sold' && saleType(record) === 'rent' ? 'RENTED' : status(record).replace('unknown', 'status not set').toUpperCase();
             image.append(text('span', status(record) === 'sold' ? 'status sold' : 'status', label));
             const body = document.createElement('div');
             body.className = 'card-body';
@@ -199,7 +200,12 @@
         values.videoUrl = editorial.videoUrl || '';
         values.status = status(record);
         values.listed = String(record.listed !== false);
+        values.listingType = saleType(record);
         return values;
+    }
+
+    function updateStatusLabel() {
+        form.elements.status.querySelector('option[value="sold"]').textContent = form.elements.listingType.value === 'rent' ? 'Rented' : 'Sold';
     }
 
     function makeMedia(record) {
@@ -220,6 +226,7 @@
         };
         editing = {id, document: data.document, revision: data.revision, imageTrash: data.imageTrash || [], restoredImages: []};
         baseline = formValues(data.document);
+        if (!id) baseline.listingType = '';
         $('[data-form-title]').textContent = id ? 'Edit listing' : 'Add a listing';
         for (const [field, value] of Object.entries(baseline)) {
             const input = form.elements[field];
@@ -229,6 +236,7 @@
             }
             input.value = string;
         }
+        updateStatusLabel();
         makeMedia(data.document);
         editing.photoBaseline = photos.map(item => item.value);
         editing.floorBaseline = floorPlans.map(item => item.value);
@@ -323,7 +331,7 @@
 
     function currentValues() {
         const values = {};
-        for (const field of [...Object.keys(basicFields), ...Object.keys(numericFields), ...Object.keys(storyFields), 'status', 'listed']) {
+        for (const field of [...Object.keys(basicFields), ...Object.keys(numericFields), ...Object.keys(storyFields), 'status', 'listed', 'listingType']) {
             values[field] = form.elements[field].value.trim();
         }
         return values;
@@ -344,6 +352,7 @@
             if (!editing.id || values[field] !== String(baseline[field])) record[key] = values[field] === '' ? null : Number(values[field]);
         }
         if (!editing.id || values.listed !== String(baseline.listed)) record.listed = values.listed === 'true';
+        if (!editing.id || values.listingType !== String(baseline.listingType)) record.listingType = values.listingType;
         if (!editing.id || values.status !== String(baseline.status)) {
             if (values.status === 'unknown') delete record.isSold;
             else record.isSold = values.status === 'sold';
@@ -578,6 +587,7 @@
     visibilityFilter.addEventListener('change', renderListings);
     marketFilter.addEventListener('change', renderListings);
     availabilityFilter.addEventListener('change', renderListings);
+    form.elements.listingType.addEventListener('change', updateStatusLabel);
     document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => { if (!saving) dialog.close(); }));
     for (const [name, items] of [['photos', () => photos], ['floorPlans', () => floorPlans]]) {
         form.elements[name].addEventListener('change', event => {

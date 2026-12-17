@@ -31,7 +31,7 @@ ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,119}$")
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
 REPOSITORY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 SUMMARY_FIELDS = ("id", "houseNumber", "address", "districtCode", "propertyType", "lister", "listed", "isSold",
-                  "images", "tenure", "priceSgd", "priceText", "tag")
+                  "images", "tenure", "priceSgd", "priceText", "tag", "listingType")
 REQUIRED_KEYS = (
     "MONGODB_URI",
     "MONGODB_DATABASE",
@@ -133,6 +133,8 @@ def validate_listing(document, require_hosted_images=False):
     listing_id = document.get("id")
     if not isinstance(listing_id, str) or not ID_PATTERN.fullmatch(listing_id):
         raise ValueError('"id" must be lowercase letters, digits and hyphens, e.g. "d10-79-hillcrest-road".')
+    if "listingType" in document and document["listingType"] not in ("brand-new", "resale", "rent"):
+        raise ValueError('"listingType" must be brand-new, resale or rent.')
     validate_json_value(document)
     images = document.get("images")
     if images is not None:

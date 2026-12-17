@@ -106,13 +106,14 @@ class ManagerApiTests(unittest.TestCase):
     def test_listing_summary_includes_tag_for_market_filters(self):
         self.login()
         cursor = self.listings.find.return_value.sort.return_value.skip.return_value
-        cursor.limit.return_value = [{"_id": "a", "_order": 1, "id": "a", "tag": "Brand new"}]
+        cursor.limit.return_value = [{"_id": "a", "_order": 1, "id": "a", "tag": "Brand new", "listingType": "rent"}]
 
         response = self.client.get("/api/listings")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.get_json()["listings"], [{"id": "a", "tag": "Brand new"}])
+        self.assertEqual(response.get_json()["listings"], [{"id": "a", "tag": "Brand new", "listingType": "rent"}])
         self.assertEqual(self.listings.find.call_args.args[1]["tag"], 1)
+        self.assertEqual(self.listings.find.call_args.args[1]["listingType"], 1)
 
     def test_listing_writes_need_header_and_valid_revision(self):
         self.login()
@@ -121,14 +122,15 @@ class ManagerApiTests(unittest.TestCase):
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "$set": 1}}, headers=AJAX).status_code, 400)
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "_order": 1}}, headers=AJAX).status_code, 400)
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "_deleted": {}}}, headers=AJAX).status_code, 400)
+        self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "listingType": "invalid"}}, headers=AJAX).status_code, 400)
         self.assertEqual(self.client.post("/api/listings", json={
             "document": {"id": "a", "images": {"landing": "landing.jpg"}}
         }, headers=AJAX).status_code, 400)
         self.listings.insert_one.assert_not_called()
 
         self.listings.find_one.return_value = {"_id": "z", "_order": 4}
-        self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "address": "A"}}, headers=AJAX).status_code, 201)
-        self.assertEqual(self.listings.insert_one.call_args.args[0], {"_id": "a", "id": "a", "address": "A", "_order": 5})
+        self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a", "address": "A", "listingType": "rent"}}, headers=AJAX).status_code, 201)
+        self.assertEqual(self.listings.insert_one.call_args.args[0], {"_id": "a", "id": "a", "address": "A", "listingType": "rent", "_order": 5})
         self.listings.insert_one.side_effect = DuplicateKeyError("duplicate")
         self.assertEqual(self.client.post("/api/listings", json={"document": {"id": "a"}}, headers=AJAX).status_code, 409)
 

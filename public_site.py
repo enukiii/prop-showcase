@@ -313,10 +313,19 @@ def load_listings():
         property_type = editorial.get("propertyType") or record.get("propertyType", "")
         condition = str(record.get("condition", "")).strip()
         tag = str(record.get("tag", "")).strip()
+        listing_type = record.get("listingType")
+        if listing_type == "rent":
+            tag = "For rent"
+        elif listing_type == "brand-new":
+            tag = "Brand new"
+        elif listing_type == "resale" and tag.casefold() == "brand new":
+            tag = ""
+        elif listing_type not in ("brand-new", "resale", "rent"):
+            listing_type = "brand-new" if tag.casefold() == "brand new" else "resale"
         lister = str(record.get("lister") or "").strip()
         agent_name = lister if lister in AGENT_WHATSAPP_NUMBERS else ""
-        is_launch = bool(record.get("isLaunch", False))
-        is_brand_new = tag.casefold() == "brand new"
+        is_launch = bool(record.get("isLaunch", False)) and record.get("listingType") not in ("resale", "rent")
+        is_brand_new = listing_type == "brand-new"
         bedrooms = _display_count(record.get("bedrooms"))
         bathrooms = _display_count(record.get("bathrooms"))
         land_size = _format_area(record.get("landSizeSqft"))
@@ -352,7 +361,7 @@ def load_listings():
             "tenure": record.get("tenure", ""),
             "price": price,
             "price_sgd": record.get("priceSgd"),
-            "price_psf": record.get("pricePerSqft") if record.get("pricePerSqft") is not None else round(record["priceSgd"] / record["landSizeSqft"]) if record.get("priceSgd") and record.get("landSizeSqft") else None,
+            "price_psf": None if listing_type == "rent" else record.get("pricePerSqft") if record.get("pricePerSqft") is not None else round(record["priceSgd"] / record["landSizeSqft"]) if record.get("priceSgd") and record.get("landSizeSqft") else None,
             "details": f"{bedrooms or '—'} beds  ·  {bathrooms or '—'} baths  ·  Land {land_size}",
             "description": description,
             "description_paragraphs": description_paragraphs,
@@ -384,6 +393,7 @@ def load_listings():
             "video_url": editorial.get("videoUrl", ""),
             "is_launch": is_launch,
             "is_brand_new": is_brand_new,
+            "is_rental": listing_type == "rent",
             "is_sold": record.get("isSold") is True,
             "is_listed": record.get("listed", True) is not False,
             "image": media["image"],
@@ -570,7 +580,7 @@ def page_context(active_page, **extra):
 
 @app.context_processor
 def shared_property_context():
-    listed_properties = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_sold")]
+    listed_properties = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_sold") and not listing.get("is_rental")]
     featured_property_image = next((listing["image"] for listing in listed_properties if listing["image"]), "")
     return {"featured_listings": listed_properties, "featured_property_image": featured_property_image}
 
@@ -589,7 +599,7 @@ def listing_manager_preview():
 
 @app.route("/")
 def home():
-    available_listings = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_sold")]
+    available_listings = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_sold") and not listing.get("is_rental")]
     launch_listings = [listing for listing in available_listings if listing.get("is_launch")]
     brand_new_listings = [
         listing for listing in available_listings
@@ -641,7 +651,7 @@ def listings():
     selected_school = request.args.get("school", "").strip()
     selected_mrt = request.args.get("mrt", "").strip()
     category_types = LANDED_TYPES if selected_category == "landed" else CONDO_TYPES if selected_category == "condo" else None
-    filtered_listings = [listing for listing in LISTINGS if listing.get("is_listed") and (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_brand_new")) and (sale_status != "brand-new" or listing.get("is_brand_new")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
+    filtered_listings = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_rental") and (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_brand_new")) and (sale_status != "brand-new" or listing.get("is_brand_new")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
     return render_template("listings.html", **page_context("listings", listings=filtered_listings, districts=districts, property_types=property_types, selected_districts=selected_districts, selected_types=selected_types, selected_category=selected_category, query=query, selected_school=selected_school, selected_mrt=selected_mrt, sale_status=sale_status))
 
 
@@ -649,7 +659,7 @@ def listings():
 def landed_properties():
     landed_listings = [
         listing for listing in LISTINGS
-        if listing.get("is_listed") and listing["type"] in LANDED_TYPES
+        if listing.get("is_listed") and not listing.get("is_rental") and listing["type"] in LANDED_TYPES
     ]
     return render_template(
         "listings.html",
@@ -678,7 +688,7 @@ def landed_properties():
 def good_class_bungalows():
     gcb_listings = [
         listing for listing in LISTINGS
-        if listing.get("is_listed") and listing["type"] == "Good Class Bungalow"
+        if listing.get("is_listed") and not listing.get("is_rental") and listing["type"] == "Good Class Bungalow"
     ]
     return render_template(
         "listings.html",
@@ -707,7 +717,7 @@ def good_class_bungalows():
 def launches():
     launch_listings = [
         listing for listing in LISTINGS
-        if listing.get("is_listed") and (listing.get("is_launch") or listing.get("is_brand_new"))
+        if listing.get("is_listed") and not listing.get("is_rental") and (listing.get("is_launch") or listing.get("is_brand_new"))
     ]
     districts = SINGAPORE_DISTRICTS
     property_types = PROPERTY_TYPES
@@ -724,7 +734,17 @@ def launches():
 
 @app.route("/for-rent")
 def for_rent():
-    return render_template("listings.html", **page_context("rent", listings=[], districts=SINGAPORE_DISTRICTS, property_types=PROPERTY_TYPES, selected_districts=[], selected_types=[], query=""))
+    selected_districts = request.args.getlist("district")
+    selected_types = request.args.getlist("type")
+    query = request.args.get("q", "").strip()
+    rentals = [
+        listing for listing in LISTINGS
+        if listing.get("is_listed") and listing.get("is_rental")
+        and (not selected_districts or listing["location"] in selected_districts)
+        and (not selected_types or listing["type"] in selected_types)
+        and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold())
+    ]
+    return render_template("listings.html", **page_context("rent", listings=rentals, districts=SINGAPORE_DISTRICTS, property_types=PROPERTY_TYPES, selected_districts=selected_districts, selected_types=selected_types, query=query))
 
 
 @app.route("/search-by-school")
@@ -843,7 +863,7 @@ def property_value_calculator():
     priced_listings = [
         {**listing, "category": listing_category(listing["type"])}
         for listing in sorted(LISTINGS, key=lambda listing: parse_price(listing["price"]) or 0)
-        if parse_price(listing["price"]) and not listing.get("is_sold")
+        if parse_price(listing["price"]) and not listing.get("is_sold") and not listing.get("is_rental")
     ]
     return render_template("property_value_calculator.html", **page_context("resources", districts=SINGAPORE_DISTRICTS, psf_benchmarks=_site_json("psf_benchmarks"), listings=priced_listings, parse_price=parse_price))
 

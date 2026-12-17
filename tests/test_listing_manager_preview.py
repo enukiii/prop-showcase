@@ -56,11 +56,13 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertIn('data-market-filter', html)
         self.assertIn('value="brand-new"', html)
         self.assertIn('value="resale"', html)
+        self.assertIn('name="listingType" required', html)
+        self.assertIn('value="rent"', html)
         self.assertIn('data-availability-filter', html)
         self.assertIn('Listing agent <small>Optional</small>', html)
         self.assertIn('<option value="">Unassigned</option>', html)
         self.assertNotIn('data-publish', html)
-        self.assertIn('listing-manager-preview.js?v=10', html)
+        self.assertIn('listing-manager-preview.js?v=11', html)
         self.assertIn('listing-manager-preview.css?v=7', html)
         self.assertNotRegex(html, r'<select name="lister" required')
 
@@ -95,6 +97,50 @@ class ListingManagerPreviewTests(unittest.TestCase):
                 self.assertIn('name="robots" content="noindex, nofollow"', page.read_text(encoding="utf-8"))
                 sitemap, _ = build_pages.write_search_files([page])
                 self.assertNotIn("listing-manager-preview", sitemap.read_text(encoding="utf-8"))
+
+
+class ListingCategoryTests(unittest.TestCase):
+    def test_categories_route_listings_and_preserve_legacy_tags(self):
+        base = {"districtCode": "D10", "propertyType": "Good Class Bungalow", "listed": True, "images": {}}
+        records = [
+            {**base, "id": "new", "address": "New Road", "listingType": "brand-new"},
+            {**base, "id": "legacy", "address": "Legacy Road", "tag": "Brand new"},
+            {**base, "id": "resale", "address": "Resale Road", "listingType": "resale", "tag": "Brand new", "isLaunch": True},
+            {**base, "id": "rent", "address": "Rental Road", "listingType": "rent", "tag": "Brand new", "isLaunch": True, "priceSgd": 5000, "landSizeSqft": 1000},
+            {**base, "id": "rented", "address": "Rented Road", "listingType": "rent", "isSold": True},
+            {**base, "id": "hidden", "address": "Hidden Road", "listingType": "rent", "listed": False},
+        ]
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            sale = client.get("/all-listings").get_data(as_text=True)
+            new = client.get("/all-listings?status=brand-new").get_data(as_text=True)
+            resale = client.get("/all-listings?status=resale").get_data(as_text=True)
+            rent = client.get("/for-rent").get_data(as_text=True)
+            detail = client.get("/property/rented").get_data(as_text=True)
+            for path in ("/", "/landed-properties-for-sale", "/good-class-bungalows", "/new-launches",
+                         "/resources/property-value-calculator"):
+                with self.subTest(path=path):
+                    self.assertNotIn("/property/rent", client.get(path).get_data(as_text=True))
+            self.assertNotIn("Rental Road", client.get("/for-rent?type=Condominium").get_data(as_text=True))
+            self.assertNotIn("/property/resale", client.get("/new-launches").get_data(as_text=True))
+            self.assertNotIn("Rental Road", client.get("/resources/property-value-calculator").get_data(as_text=True))
+            normalized = {item["id"]: item for item in public_site.LISTINGS}
+
+        self.assertIn("/property/new", sale)
+        self.assertNotIn("/property/rent", sale)
+        self.assertIn("/property/new", new)
+        self.assertIn("/property/legacy", new)
+        self.assertNotIn("/property/resale", new)
+        self.assertIn("/property/resale", resale)
+        self.assertIn("/property/rent", rent)
+        self.assertNotIn("/property/hidden", rent)
+        self.assertIn('<span class="tag">For rent</span>', rent)
+        self.assertIn('<span class="sold-stamp">Rented</span>', rent)
+        self.assertIn("<span>Rented</span>", detail)
+        self.assertIn('href="/for-rent"', detail)
+        self.assertIsNone(normalized["rent"]["price_psf"])
+        self.assertEqual(normalized["resale"]["tag"], "")
 
 
 class SoldListingTests(unittest.TestCase):
