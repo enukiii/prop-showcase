@@ -463,7 +463,35 @@
 
     async function prepareImage(file) {
         if (file.type === 'image/gif') return file;
-        const bitmap = await createImageBitmap(file);
+        let bitmap;
+        if (typeof createImageBitmap === 'function') {
+            try {
+                bitmap = await createImageBitmap(file);
+            } catch (error) {
+                console.warn(`Could not decode ${file.name} with createImageBitmap; trying the browser image decoder.`);
+            }
+        }
+        if (!bitmap) {
+            const url = URL.createObjectURL(file);
+            try {
+                bitmap = await new Promise((resolve, reject) => {
+                    const image = new Image();
+                    image.onload = () => resolve(image);
+                    image.onerror = () => reject(new Error('Image decoder failed.'));
+                    image.src = url;
+                });
+            } catch (error) {
+                const supported = /^(image\/(jpeg|png|webp|gif))$/i.test(file.type)
+                    || (!file.type && /\.(jpe?g|png|webp|gif)$/i.test(file.name));
+                if (!supported || file.size > 10 * 1024 * 1024) {
+                    throw new Error(`Could not read ${file.name}. Use a valid JPG, PNG, WebP or GIF under 10 MB.`);
+                }
+                $('[data-editor-message]').textContent = `Could not optimize ${file.name}; uploading the original for validation.`;
+                return file;
+            } finally {
+                URL.revokeObjectURL(url);
+            }
+        }
         try {
             const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
             if (scale === 1 && file.size <= 2 * 1024 * 1024) return file;
@@ -480,7 +508,7 @@
                 ? new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', {type: 'image/jpeg'})
                 : file;
         } finally {
-            bitmap.close();
+            if (typeof bitmap.close === 'function') bitmap.close();
         }
     }
 

@@ -174,7 +174,7 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn('name="condition"', html)
         self.assertNotIn('name="top"', html)
         self.assertNotIn('name="floorPlanDescription"', html)
-        self.assertIn('listing-manager-preview.js?v=18', html)
+        self.assertIn('listing-manager-preview.js?v=19', html)
         self.assertIn('listing-manager-preview.css?v=11', html)
         self.assertIn('data-filter-form', html)
         self.assertIn('data-reference-rows', html)

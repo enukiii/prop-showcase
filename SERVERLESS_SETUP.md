@@ -145,6 +145,8 @@ removing generated pages for listings no longer public.
 5. New photos: in the manager, open a listing, select photos, then **Save listing**.
    The browser uploads straight to Cloudinary using a signature from the login-protected `/api/images/sign`;
    the API secret never leaves the server. Each image can be up to 10 MB (jpg, png, webp, gif).
+   If the browser cannot decode an image for resizing, it sends the original within the same size limit;
+   Cloudinary may still reject an invalid or unsupported file.
    Use the image's **Remove** control, then save, to move it to that listing's **Recently removed images**.
    To restore it within 30 days, open the listing, choose **Restore**, and save. Removed images are
    retained while another listing or an unexpired trash entry references the same Cloudinary asset.
