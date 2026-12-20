@@ -34,8 +34,24 @@ Set these as Vercel environment variables (see `.env.example`):
 | `MANAGER_ALLOWED_ORIGIN` | Exact HTTPS origin of GitHub Pages, e.g. `https://ssproperty.sg`, with no path or trailing slash |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | The Cloudinary account and API key used for listing images; the key needs upload and deletion permissions |
 | `CRON_SECRET` | A separate random string, 32+ chars, authorizing the daily cleanup cron |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM` | Mail server used for email verification and login codes (port 465 uses SSL, others STARTTLS) |
 | `MONGODB_IMAGE_STATE_COLLECTION` | Optional; defaults to `manager_image_state`, a distinct collection for image-cleanup state |
 | `GITHUB_DISPATCH_TOKEN`, `GITHUB_REPOSITORY` | Optional, for the Publish button: fine-grained token with Actions read/write on the public-site repository, and its `owner/repo` (for example `enukiii/prop-showcase`) |
+
+### First login with the default password
+
+An account that signs in with `Password1234` is forced to (1) choose a new password, then (2) verify an email
+address with a 6-digit code (valid 10 minutes, 5 attempts). Until both steps finish, every listing and data
+endpoint returns 403. The verified email is stored on the user as `email` / `email_verified`.
+Without working SMTP settings step 2 cannot complete, so configure them before using the default password.
+
+### Email two-factor login
+
+Admins with a verified email receive a six-digit code after entering their password. They must enter it within
+10 minutes; each code is single-use and allows five attempts. Existing sessions for these accounts must sign
+in again. Accounts without a verified email continue to use their existing password-only login and are not
+protected by 2FA. SMTP must be working or verified accounts cannot sign in. Email access is required; contact
+an administrator if the verified mailbox is unavailable.
 
 Generate secrets with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 All configured collections must be different. MongoDB must support transactions (an Atlas

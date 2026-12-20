@@ -7,16 +7,19 @@ import math
 import os
 import re
 import secrets
+import smtplib
+import ssl
 import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from functools import wraps
 from urllib.parse import urlsplit
 
 from bson import BSON
 from bson.errors import BSONError
-from flask import Flask, abort, jsonify, request
+from flask import Flask, abort, g, jsonify, request
 from itsdangerous import BadData, URLSafeTimedSerializer
 from pymongo import MongoClient, ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
@@ -26,6 +29,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from image_trash import IMAGE_KEYS, TRASH_DAYS, ImageTrash
 
 SESSION_SECONDS = 8 * 3600
+DEFAULT_PASSWORD = "Password1234"
+CODE_MINUTES = 10
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 SITE_DATA_NAMES = ("schools", "mrt_lines", "psf_benchmarks")
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]{0,119}$")
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
@@ -54,6 +60,11 @@ OPTIONAL_KEYS = (
     "MONGODB_IMAGE_STATE_COLLECTION",
     "CRON_SECRET",
     "MANAGER_ALLOWED_ORIGIN",
+    "SMTP_HOST",
+    "SMTP_PORT",
+    "SMTP_USERNAME",
+    "SMTP_PASSWORD",
+    "SMTP_FROM",
 )
 IMAGE_FORMATS = "jpg,jpeg,png,webp,gif"
 HOSTED_IMAGE_PATTERN = re.compile(r"^https://res\.cloudinary\.com/[A-Za-z0-9_-]+/image/upload/[A-Za-z0-9_,./%-]+$")
@@ -220,7 +231,7 @@ def create_app(test_config=None):
             return None
         return data
 
-    def current_user():
+    def current_account():
         data = session_data()
         if data is None:
             return None
@@ -231,17 +242,35 @@ def create_app(test_config=None):
         password_hash = user.get("password_hash") if user else None
         if not isinstance(password_hash, str) or not hmac.compare_digest(fingerprint(password_hash), str(data.get("p", ""))):
             return None
-        return username
+        if user.get("email_verified") is True:
+            email = user.get("email")
+            if not isinstance(email, str) or not email or not hmac.compare_digest(fingerprint(email), str(data.get("m", ""))):
+                return None
+        return user
 
-    def protected(view):
-        @wraps(view)
-        def wrapped(*args, **kwargs):
-            if request.method not in ("GET", "HEAD"):
-                require_ajax()
-            if current_user() is None:
-                return jsonify(error="Authentication required."), 401
-            return view(*args, **kwargs)
-        return wrapped
+    def current_user():
+        user = current_account()
+        return user["username"] if user else None
+
+    def guard(allow_setup):
+        def decorator(view):
+            @wraps(view)
+            def wrapped(*args, **kwargs):
+                if request.method not in ("GET", "HEAD"):
+                    require_ajax()
+                user = current_account()
+                if user is None:
+                    return jsonify(error="Authentication required."), 401
+                stage = setup_stage(user)
+                if stage and not allow_setup:
+                    return jsonify(error="Finish your account setup first.", setup=stage), 403
+                g.account = user
+                return view(*args, **kwargs)
+            return wrapped
+        return decorator
+
+    protected = guard(False)
+    setup_ok = guard(True)
 
     def limited(kind, value, maximum):
         bucket = int(time.time()) // 300
@@ -300,14 +329,184 @@ def create_app(test_config=None):
             valid = False
         if not (user and valid):
             return failure
-        token = serializer.dumps({"u": username, "p": fingerprint(password_hash), "j": secrets.token_urlsafe(24)})
+        if hmac.compare_digest(password.encode(), DEFAULT_PASSWORD.encode()):
+            users.update_one({"username": username}, {"$set": {"must_change_password": True, "setup_required": True}})
+            user = {**user, "must_change_password": True, "setup_required": True}
+        if user.get("email_verified") is True:
+            email = user.get("email")
+            if not isinstance(email, str) or not EMAIL_PATTERN.fullmatch(email):
+                abort(503, "The account's verified email address is invalid. Contact an administrator.")
+            if limited("login-code", username, 5):
+                abort(429, "Too many verification requests. Please try again later.")
+            challenge = secrets.token_urlsafe(32)
+            code = f"{secrets.randbelow(10 ** 6):06d}"
+            challenge_id = f"login-code:{challenge}"
+            limits.insert_one({
+                "_id": challenge_id, "username": username, "password_fingerprint": fingerprint(password_hash),
+                "email": email, "code_hash": hash_code(challenge_id, code), "attempts": 0,
+                "expires_at": datetime.now(timezone.utc) + timedelta(minutes=CODE_MINUTES),
+            })
+            try:
+                send_code(email, code)
+            except (OSError, smtplib.SMTPException, ValueError, RuntimeError) as error:
+                limits.delete_one({"_id": challenge_id})
+                app.logger.error("Login verification email failed: %s", type(error).__name__)
+                abort(503, "The verification email could not be sent. Please try again later.")
+            return jsonify(two_factor_required=True, challenge=challenge)
+        return session_response(username, password_hash, setup_stage(user))
+
+    def setup_stage(user):
+        if user.get("must_change_password"):
+            return "password"
+        if user.get("setup_required") and not user.get("email_verified"):
+            return "email"
+        return None
+
+    def session_response(username, password_hash, stage, verified_email=None):
+        data = {"u": username, "p": fingerprint(password_hash), "j": secrets.token_urlsafe(24)}
+        if verified_email:
+            data["m"] = fingerprint(verified_email)
+        token = serializer.dumps(data)
         if config.get("MANAGER_ALLOWED_ORIGIN") and request.headers.get("Origin") == config["MANAGER_ALLOWED_ORIGIN"]:
-            return jsonify(username=username, token=token)
-        response = jsonify(username=username)
+            return jsonify(username=username, token=token, setup=stage)
+        response = jsonify(username=username, setup=stage)
         response.set_cookie(
             cookie_name, token, max_age=SESSION_SECONDS, httponly=True, secure=secure_cookie, samesite="Strict", path="/"
         )
         return response
+
+    def hash_code(username, code):
+        return hmac.new(config["MANAGER_SECRET_KEY"].encode(), f"{username}:{code}".encode(), hashlib.sha256).hexdigest()
+
+    def send_code(address, code):
+        host = config.get("SMTP_HOST")
+        sender = config.get("SMTP_FROM")
+        if not host or not sender:
+            raise RuntimeError("SMTP is not configured")
+        message = EmailMessage()
+        message["Subject"] = "Your SS Property verification code"
+        message["From"] = sender
+        message["To"] = address
+        message.set_content(f"Your verification code is {code}. It expires in {CODE_MINUTES} minutes.")
+        port = int(config.get("SMTP_PORT") or 587)
+        context = ssl.create_default_context()
+        smtp = smtplib.SMTP_SSL(host, port, timeout=10, context=context) if port == 465 else smtplib.SMTP(host, port, timeout=10)
+        with smtp:
+            if port != 465:
+                smtp.starttls(context=context)
+            if config.get("SMTP_USERNAME"):
+                smtp.login(config["SMTP_USERNAME"], config.get("SMTP_PASSWORD") or "")
+            smtp.send_message(message)
+
+    @app.post("/api/login/verify")
+    def verify_login():
+        require_ajax()
+        body = json_body()
+        challenge, code = body.get("challenge"), body.get("code")
+        if (not isinstance(challenge, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", challenge)
+                or not isinstance(code, str) or not re.fullmatch(r"[0-9]{6}", code)):
+            abort(400, "Invalid verification code or challenge.")
+        if limited("login-code-ip", client_ip(), 60):
+            abort(429, "Too many attempts. Please try again later.")
+        challenge_id = f"login-code:{challenge}"
+        now = datetime.now(timezone.utc)
+        pending = limits.find_one_and_update(
+            {"_id": challenge_id, "expires_at": {"$gt": now}, "attempts": {"$lt": 5}},
+            {"$inc": {"attempts": 1}}, return_document=ReturnDocument.AFTER,
+        )
+        if not pending or not hmac.compare_digest(hash_code(challenge_id, code), pending["code_hash"]):
+            abort(400, "Invalid or expired code. Sign in again if you have used all attempts.")
+        consumed = limits.find_one_and_delete({
+            "_id": challenge_id, "code_hash": pending["code_hash"], "expires_at": {"$gt": datetime.now(timezone.utc)},
+        })
+        if not consumed:
+            abort(400, "This code has already been used or expired. Sign in again.")
+        user = users.find_one({"username": pending["username"], "enabled": True})
+        if (not user or user.get("email_verified") is not True or user.get("email") != pending["email"]
+                or not isinstance(user.get("password_hash"), str)
+                or not hmac.compare_digest(fingerprint(user["password_hash"]), pending["password_fingerprint"])):
+            abort(400, "The account changed. Please sign in again.")
+        return session_response(user["username"], user["password_hash"], setup_stage(user), user["email"])
+
+    @app.post("/api/account/password")
+    @setup_ok
+    def change_password():
+        body = json_body()
+        username = g.account["username"]
+        current, new = body.get("current_password"), body.get("new_password")
+        if limited("password", username, 10):
+            abort(429, "Too many attempts. Please try again later.")
+        if not isinstance(current, str) or not isinstance(new, str):
+            abort(400, "Enter your current and new passwords.")
+        try:
+            current_ok = check_password_hash(g.account["password_hash"], current)
+        except ValueError:
+            current_ok = False
+        if not current_ok:
+            abort(403, "Your current password is incorrect.")
+        if not 12 <= len(new) <= 1024:
+            abort(400, "The new password must be between 12 and 1024 characters.")
+        if new == DEFAULT_PASSWORD or new == current:
+            abort(400, "Choose a password different from your current and default passwords.")
+        password_hash = generate_password_hash(new)
+        users.update_one(
+            {"username": username},
+            {"$set": {"password_hash": password_hash, "password_changed_at": datetime.now(timezone.utc)},
+             "$unset": {"must_change_password": ""}},
+        )
+        stage = setup_stage({**g.account, "must_change_password": False})
+        return session_response(username, password_hash, stage, g.account.get("email") if g.account.get("email_verified") is True else None)
+
+    @app.post("/api/account/email")
+    @setup_ok
+    def start_email_verification():
+        body = json_body()
+        username = g.account["username"]
+        if setup_stage(g.account) != "email":
+            abort(403, "Change your password before verifying an email address.")
+        address = body.get("email")
+        if not isinstance(address, str) or len(address.strip()) > 254 or not EMAIL_PATTERN.fullmatch(address.strip()):
+            abort(400, "Enter a valid email address.")
+        if limited("email", username, 5):
+            abort(429, "Too many attempts. Please try again later.")
+        address = address.strip().lower()
+        code = f"{secrets.randbelow(10 ** 6):06d}"
+        users.update_one({"username": username}, {"$set": {"email_pending": {
+            "email": address, "code_hash": hash_code(username, code), "attempts": 0,
+            "expires_at": datetime.now(timezone.utc) + timedelta(minutes=CODE_MINUTES),
+        }}})
+        try:
+            send_code(address, code)
+        except Exception as error:
+            app.logger.error("Verification email failed: %s", type(error).__name__)
+            users.update_one({"username": username}, {"$unset": {"email_pending": ""}})
+            abort(503, "The verification email could not be sent. Check the SMTP settings.")
+        return jsonify(ok=True, email=address)
+
+    @app.post("/api/account/email/verify")
+    @setup_ok
+    def verify_email():
+        body = json_body()
+        username = g.account["username"]
+        code = body.get("code")
+        pending = g.account.get("email_pending")
+        if setup_stage(g.account) != "email" or not isinstance(pending, dict):
+            abort(400, "Request a verification code first.")
+        expires = pending.get("expires_at")
+        if expires is not None and expires.tzinfo is None:
+            expires = expires.replace(tzinfo=timezone.utc)
+        if not expires or expires < datetime.now(timezone.utc) or pending.get("attempts", 0) >= 5:
+            users.update_one({"username": username}, {"$unset": {"email_pending": ""}})
+            abort(400, "That code has expired. Request a new one.")
+        if not isinstance(code, str) or not hmac.compare_digest(hash_code(username, code.strip()), str(pending.get("code_hash"))):
+            users.update_one({"username": username}, {"$inc": {"email_pending.attempts": 1}})
+            abort(400, "That code is incorrect.")
+        users.update_one(
+            {"username": username},
+            {"$set": {"email": pending["email"], "email_verified": True, "email_verified_at": datetime.now(timezone.utc)},
+             "$unset": {"email_pending": "", "setup_required": ""}},
+        )
+        return session_response(username, g.account["password_hash"], None, pending["email"])
 
     @app.post("/api/logout")
     def logout():
@@ -324,9 +523,9 @@ def create_app(test_config=None):
         return response
 
     @app.get("/api/session")
-    @protected
+    @setup_ok
     def session_info():
-        return jsonify(username=current_user())
+        return jsonify(username=g.account["username"], setup=setup_stage(g.account))
 
     @app.get("/api/listings")
     @protected

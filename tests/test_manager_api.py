@@ -394,6 +394,149 @@ class ManagerApiTests(unittest.TestCase):
         self.assertEqual(restored.status_code, 200)
         self.assertNotIn("_image_trash", self.listings.replace_one.call_args.args[1])
 
+    def test_default_password_forces_password_change_and_email_verification(self):
+        self.user["password_hash"] = generate_password_hash("Password1234")
+
+        def update_one(query, update, **kwargs):
+            for key, value in update.get("$set", {}).items():
+                self.user[key] = value
+            for key in update.get("$unset", {}):
+                self.user.pop(key, None)
+            for key, value in update.get("$inc", {}).items():
+                _, attempt_key = key.split(".")
+                self.user["email_pending"][attempt_key] += value
+        self.users.update_one.side_effect = update_one
+        sent = []
+        with patch("manager_core.smtplib.SMTP") as smtp:
+            smtp.return_value.send_message.side_effect = lambda message: sent.append(message)
+            response = self.login("Password1234")
+            self.assertEqual(response.get_json()["setup"], "password")
+            self.assertEqual(self.client.get("/api/listings").status_code, 403)
+            self.assertEqual(self.client.get("/api/session").get_json()["setup"], "password")
+            self.assertEqual(self.client.post("/api/account/email", json={"email": "a@b.co"}, headers=AJAX).status_code, 403)
+            for bad in ("Password1234", "short"):
+                self.assertEqual(self.client.post("/api/account/password", json={
+                    "current_password": "Password1234", "new_password": bad}, headers=AJAX).status_code, 400)
+            self.assertEqual(self.client.post("/api/account/password", json={
+                "current_password": "wrong", "new_password": "a-brand-new-password"}, headers=AJAX).status_code, 403)
+            changed = self.client.post("/api/account/password", json={
+                "current_password": "Password1234", "new_password": "a-brand-new-password"}, headers=AJAX)
+            self.assertEqual(changed.get_json()["setup"], "email")
+            self.assertEqual(self.client.get("/api/listings").status_code, 403)
+            self.assertEqual(self.client.post("/api/account/email", json={"email": "bad"}, headers=AJAX).status_code, 400)
+            client = create_app({**self.config, "SMTP_HOST": "mail.test", "SMTP_FROM": "no-reply@test"}).test_client()
+            client.post("/api/login", json={"username": "agent", "password": "a-brand-new-password"}, headers=AJAX)
+            self.assertEqual(client.post("/api/account/email", json={"email": "Admin@Example.com"}, headers=AJAX).status_code, 200)
+            code = sent[0].get_content().split("code is ")[1][:6]
+            wrong = "000000" if code != "000000" else "111111"
+            self.assertEqual(client.post("/api/account/email/verify", json={"code": wrong}, headers=AJAX).status_code, 400)
+            self.assertEqual(client.post("/api/account/email/verify", json={"code": code}, headers=AJAX).status_code, 200)
+        self.assertEqual(self.user["email"], "admin@example.com")
+        self.assertTrue(self.user["email_verified"])
+        self.assertNotIn("setup_required", self.user)
+        self.assertIsNone(client.get("/api/session").get_json()["setup"])
+
+    def test_regular_login_skips_setup(self):
+        self.assertIsNone(self.login().get_json()["setup"])
+        self.users.update_one.assert_not_called()
+
+    def configure_login_challenges(self):
+        challenges = {}
+
+        def insert(document):
+            challenges[document["_id"]] = dict(document)
+
+        def update(query, changes, **kwargs):
+            if not query["_id"].startswith("login-code:"):
+                return {"count": 1}
+            entry = challenges.get(query["_id"])
+            if not entry or entry["expires_at"] <= query["expires_at"]["$gt"] or entry["attempts"] >= 5:
+                return None
+            entry["attempts"] += 1
+            return dict(entry)
+
+        def consume(query):
+            entry = challenges.get(query["_id"])
+            if not entry or entry["code_hash"] != query["code_hash"] or entry["expires_at"] <= query["expires_at"]["$gt"]:
+                return None
+            return challenges.pop(query["_id"])
+
+        self.limits.insert_one.side_effect = insert
+        self.limits.find_one_and_update.side_effect = update
+        self.limits.find_one_and_delete.side_effect = consume
+        self.limits.delete_one.side_effect = lambda query: challenges.pop(query["_id"], None)
+        return challenges
+
+    def test_verified_email_requires_single_use_code_and_invalidates_old_sessions(self):
+        self.login()
+        self.user.update(email="admin@example.com", email_verified=True)
+        self.assertEqual(self.client.get("/api/session").status_code, 401)
+        challenges = self.configure_login_challenges()
+        client = create_app({**self.config, "SMTP_HOST": "mail.test", "SMTP_FROM": "no-reply@test"}).test_client()
+        with patch("manager_core.smtplib.SMTP") as smtp:
+            response = client.post("/api/login", json={"username": "agent", "password": "correct-password"}, headers=AJAX)
+            self.assertTrue(response.get_json()["two_factor_required"])
+            self.assertNotIn("Set-Cookie", response.headers)
+            self.assertNotIn("token", response.get_json())
+            challenge = response.get_json()["challenge"]
+            message = smtp.return_value.send_message.call_args.args[0]
+            self.assertEqual(message["To"], "admin@example.com")
+            code = message.get_content().split("code is ")[1][:6]
+            self.assertEqual(client.get("/api/session").status_code, 401)
+            self.assertEqual(client.get("/api/listings").status_code, 401)
+            wrong = "000000" if code != "000000" else "111111"
+            self.assertEqual(client.post("/api/login/verify", json={"challenge": challenge, "code": wrong}, headers=AJAX).status_code, 400)
+            verified = client.post("/api/login/verify", json={"challenge": challenge, "code": code}, headers=AJAX)
+            self.assertEqual(verified.status_code, 200)
+            self.assertEqual(client.get("/api/session").status_code, 200)
+            self.assertEqual(client.post("/api/login/verify", json={"challenge": challenge, "code": code}, headers=AJAX).status_code, 400)
+            self.assertFalse(challenges)
+            self.user["email"] = "new@example.com"
+            self.assertEqual(client.get("/api/session").status_code, 401)
+
+    def test_login_code_limits_expiry_and_account_changes(self):
+        self.user.update(email="admin@example.com", email_verified=True)
+        challenges = self.configure_login_challenges()
+        client = create_app({**self.config, "SMTP_HOST": "mail.test", "SMTP_FROM": "no-reply@test"}).test_client()
+        with patch("manager_core.smtplib.SMTP") as smtp:
+            def start():
+                result = client.post("/api/login", json={"username": "agent", "password": "correct-password"}, headers=AJAX)
+                message = smtp.return_value.send_message.call_args.args[0]
+                return result.get_json()["challenge"], message.get_content().split("code is ")[1][:6]
+
+            challenge, code = start()
+            wrong = "000000" if code != "000000" else "111111"
+            for _ in range(5):
+                self.assertEqual(client.post("/api/login/verify", json={"challenge": challenge, "code": wrong}, headers=AJAX).status_code, 400)
+            self.assertEqual(client.post("/api/login/verify", json={"challenge": challenge, "code": code}, headers=AJAX).status_code, 400)
+            challenge, code = start()
+            challenges[f"login-code:{challenge}"]["expires_at"] = datetime.now(timezone.utc) - timedelta(seconds=1)
+            self.assertEqual(client.post("/api/login/verify", json={"challenge": challenge, "code": code}, headers=AJAX).status_code, 400)
+            challenge, code = start()
+            self.user["password_hash"] = generate_password_hash("changed-password")
+            self.assertEqual(client.post("/api/login/verify", json={"challenge": challenge, "code": code}, headers=AJAX).status_code, 400)
+            self.assertEqual(client.get("/api/session").status_code, 401)
+
+    def test_two_factor_cross_origin_and_email_failure(self):
+        self.user.update(email="admin@example.com", email_verified=True)
+        challenges = self.configure_login_challenges()
+        origin = "https://ssproperty.sg"
+        headers = {**AJAX, "Origin": origin}
+        client = create_app({**self.config, "MANAGER_ALLOWED_ORIGIN": origin, "SMTP_HOST": "mail.test",
+                             "SMTP_FROM": "no-reply@test"}).test_client(use_cookies=False)
+        with patch("manager_core.smtplib.SMTP") as smtp:
+            smtp.side_effect = OSError("connection failed")
+            self.assertEqual(client.post("/api/login", json={"username": "agent", "password": "correct-password"}, headers=headers).status_code, 503)
+            self.assertFalse(challenges)
+            smtp.side_effect = None
+            response = client.post("/api/login", json={"username": "agent", "password": "correct-password"}, headers=headers)
+            challenge = response.get_json()["challenge"]
+            code = smtp.return_value.send_message.call_args.args[0].get_content().split("code is ")[1][:6]
+            response = client.post("/api/login/verify", json={"challenge": challenge, "code": code}, headers=headers)
+            self.assertEqual(response.status_code, 200)
+            token = response.get_json()["token"]
+            self.assertEqual(client.get("/api/session", headers={**headers, "Authorization": f"Bearer {token}"}).status_code, 200)
+
     def test_configuration_fails_closed(self):
         for key, value in (("MONGODB_URI", "mongodb://REPLACE_WITH_HOST"), ("MANAGER_SECRET_KEY", "short"),
                            ("BUILD_API_TOKEN", "s" * 40), ("MONGODB_LISTINGS_COLLECTION", "users"),

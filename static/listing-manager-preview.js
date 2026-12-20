@@ -4,6 +4,7 @@
     const basePath = scriptPath.slice(0, -'/static/listing-manager-preview.js'.length);
     const apiOrigin = window.MANAGER_API_ORIGIN || window.location.origin;
     const login = $('[data-login]');
+    const setupPanel = $('[data-setup]');
     const workspace = $('[data-workspace]');
     const loading = $('[data-manager-loading]');
     const grid = $('[data-listings]');
@@ -27,6 +28,7 @@
     let referenceRows = [];
     let referenceDirty = false;
     let saving = false;
+    let loginChallenge = null;
     let appliedFilters = {query: '', district: '', visibility: '', market: '', availability: ''};
 
     function say(message) {
@@ -69,6 +71,7 @@
             sessionStorage.removeItem(tokenStorageKey);
             login.hidden = false;
             workspace.hidden = true;
+            setupPanel.hidden = true;
         }
         if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
         return data;
@@ -658,6 +661,83 @@
         return result;
     }
 
+    function showSetup(stage) {
+        login.hidden = true;
+        workspace.hidden = true;
+        setupPanel.hidden = false;
+        $('[data-setup-password]').hidden = stage !== 'password';
+        $('[data-setup-email]').hidden = stage !== 'email';
+        $('[data-setup-code]').hidden = true;
+        $('[data-setup-intro]').textContent = stage === 'password'
+            ? 'For your security, replace the default password before continuing.'
+            : 'Verify an email address to finish setting up your account.';
+    }
+
+    async function finishSetup() {
+        setupPanel.hidden = true;
+        showLoading('Loading your listings...');
+        try {
+            const districtWarning = await loadDistrictOptions();
+            await loadListings();
+            workspace.hidden = false;
+            say(districtWarning);
+        } catch (error) {
+            login.hidden = false;
+            throw error;
+        } finally { hideLoading(); }
+    }
+
+    function setupHandler(handler) {
+        return async event => {
+            event.preventDefault();
+            say('');
+            const submit = event.target.querySelector('[type=submit]');
+            submit.disabled = true;
+            try { await handler(event.target); } catch (error) { say(error.message); } finally { submit.disabled = false; }
+        };
+    }
+
+    $('[data-setup-password]').addEventListener('submit', setupHandler(async formElement => {
+        const {current, password, confirm} = formElement.elements;
+        if (password.value !== confirm.value) throw new Error('The new passwords do not match.');
+        const data = await api('POST', '/api/account/password', {current_password: current.value, new_password: password.value});
+        if (apiOrigin !== window.location.origin && typeof data.token !== 'string') throw new Error('Check MANAGER_ALLOWED_ORIGIN in Vercel.');
+        token = data.token || null;
+        if (token) sessionStorage.setItem(tokenStorageKey, token);
+        formElement.reset();
+        if (data.setup) showSetup(data.setup);
+        else await finishSetup();
+    }));
+    $('[data-setup-email]').addEventListener('submit', setupHandler(async formElement => {
+        const data = await api('POST', '/api/account/email', {email: formElement.elements.email.value});
+        formElement.hidden = true;
+        $('[data-setup-code-note]').textContent = `We sent a 6-digit code to ${data.email}. It expires in 10 minutes.`;
+        $('[data-setup-code]').hidden = false;
+    }));
+    $('[data-setup-code]').addEventListener('submit', setupHandler(async formElement => {
+        const data = await api('POST', '/api/account/email/verify', {code: formElement.elements.code.value});
+        if (apiOrigin !== window.location.origin && typeof data.token !== 'string') throw new Error('Check MANAGER_ALLOWED_ORIGIN in Vercel.');
+        token = data.token || null;
+        if (token) sessionStorage.setItem(tokenStorageKey, token);
+        formElement.reset();
+        formElement.hidden = true;
+        await finishSetup();
+    }));
+    $('[data-setup-resend]').addEventListener('click', () => {
+        $('[data-setup-code]').hidden = true;
+        $('[data-setup-email]').hidden = false;
+    });
+    $('[data-setup-logout]').addEventListener('click', async () => {
+        try {
+            await api('POST', '/api/logout');
+            token = null;
+            sessionStorage.removeItem(tokenStorageKey);
+            setupPanel.hidden = true;
+            login.hidden = false;
+            say('');
+        } catch (error) { say(error.message); }
+    });
+
     $('[data-login-form]').addEventListener('submit', async event => {
         event.preventDefault();
         say('');
@@ -666,11 +746,21 @@
         showLoading('Signing in and loading your listings...');
         try {
             const data = await api('POST', '/api/login', {username: event.target.username.value, password: event.target.password.value});
+            if (data.two_factor_required) {
+                loginChallenge = data.challenge;
+                event.target.reset();
+                event.target.hidden = true;
+                $('[data-login-code]').hidden = false;
+                login.hidden = false;
+                $('[data-login-code]').elements.code.focus();
+                return;
+            }
             if (apiOrigin !== window.location.origin && typeof data.token !== 'string') throw new Error('Check MANAGER_ALLOWED_ORIGIN in Vercel.');
             token = data.token || null;
             if (token) sessionStorage.setItem(tokenStorageKey, token);
             else sessionStorage.removeItem(tokenStorageKey);
             event.target.reset();
+            if (data.setup) { showSetup(data.setup); return; }
             const districtWarning = await loadDistrictOptions();
             await loadListings();
             workspace.hidden = false;
@@ -680,6 +770,27 @@
             workspace.hidden = true;
             say(error.message);
         } finally { hideLoading(); }
+    });
+    $('[data-login-code]').addEventListener('submit', setupHandler(async formElement => {
+        const data = await api('POST', '/api/login/verify', {challenge: loginChallenge, code: formElement.elements.code.value});
+        if (apiOrigin !== window.location.origin && typeof data.token !== 'string') throw new Error('Check MANAGER_ALLOWED_ORIGIN in Vercel.');
+        token = data.token || null;
+        if (token) sessionStorage.setItem(tokenStorageKey, token);
+        else sessionStorage.removeItem(tokenStorageKey);
+        loginChallenge = null;
+        formElement.reset();
+        formElement.hidden = true;
+        $('[data-login-form]').hidden = false;
+        login.hidden = true;
+        if (data.setup) showSetup(data.setup);
+        else await finishSetup();
+    }));
+    $('[data-login-code-cancel]').addEventListener('click', () => {
+        loginChallenge = null;
+        $('[data-login-code]').reset();
+        $('[data-login-code]').hidden = true;
+        $('[data-login-form]').hidden = false;
+        say('');
     });
     $('[data-logout]').addEventListener('click', async () => {
         try {
@@ -837,7 +948,8 @@
         }
         showLoading('Checking your secure session and loading listings...');
         try {
-            await api('GET', '/api/session');
+            const session = await api('GET', '/api/session');
+            if (session.setup) { showSetup(session.setup); return; }
             const districtWarning = await loadDistrictOptions();
             await loadListings();
             login.hidden = true;

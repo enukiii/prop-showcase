@@ -66,7 +66,10 @@
 .property-portal .manager-login-card .manager-button { align-items: center; display: flex; font-size: 13px; justify-content: space-between; min-height: 50px; width: 100%; }
 .property-portal .manager-login-card .manager-button span { font-size: 18px; }
 .property-portal .manager-login-note { border-top: 1px solid var(--manager-line); color: var(--manager-muted); font-size: 11px; margin: 26px 0 0; padding-top: 20px; }
-.property-portal .manager-login:not([hidden]) + [data-message]:not(:empty) { color: #f0c5b9; font-size: 13px; line-height: 1.5; margin: 16px auto 0; max-width: 440px; }
+.property-portal .manager-login:not([hidden]) ~ [data-message]:not(:empty) { color: #f0c5b9; font-size: 13px; line-height: 1.5; margin: 16px auto 0; max-width: 440px; }
+.property-portal .manager-login-card [hidden] { display: none; }
+.property-portal .manager-setup .manager-login-card > .manager-button { margin-top: 20px; }
+.property-portal .manager-setup [data-setup-intro] { color: var(--manager-muted); font-size: 15px; line-height: 1.8; margin: 0; max-width: 390px; }
 
 .property-portal .preview-notice {
     align-items: baseline;
