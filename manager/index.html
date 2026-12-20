@@ -87,9 +87,9 @@
     
     <meta name="robots" content="noindex, nofollow">
     <link rel="stylesheet" href="/static/live-page-loader.css?v=2">
-    <link rel="stylesheet" href="/static/listing-manager-preview.css?v=10">
+    <link rel="stylesheet" href="/static/listing-manager-preview.css?v=11">
     <script src="../manager/config.js" defer></script>
-    <script id="listing-manager-script" src="/static/listing-manager-preview.js?v=16" defer></script>
+    <script id="listing-manager-script" src="/static/listing-manager-preview.js?v=18" defer></script>
 
 </head>
 <body class="property-portal">
@@ -387,7 +387,47 @@
                     <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
                     <button class="manager-button manager-button-primary" type="submit">Log in <span aria-hidden="true">→</span></button>
                 </form>
+                <form data-login-code hidden>
+                    <p class="manager-login-description">Enter the 6-digit code sent to your verified email. It expires in 10 minutes.</p>
+                    <label>Verification code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
+                    <button class="manager-button manager-button-primary" type="submit">Verify and log in <span aria-hidden="true">→</span></button>
+                    <button class="manager-button manager-button-secondary" type="button" data-login-code-cancel>Back to login</button>
+                </form>
                 <p class="manager-login-note">For SS Property team members.</p>
+            </div>
+        </section>
+        <section data-setup hidden class="manager-login manager-setup" aria-labelledby="manager-setup-title">
+            <div class="manager-login-intro">
+                <p class="eyebrow">SS PROPERTY / ACCOUNT SETUP</p>
+                <h1 id="manager-setup-title">Secure your<br><em>account.</em></h1>
+                <p data-setup-intro></p>
+            </div>
+            <div class="manager-login-card">
+                <form data-setup-password hidden>
+                    <p class="eyebrow">STEP 1 OF 2</p>
+                    <h2>Change your password.</h2>
+                    <p class="manager-login-description">You signed in with the default password. Choose a new one (at least 12 characters).</p>
+                    <label>Current password <input name="current" type="password" autocomplete="current-password" required></label>
+                    <label>New password <input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+                    <label>Confirm new password <input name="confirm" type="password" autocomplete="new-password" minlength="12" required></label>
+                    <button class="manager-button manager-button-primary" type="submit">Change password <span aria-hidden="true">→</span></button>
+                </form>
+                <form data-setup-email hidden>
+                    <p class="eyebrow">STEP 2 OF 2</p>
+                    <h2>Verify your email.</h2>
+                    <p class="manager-login-description">This email will be used for two-factor authentication. We will send you a 6-digit code.</p>
+                    <label>Email address <input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+                    <button class="manager-button manager-button-primary" type="submit">Send code <span aria-hidden="true">→</span></button>
+                </form>
+                <form data-setup-code hidden>
+                    <p class="eyebrow">STEP 2 OF 2</p>
+                    <h2>Enter your code.</h2>
+                    <p class="manager-login-description" data-setup-code-note></p>
+                    <label>Verification code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
+                    <button class="manager-button manager-button-primary" type="submit">Verify email <span aria-hidden="true">→</span></button>
+                    <button class="manager-button manager-button-secondary" type="button" data-setup-resend>Use a different email</button>
+                </form>
+                <button class="manager-button manager-button-secondary" type="button" data-setup-logout>Log out</button>
             </div>
         </section>
         <p data-message role="status" aria-live="polite"></p>
