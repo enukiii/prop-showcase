@@ -19,12 +19,10 @@ privacy-policy/index.html
 property/d10-1-tan-boon-chong-ave/index.html
 property/d10-18-robin-close/index.html
 property/d10-18a-berrima-road/index.html
-property/d10-1a-keng-chin-road/index.html
 property/d10-1a-tan-boon-chong-ave/index.html
 property/d10-2-jalan-elok/index.html
 property/d10-2-tan-sim-boh-road/index.html
 property/d10-21a-tan-sim-boh-road/index.html
-property/d10-24-namly-drive/index.html
 property/d10-25-namly-rise/index.html
 property/d10-28-sian-tuan/index.html
 property/d10-2a-2b-tan-sim-boh-road/index.html
