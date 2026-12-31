@@ -565,8 +565,7 @@
     const count = gallery.querySelector('.gallery-count');
     let index = 0;
     const syncControls = () => {
-        const isMobile = window.innerWidth <= 700;
-        const showControls = slides.length > 1 && isMobile;
+        const showControls = slides.length > 1;
         prev?.style.setProperty('display', showControls ? 'flex' : 'none');
         next?.style.setProperty('display', showControls ? 'flex' : 'none');
         count?.style.setProperty('display', showControls ? 'block' : 'none');
@@ -583,7 +582,6 @@
     gallery.addEventListener('touchstart', event => { startX = event.touches[0].clientX; }, {passive: true});
     gallery.addEventListener('touchend', event => { const distance = event.changedTouches[0].clientX - startX; if (Math.abs(distance) > 40) show(index + (distance < 0 ? 1 : -1)); }, {passive: true});
     syncControls();
-    window.addEventListener('resize', syncControls);
 })();
 (() => {
     const form = document.querySelector('[data-enquiry-form]');
