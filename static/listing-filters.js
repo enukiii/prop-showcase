@@ -64,8 +64,19 @@
     }
 
     const filterListings = () => {
+        const cards = [...grid.querySelectorAll('[data-listing-card]')];
+        cards.sort((a, b) => {
+            const soldOrder = Number(!!a.querySelector('.sold-stamp')) - Number(!!b.querySelector('.sold-stamp'));
+            if (soldOrder) return soldOrder;
+            const aName = a.querySelector('h3').textContent.trim().toLowerCase();
+            const bName = b.querySelector('h3').textContent.trim().toLowerCase();
+            return aName < bName ? -1 : aName > bName ? 1 : 0;
+        });
+        const empty = grid.querySelector('[data-empty-results]');
+        for (const card of cards) grid.insertBefore(card, empty);
+
         let visibleCount = 0;
-        for (const card of grid.querySelectorAll('[data-listing-card]')) {
+        for (const card of cards) {
             const district = card.dataset.district || '';
             const type = card.dataset.type || '';
             const schools = (card.dataset.schools || '').split('|').map(value => value.toLowerCase());
@@ -83,7 +94,6 @@
         }
 
         if (count) count.textContent = `${visibleCount} ${visibleCount === 1 ? 'property' : 'properties'} found`;
-        const empty = grid.querySelector('[data-empty-results]');
         if (empty) empty.hidden = visibleCount !== 0;
     };
     filterListings();
