@@ -359,7 +359,7 @@
     <main data-live-snapshot><div class="home-live-status" data-live-snapshot-status role="status" hidden><span>Live listings could not be refreshed. Showing the last published version.</span> <a href="">Try again</a></div>
 <section class="property-detail-page">
     <a class="back-link" href="/all-listings/">← Back to properties</a>
-    <div class="property-gallery" data-gallery>
+    <div class="property-gallery">
 
             <div class="gallery-slide wireframe-image active" style="background-image: url('https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258740/listings/d19-24-jalan-labu-manis/landing-91150680eca01563ca87d6ca0a2c5f115ee14566ddab6958dadf840fe189309d.png');"></div>
 
@@ -368,7 +368,6 @@
         <button class="property-share-button" type="button" data-share-property data-share-title="Jalan Labu Manis" aria-label="Share Jalan Labu Manis">
             <span aria-hidden="true">↗</span> Share
         </button>
-
     </div>
     <p class="property-share-status" data-share-status role="status" aria-live="polite" aria-atomic="true"></p>
     <section class="property-overview">
@@ -410,22 +409,24 @@
         </div>
     </section>
 
-    <section class="property-interior-carousel" data-interior-carousel aria-label="Interior photographs">
-        <div class="interior-carousel-heading"><p class="eyebrow">Interior gallery</p></div>
+    <section class="property-interior-carousel" data-interior-carousel aria-label="Property photographs">
+        <div class="interior-carousel-heading"><p class="eyebrow">Photo gallery</p></div>
         <div class="interior-carousel-track">
 
-            <div class="interior-carousel-slide active"><img src="https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258695/listings/d19-24-jalan-labu-manis/interior-1-4b034cc1d2ca5f0dcb7a6890fbf010a2b626b1322a5ae6fbbab018cb3b6b7cae.jpg" alt="Interior of Jalan Labu Manis, photo 1"></div>
+            <div class="interior-carousel-slide active"><img src="https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258695/listings/d19-24-jalan-labu-manis/interior-1-4b034cc1d2ca5f0dcb7a6890fbf010a2b626b1322a5ae6fbbab018cb3b6b7cae.jpg" alt="Property photo 1 for Jalan Labu Manis"></div>
 
-            <div class="interior-carousel-slide "><img src="https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258696/listings/d19-24-jalan-labu-manis/interior-2-c98d60f2e8cc5e748923b567b054c315d9991b338984d956243e51d0f140b56f.png" alt="Interior of Jalan Labu Manis, photo 2"></div>
+            <div class="interior-carousel-slide "><img src="https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258696/listings/d19-24-jalan-labu-manis/interior-2-c98d60f2e8cc5e748923b567b054c315d9991b338984d956243e51d0f140b56f.png" alt="Property photo 2 for Jalan Labu Manis"></div>
 
-            <div class="interior-carousel-slide "><img src="https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258701/listings/d19-24-jalan-labu-manis/interior-3-67421f0d97e9b28b93eeaf872a79504b5912ff2e58b7a63689443d29fe823ac7.png" alt="Interior of Jalan Labu Manis, photo 3"></div>
+            <div class="interior-carousel-slide "><img src="https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258701/listings/d19-24-jalan-labu-manis/interior-3-67421f0d97e9b28b93eeaf872a79504b5912ff2e58b7a63689443d29fe823ac7.png" alt="Property photo 3 for Jalan Labu Manis"></div>
 
-            <div class="interior-carousel-slide "><img src="https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258697/listings/d19-24-jalan-labu-manis/interior-4-b68c4b7f2870419a15c8bbbe95c2a245eaf1b0b8fbc19969a006eb099de1deeb.png" alt="Interior of Jalan Labu Manis, photo 4"></div>
+            <div class="interior-carousel-slide "><img src="https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258697/listings/d19-24-jalan-labu-manis/interior-4-b68c4b7f2870419a15c8bbbe95c2a245eaf1b0b8fbc19969a006eb099de1deeb.png" alt="Property photo 4 for Jalan Labu Manis"></div>
 
         </div>
-        <button class="interior-carousel-arrow interior-carousel-prev" type="button" aria-label="Previous interior photo">←</button>
-        <button class="interior-carousel-arrow interior-carousel-next" type="button" aria-label="Next interior photo">→</button>
-        <div class="interior-carousel-meta"><span class="interior-carousel-count">01 / 4</span><div class="interior-carousel-dots"><button type="button" aria-label="Show interior photo 1" class="active"></button><button type="button" aria-label="Show interior photo 2" class=""></button><button type="button" aria-label="Show interior photo 3" class=""></button><button type="button" aria-label="Show interior photo 4" class=""></button></div></div>
+
+        <button class="interior-carousel-arrow interior-carousel-prev" type="button" aria-label="Previous photo">←</button>
+        <button class="interior-carousel-arrow interior-carousel-next" type="button" aria-label="Next photo">→</button>
+        <div class="interior-carousel-meta"><span class="interior-carousel-count">01 / 4</span><div class="interior-carousel-dots"><button type="button" aria-label="Show photo 1" class="active"></button><button type="button" aria-label="Show photo 2" class=""></button><button type="button" aria-label="Show photo 3" class=""></button><button type="button" aria-label="Show photo 4" class=""></button></div></div>
+
     </section>
 
 
@@ -508,6 +509,7 @@
     const carousel = document.querySelector('[data-interior-carousel]');
     if (!carousel) return;
     const slides = [...carousel.querySelectorAll('.interior-carousel-slide')];
+    if (slides.length < 2) return;
     const dots = [...carousel.querySelectorAll('.interior-carousel-dots button')];
     const count = carousel.querySelector('.interior-carousel-count');
     let index = 0;
@@ -526,34 +528,6 @@
 })();
 </script>
 <script>
-(() => {
-    const gallery = document.querySelector('[data-gallery]');
-    if (!gallery) return;
-    const slides = [...gallery.querySelectorAll('.gallery-slide')];
-    const current = gallery.querySelector('.gallery-current');
-    const prev = gallery.querySelector('.gallery-prev');
-    const next = gallery.querySelector('.gallery-next');
-    const count = gallery.querySelector('.gallery-count');
-    let index = 0;
-    const syncControls = () => {
-        const showControls = slides.length > 1;
-        prev?.style.setProperty('display', showControls ? 'flex' : 'none');
-        next?.style.setProperty('display', showControls ? 'flex' : 'none');
-        count?.style.setProperty('display', showControls ? 'block' : 'none');
-    };
-    const show = (next) => {
-        if (!slides.length) return;
-        index = (next + slides.length) % slides.length;
-        slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
-        if (current) current.textContent = String(index + 1).padStart(2, '0');
-    };
-    prev?.addEventListener('click', () => show(index - 1));
-    next?.addEventListener('click', () => show(index + 1));
-    let startX = 0;
-    gallery.addEventListener('touchstart', event => { startX = event.touches[0].clientX; }, {passive: true});
-    gallery.addEventListener('touchend', event => { const distance = event.changedTouches[0].clientX - startX; if (Math.abs(distance) > 40) show(index + (distance < 0 ? 1 : -1)); }, {passive: true});
-    syncControls();
-})();
 (() => {
     const form = document.querySelector('[data-enquiry-form]');
     if (!form) return;
