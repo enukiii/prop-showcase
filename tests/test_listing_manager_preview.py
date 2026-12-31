@@ -308,7 +308,7 @@ class SoldListingTests(unittest.TestCase):
         self.assertTrue(sold["is_brand_new"])
         self.assertEqual(sold["tag"], "Brand new")
 
-    def test_public_listing_pages_put_sold_last_without_changing_other_order(self):
+    def test_public_listing_pages_alphabetize_with_sold_last(self):
         pages = ["/all-listings", "/all-listings?status=brand-new", "/landed-properties-for-sale", "/new-launches"]
         with app.test_client() as client:
             for page in pages:
@@ -320,12 +320,43 @@ class SoldListingTests(unittest.TestCase):
                     self.assertIn("d10-7-coronation-road", ids)
                     self.assertEqual(
                         ids,
-                        [listing["id"] for listing in LISTINGS if listing["id"] in ids and not listing["is_sold"]]
-                        + [listing["id"] for listing in LISTINGS if listing["id"] in ids and listing["is_sold"]],
+                        [listing["id"] for listing in sorted(
+                            (listing for listing in LISTINGS if listing["id"] in ids),
+                            key=lambda listing: (listing["is_sold"], listing["name"].lower()),
+                        )],
                     )
                     for listing_id, card in zip(ids, cards):
                         if listing_id in sold_ids:
                             self.assertIn('<span class="sold-stamp">Sold</span>', card)
+
+    def test_live_listing_pages_sort_names_case_insensitively_with_sold_last(self):
+        base = {"districtCode": "D10", "propertyType": "Good Class Bungalow", "listed": True, "images": {}}
+        records = [
+            {**base, "id": "zebra", "address": "Zebra Road", "listingType": "brand-new"},
+            {**base, "id": "sold-z", "address": "zulu Road", "listingType": "brand-new", "isSold": True},
+            {**base, "id": "alpha", "address": "alpha Road", "listingType": "brand-new"},
+            {**base, "id": "sold-a", "address": "Amber Road", "listingType": "brand-new", "isSold": True},
+            {**base, "id": "rent-z", "address": "Zebra Rental", "listingType": "rent"},
+            {**base, "id": "rent-a", "address": "alpha Rental", "listingType": "rent"},
+            {**base, "id": "rented", "address": "Amber Rental", "listingType": "rent", "isSold": True},
+        ]
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        pages = {
+            "/all-listings": ["alpha", "zebra", "sold-a", "sold-z"],
+            "/all-listings?status=brand-new": ["alpha", "zebra", "sold-a", "sold-z"],
+            "/landed-properties-for-sale": ["alpha", "zebra", "sold-a", "sold-z"],
+            "/good-class-bungalows": ["alpha", "zebra", "sold-a", "sold-z"],
+            "/new-launches": ["alpha", "zebra", "sold-a", "sold-z"],
+            "/for-rent": ["rent-a", "rent-z", "rented"],
+        }
+        with public_site.live_data(data), app.test_client() as client:
+            for page, expected in pages.items():
+                with self.subTest(page=page):
+                    html = client.get(page).get_data(as_text=True)
+                    cards = re.findall(r'<article class="listing-card" data-listing-card\b.*?</article>', html, re.DOTALL)
+                    ids = [re.search(r'href="/property/([^"]+)"', card).group(1) for card in cards]
+                    self.assertEqual(ids, expected)
 
 
     def test_sold_detail_and_homepage_do_not_promote_it_for_sale(self):
