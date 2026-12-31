@@ -5,10 +5,8 @@
 {% block content %}
 <section class="property-detail-page">
     <a class="back-link" href="{{ url_for('for_rent' if listing.is_rental else 'listings') }}">← Back to properties</a>
-    <div class="property-gallery" data-gallery>
-        {% if gallery %}
-            {% for image in gallery %}<div class="gallery-slide wireframe-image {% if loop.first %}active{% endif %}" style="background-image: url('{{ image }}');"></div>{% endfor %}
-        {% elif listing.image %}
+    <div class="property-gallery">
+        {% if listing.image %}
             <div class="gallery-slide wireframe-image active" style="background-image: url('{{ listing.image }}');"></div>
         {% endif %}
         {% if listing.is_sold %}<span class="sold-stamp" aria-hidden="true">{{ 'Rented' if listing.is_rental else 'Sold' }}</span>{% endif %}
@@ -16,10 +14,6 @@
         <button class="property-share-button" type="button" data-share-property data-share-title="{{ listing.name }}" aria-label="Share {{ listing.name }}">
             <span aria-hidden="true">↗</span> Share
         </button>
-        {% if gallery|length > 1 %}
-        <button class="gallery-arrow gallery-prev" type="button" aria-label="Previous image">←</button><button class="gallery-arrow gallery-next" type="button" aria-label="Next image">→</button>
-        <div class="gallery-count"><span class="gallery-current">01</span> / {{ gallery|length }}</div>
-        {% endif %}
     </div>
     <p class="property-share-status" data-share-status role="status" aria-live="polite" aria-atomic="true"></p>
     <section class="property-overview">
@@ -60,17 +54,19 @@
             {% if listing.note %}<small class="property-note">{{ listing.note }}</small>{% endif %}
         </div>
     </section>
-    {% if listing.interior_images %}
-    <section class="property-interior-carousel" data-interior-carousel aria-label="Interior photographs">
-        <div class="interior-carousel-heading"><p class="eyebrow">Interior gallery</p></div>
+    {% if photos %}
+    <section class="property-interior-carousel" data-interior-carousel aria-label="Property photographs">
+        <div class="interior-carousel-heading"><p class="eyebrow">Photo gallery</p></div>
         <div class="interior-carousel-track">
-            {% for image in listing.interior_images %}
-            <div class="interior-carousel-slide {% if loop.first %}active{% endif %}"><img src="{{ image }}" alt="Interior of {{ listing.name }}, photo {{ loop.index }}"></div>
+            {% for image in photos %}
+            <div class="interior-carousel-slide {% if loop.first %}active{% endif %}"><img src="{{ image }}" alt="Property photo {{ loop.index }} for {{ listing.name }}"></div>
             {% endfor %}
         </div>
-        <button class="interior-carousel-arrow interior-carousel-prev" type="button" aria-label="Previous interior photo">←</button>
-        <button class="interior-carousel-arrow interior-carousel-next" type="button" aria-label="Next interior photo">→</button>
-        <div class="interior-carousel-meta"><span class="interior-carousel-count">01 / {{ listing.interior_images|length }}</span><div class="interior-carousel-dots">{% for image in listing.interior_images %}<button type="button" aria-label="Show interior photo {{ loop.index }}" class="{% if loop.first %}active{% endif %}"></button>{% endfor %}</div></div>
+        {% if photos|length > 1 %}
+        <button class="interior-carousel-arrow interior-carousel-prev" type="button" aria-label="Previous photo">←</button>
+        <button class="interior-carousel-arrow interior-carousel-next" type="button" aria-label="Next photo">→</button>
+        <div class="interior-carousel-meta"><span class="interior-carousel-count">01 / {{ photos|length }}</span><div class="interior-carousel-dots">{% for image in photos %}<button type="button" aria-label="Show photo {{ loop.index }}" class="{% if loop.first %}active{% endif %}"></button>{% endfor %}</div></div>
+        {% endif %}
     </section>
     {% endif %}
     {% if listing.floor_plan_images %}
@@ -174,6 +170,7 @@
     const carousel = document.querySelector('[data-interior-carousel]');
     if (!carousel) return;
     const slides = [...carousel.querySelectorAll('.interior-carousel-slide')];
+    if (slides.length < 2) return;
     const dots = [...carousel.querySelectorAll('.interior-carousel-dots button')];
     const count = carousel.querySelector('.interior-carousel-count');
     let index = 0;
@@ -192,34 +189,6 @@
 })();
 </script>
 <script>
-(() => {
-    const gallery = document.querySelector('[data-gallery]');
-    if (!gallery) return;
-    const slides = [...gallery.querySelectorAll('.gallery-slide')];
-    const current = gallery.querySelector('.gallery-current');
-    const prev = gallery.querySelector('.gallery-prev');
-    const next = gallery.querySelector('.gallery-next');
-    const count = gallery.querySelector('.gallery-count');
-    let index = 0;
-    const syncControls = () => {
-        const showControls = slides.length > 1;
-        prev?.style.setProperty('display', showControls ? 'flex' : 'none');
-        next?.style.setProperty('display', showControls ? 'flex' : 'none');
-        count?.style.setProperty('display', showControls ? 'block' : 'none');
-    };
-    const show = (next) => {
-        if (!slides.length) return;
-        index = (next + slides.length) % slides.length;
-        slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
-        if (current) current.textContent = String(index + 1).padStart(2, '0');
-    };
-    prev?.addEventListener('click', () => show(index - 1));
-    next?.addEventListener('click', () => show(index + 1));
-    let startX = 0;
-    gallery.addEventListener('touchstart', event => { startX = event.touches[0].clientX; }, {passive: true});
-    gallery.addEventListener('touchend', event => { const distance = event.changedTouches[0].clientX - startX; if (Math.abs(distance) > 40) show(index + (distance < 0 ? 1 : -1)); }, {passive: true});
-    syncControls();
-})();
 (() => {
     const form = document.querySelector('[data-enquiry-form]');
     if (!form) return;

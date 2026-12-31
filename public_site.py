@@ -774,7 +774,10 @@ def property_detail(property_name):
     listing = next((item for item in LISTINGS if item.get("is_listed") and (item["id"] == property_name or item["name"] == property_name)), None)
     if listing is None:
         return "Property not found", 404
-    gallery = listing.get("gallery", [])
+    photos = list(dict.fromkeys(
+        image for image in [*listing.get("gallery", []), *listing.get("interior_images", [])]
+        if image != listing.get("image")
+    ))
     listing_url = f"{SITE_URL}/property/{quote(listing['id'], safe='')}/"
     absolute_image = ""
     if listing.get("image"):
@@ -784,7 +787,7 @@ def property_detail(property_name):
         **page_context(
             "listings",
             listing=listing,
-            gallery=gallery,
+            photos=photos,
             listing_url=listing_url,
             absolute_image=absolute_image,
         ),

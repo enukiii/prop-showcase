@@ -127,6 +127,42 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertIn('data-live-snapshot', html)
         self.assertNotIn("Preparing your property page.", html)
 
+    def test_property_photos_are_separate_from_cover(self):
+        base = "https://res.cloudinary.com/demo/image/upload/v1/listings/home/"
+        cover, extra, interior, floor = [base + name + ".jpg" for name in ("cover", "extra", "interior", "floor")]
+        document = {"id": "home", "address": "Example Road", "listed": True,
+                    "images": {"landing": cover, "gallery": [cover, extra, interior],
+                               "interiors": [interior], "floorPlans": [floor]}}
+        data = {"listings": {"schemaVersion": 1, "listings": [document]},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with app.test_client() as client:
+            def render():
+                with public_site.live_data(data):
+                    return client.get("/property/home").get_data(as_text=True)
+
+            html = render()
+            cover_section = html.split('<div class="property-gallery">', 1)[1].split('property-share-status', 1)[0]
+            photos = html.split('<section class="property-interior-carousel"', 1)[1].split("</section>", 1)[0]
+            self.assertIn(cover, cover_section)
+            self.assertNotIn(extra, cover_section)
+            self.assertNotIn("gallery-next", cover_section)
+            self.assertNotIn(cover, photos)
+            self.assertEqual(photos.count(extra), 1)
+            self.assertEqual(photos.count(interior), 1)
+            self.assertNotIn(floor, photos)
+            self.assertLess(photos.index(extra), photos.index(interior))
+
+            document["images"]["interiors"] = []
+            document["images"]["gallery"] = [cover, extra]
+            html = render()
+            photos = html.split('<section class="property-interior-carousel"', 1)[1].split("</section>", 1)[0]
+            self.assertIn(extra, photos)
+            self.assertNotIn("interior-carousel-next", photos)
+
+            document["images"]["gallery"] = [cover]
+            html = render()
+            self.assertNotIn('<section class="property-interior-carousel"', html)
+
     def test_build_exports_manager_with_public_api_origin(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)

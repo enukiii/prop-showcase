@@ -364,8 +364,11 @@
         'Next image': '下一张图片',
         'Show image ': '显示图片 ',
         'Interior photographs': '室内照片',
+        'Property photographs': '房产照片',
         'Previous interior photo': '上一张室内照片',
         'Next interior photo': '下一张室内照片',
+        'Previous photo': '上一张照片',
+        'Next photo': '下一张照片',
         'Close floor plan preview': '关闭户型图预览',
         'Landed property available through SS Property': 'SS Property 提供的有地住宅',
         'for rent.': '出租。',
@@ -508,6 +511,7 @@
         'Floor plan': '户型图',
         'Schools & transport': '学校与交通',
         'Interior gallery': '室内照片',
+        'Photo gallery': '照片库',
         'Residence layout': '住宅布局',
         'Three generous levels connected by a private lift, with considered spaces for family living, entertaining and rest.': '三层宽敞空间由私人电梯连接，精心规划家庭起居、招待宾客与休憩空间。',
         'Residence tour': '住宅导览',
@@ -830,10 +834,14 @@
         if (match) return text.replace(trimmed, `显示图片 ${match[1]}`);
         match = trimmed.match(/^Show interior photo (\d+)$/);
         if (match) return text.replace(trimmed, `显示室内照片 ${match[1]}`);
+        match = trimmed.match(/^Show photo (\d+)$/);
+        if (match) return text.replace(trimmed, `显示照片 ${match[1]}`);
         match = trimmed.match(/^Floor plan (\d+) for (.+)$/);
         if (match) return text.replace(trimmed, `${match[2]}户型图 ${match[1]}`);
         match = trimmed.match(/^Interior of (.+), photo (\d+)$/);
         if (match) return text.replace(trimmed, `${match[1]}室内照片 ${match[2]}`);
+        match = trimmed.match(/^Property photo (\d+) for (.+)$/);
+        if (match) return text.replace(trimmed, `${match[2]}房产照片 ${match[1]}`);
         match = trimmed.match(/^Map showing (.+), Singapore$/);
         if (match) return text.replace(trimmed, `${match[1]}的地图位置`);
         match = trimmed.match(/^Property video for (.+)$/);

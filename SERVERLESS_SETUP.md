@@ -143,6 +143,7 @@ removing generated pages for listings no longer public.
    the images. Keep `static/img/HousesIMG` while PDF documents still reference it. Historical
    JSON and image files remain in the repository; the live public listing renderer does not use them.
 5. New photos: in the manager, open a listing, select photos, then **Save listing**.
+   The first photo is the cover; additional photos appear in a separate gallery on the property page.
    The browser uploads straight to Cloudinary using a signature from the login-protected `/api/images/sign`;
    the API secret never leaves the server. Each image can be up to 10 MB (jpg, png, webp, gif).
    If the browser cannot decode an image for resizing, it sends the original within the same size limit;
