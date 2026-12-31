@@ -23,7 +23,9 @@ property/d10-1a-tan-boon-chong-ave/index.html
 property/d10-2-jalan-elok/index.html
 property/d10-2-tan-sim-boh-road/index.html
 property/d10-21a-tan-sim-boh-road/index.html
+property/d10-22-fourth-avenue/index.html
 property/d10-25-namly-rise/index.html
+property/d10-26a-peirce-road/index.html
 property/d10-28-sian-tuan/index.html
 property/d10-2a-2b-tan-sim-boh-road/index.html
 property/d10-2c-tan-sim-boh-road/index.html
@@ -32,15 +34,15 @@ property/d10-36-fernhill-road/index.html
 property/d10-36-sian-tuan-avenue/index.html
 property/d10-39-greenleaf-rise/index.html
 property/d10-59-namly-drive/index.html
-property/d10-6-holland-grove-road/index.html
 property/d10-65-duchess-avenue/index.html
 property/d10-7-coronation-road/index.html
 property/d10-7-mount-sinai-road/index.html
 property/d10-79-hillcrest-road/index.html
+property/d10-8-third-avenue/index.html
 property/d10-96-farrer-road/index.html
 property/d10-gallop-park-road-plot-2/index.html
-property/d10-no-number-grove-avenue/index.html
-property/d11-1-jalan-novena-selatan/index.html
+property/d10-highest-hilltop-gcb-bukit-timah/index.html
+property/d10-lewis-road/index.html
 property/d11-10-chancery-hill-road/index.html
 property/d11-103-watten-estate-road/index.html
 property/d11-10a-chancery-hill-road/index.html
@@ -51,6 +53,7 @@ property/d11-16-dyson-road/index.html
 property/d11-181-hillcrest-road/index.html
 property/d11-2b-jalan-naga-sari/index.html
 property/d11-2b-vanda-road/index.html
+property/d11-35-bukit-tunggal/index.html
 property/d11-41-vanda-road/index.html
 property/d11-45-gilstead-road/index.html
 property/d11-62-kheam-hock-road/index.html
@@ -83,6 +86,7 @@ property/d15-7-carlton-avenue/index.html
 property/d15-7-margate-road/index.html
 property/d15-75-fidelio-street/index.html
 property/d15-7a-margate-road/index.html
+property/d15-lorong-g-telok-kurau/index.html
 property/d15-tembeling-road-detached-4522/index.html
 property/d16-17-meragi-road/index.html
 property/d16-17-sennett-place/index.html
@@ -113,7 +117,6 @@ property/d19-210b-ponggol-seventeenth-avenue-singapore-829690/index.html
 property/d19-24-jalan-labu-manis/index.html
 property/d19-26-jalan-labu-manis/index.html
 property/d19-27-borthwick-drive/index.html
-property/d19-3-sandown-place/index.html
 property/d19-33-jalan-lokam/index.html
 property/d19-33a-jalan-lokam/index.html
 property/d19-6-glasgow-road-plot-1/index.html
@@ -124,11 +127,9 @@ property/d19-8-tai-keng-terrace/index.html
 property/d21-41-greenbank-park/index.html
 property/d21-50-greenbank-park/index.html
 property/d21-unknown-sunset-way/index.html
-property/d23-138-cashew-crescent/index.html
 property/d23-16-hillview-way/index.html
 property/d23-82-jalan-dermawan/index.html
 property/d28-69n-ventura-heights/index.html
-property/d5-22-west-coast-avenue/index.html
 property/index.html
 resources/index.html
 resources/loan-calculator/index.html
