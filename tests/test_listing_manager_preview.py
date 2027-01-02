@@ -83,6 +83,34 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn('href="/property/rented-cove"', section)
         self.assertNotIn("sentosa-enquiry-listing", section)
 
+    def test_sentosa_button_opens_only_sentosa_sale_listings(self):
+        records = [
+            {"id": "cove-new", "address": "Cove Drive", "districtCode": "D04", "listed": True,
+             "listingType": "brand-new", "propertyType": "Detached House"},
+            {"id": "sentosa-resale", "address": "Sentosa Cove", "districtCode": "D04", "listed": True,
+             "listingType": "resale", "propertyType": "Detached House"},
+            {"id": "other-d04", "address": "Other Road", "districtCode": "D04", "listed": True},
+            {"id": "sentosa-rent", "address": "Sentosa Cove", "districtCode": "D04", "listed": True,
+             "listingType": "rent"},
+            {"id": "sentosa-unlisted", "address": "Sentosa Cove", "districtCode": "D04", "listed": False},
+        ]
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            home = client.get("/").get_data(as_text=True)
+            sentosa = client.get("/all-listings", query_string={"area": "sentosa"}).get_data(as_text=True)
+            resale = client.get("/all-listings", query_string={"area": "sentosa", "status": "resale"}).get_data(as_text=True)
+        section = home.split('<section class="home-listing-section sentosa-listing-section">', 1)[1].split("</section>", 1)[0]
+        self.assertIn('href="/all-listings?area=sentosa">View Sentosa listings', section)
+        self.assertIn('name="area" value="sentosa"', sentosa)
+        self.assertIn("Sentosa Cove Properties <em>For Sale.</em>", sentosa)
+        for listing_id in ("cove-new", "sentosa-resale"):
+            self.assertIn(f'href="/property/{listing_id}"', sentosa)
+        for listing_id in ("other-d04", "sentosa-rent", "sentosa-unlisted"):
+            self.assertNotIn(f'href="/property/{listing_id}"', sentosa)
+        self.assertIn('href="/property/sentosa-resale"', resale)
+        self.assertNotIn('href="/property/cove-new"', resale)
+
     def test_home_shows_at_most_four_gcb_listings(self):
         records = [
             {"id": f"gcb-{index}", "address": f"Road {index}", "listed": True,

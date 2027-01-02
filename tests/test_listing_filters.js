@@ -83,3 +83,37 @@ test('brand-new landed filtering excludes GCB and Sentosa from snapshots and ref
     assert.deepEqual(visible(), ['Regular']);
     assert.equal(count.textContent, '1 property found');
 });
+
+test('Sentosa filter only shows Sentosa cards on snapshots and refreshes', () => {
+    const empty = {};
+    let cards = [
+        Object.assign(card('Cove Drive'), {dataset: {sentosa: 'true'}}),
+        Object.assign(card('Other D04'), {dataset: {sentosa: 'false'}}),
+    ];
+    const grid = {
+        querySelectorAll: () => cards,
+        querySelector: () => empty,
+        insertBefore(item) { cards = [...cards.filter(current => current !== item), item]; },
+    };
+    const form = {querySelectorAll: () => [], querySelector: () => ({})};
+    const count = {};
+    const listeners = {};
+    const document = {
+        querySelector(selector) {
+            return {'.listing-page-grid': grid, '.listing-filters': form, '[data-listing-count]': count}[selector] || null;
+        },
+        addEventListener(name, callback) { listeners[name] = callback; },
+    };
+    vm.runInNewContext(source, {
+        document, window: {location: {search: '?area=sentosa'}}, URLSearchParams,
+    });
+    const visible = () => cards.filter(item => !item.hidden).map(item => item.name);
+    assert.deepEqual(visible(), ['Cove Drive']);
+    cards = [
+        Object.assign(card('Sentosa Cove'), {dataset: {sentosa: 'true'}}),
+        Object.assign(card('Harbourfront'), {dataset: {sentosa: 'false'}}),
+    ];
+    listeners['live-listings-updated']();
+    assert.deepEqual(visible(), ['Sentosa Cove']);
+    assert.equal(count.textContent, '1 property found');
+});

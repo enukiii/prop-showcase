@@ -643,6 +643,7 @@ def listings():
     property_types = PROPERTY_TYPES
     selected_districts = request.args.getlist("district")
     selected_category = request.args.get("category", "").strip().casefold()
+    selected_area = request.args.get("area", "").strip().casefold()
     selected_types = request.args.getlist("type")
     if selected_category == "condo" and not selected_types:
         selected_types = ["Condominium"]
@@ -652,10 +653,12 @@ def listings():
     selected_mrt = request.args.get("mrt", "").strip()
     category_types = LANDED_TYPES if selected_category == "landed" else CONDO_TYPES if selected_category == "condo" else None
     filtered_listings = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_rental") and (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_brand_new")) and (sale_status != "brand-new" or listing.get("is_brand_new")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
+    if selected_area == "sentosa":
+        filtered_listings = [listing for listing in filtered_listings if listing["is_sentosa"]]
     if selected_category == "landed" and sale_status == "brand-new":
         filtered_listings = [listing for listing in filtered_listings
                              if listing["type"] != "Good Class Bungalow" and not listing["is_sentosa"]]
-    return render_template("listings.html", **page_context("listings", listings=filtered_listings, districts=districts, property_types=property_types, selected_districts=selected_districts, selected_types=selected_types, selected_category=selected_category, query=query, selected_school=selected_school, selected_mrt=selected_mrt, sale_status=sale_status))
+    return render_template("listings.html", **page_context("listings", listings=filtered_listings, districts=districts, property_types=property_types, selected_districts=selected_districts, selected_types=selected_types, selected_category=selected_category, selected_area=selected_area, query=query, selected_school=selected_school, selected_mrt=selected_mrt, sale_status=sale_status))
 
 
 @app.route("/landed-properties-for-sale")

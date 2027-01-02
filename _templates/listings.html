@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{% if seo_title|default('') %}{{ seo_title }}{% elif active_page == 'launches' %}New Launch Properties in Singapore | SS Property{% elif active_page == 'rent' %}Properties for Rent - SS Property{% elif sale_status|default('') == 'resale' %}All Resale Properties - SS Property{% elif sale_status|default('') == 'brand-new' %}{% if selected_category|default('') == 'landed' %}All Brand-New Landed Properties - SS Property{% else %}All Brand-New Properties - SS Property{% endif %}{% elif selected_category|default('') == 'condo' %}All Condominium Properties - SS Property{% else %}All Listings - SS Property{% endif %}{% endblock %}
+{% block title %}{% if seo_title|default('') %}{{ seo_title }}{% elif active_page == 'launches' %}New Launch Properties in Singapore | SS Property{% elif active_page == 'rent' %}Properties for Rent - SS Property{% elif selected_area|default('') == 'sentosa' %}Sentosa Cove Properties - SS Property{% elif sale_status|default('') == 'resale' %}All Resale Properties - SS Property{% elif sale_status|default('') == 'brand-new' %}{% if selected_category|default('') == 'landed' %}All Brand-New Landed Properties - SS Property{% else %}All Brand-New Properties - SS Property{% endif %}{% elif selected_category|default('') == 'condo' %}All Condominium Properties - SS Property{% else %}All Listings - SS Property{% endif %}{% endblock %}
 {% block meta_description %}{{ seo_description|default('Explore new launch and brand-new properties for sale in Singapore with SS Property. Browse homes and developments by district and property type.' if active_page == 'launches' else 'Browse properties for rent in Singapore with SS Property.' if active_page == 'rent' else 'Browse properties for sale in Singapore with SS Property. Explore current listings by district, property type and price.') }}{% endblock %}
 {% block content %}
 <section class="listing-page-head">
     <div>
         <p class="eyebrow">SS Property / Properties</p>
-        <h1 data-listing-page-title data-listing-page-type="{{ active_page }}">{% if seo_heading|default('') %}{{ seo_heading }}{% elif active_page == 'launches' %}Newly Launched Properties <em>For Sale</em>{% elif active_page == 'rent' %}Properties <em>for rent.</em>{% elif sale_status|default('') == 'resale' %}All Resale Properties <em>For Sale.</em>{% elif sale_status|default('') == 'brand-new' %}All Brand-New{% if selected_category|default('') == 'landed' %} Landed{% endif %} Properties <em>For Sale.</em>{% elif selected_category|default('') == 'condo' %}All Condominium Properties <em>For Sale.</em>{% else %}All properties <em>For Sale.</em>{% endif %}</h1>
+        <h1 data-listing-page-title data-listing-page-type="{{ active_page }}">{% if seo_heading|default('') %}{{ seo_heading }}{% elif active_page == 'launches' %}Newly Launched Properties <em>For Sale</em>{% elif active_page == 'rent' %}Properties <em>for rent.</em>{% elif selected_area|default('') == 'sentosa' %}Sentosa Cove Properties <em>For Sale.</em>{% elif sale_status|default('') == 'resale' %}All Resale Properties <em>For Sale.</em>{% elif sale_status|default('') == 'brand-new' %}All Brand-New{% if selected_category|default('') == 'landed' %} Landed{% endif %} Properties <em>For Sale.</em>{% elif selected_category|default('') == 'condo' %}All Condominium Properties <em>For Sale.</em>{% else %}All properties <em>For Sale.</em>{% endif %}</h1>
         <p>{% if seo_intro|default('') %}{{ seo_intro }}{% elif active_page == 'launches' %}Browse our latest new launch homes and developments.{% elif active_page == 'rent' %}Explore homes available to rent across Singapore.{% else %}Explore our selection of homes across Singapore, chosen for their location, quality and potential.{% endif %}</p>
     </div>
     <a class="button button-dark" href="{{ url_for('contact') }}">Find my property <span>↗</span></a>
@@ -14,6 +14,7 @@
     <strong data-listing-count>{{ listings|length }} properties found</strong>
     <form method="get" class="listing-filters">
         {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+        {% if selected_area|default('') == 'sentosa' %}<input type="hidden" name="area" value="sentosa">{% endif %}
         {% if sale_status %}<input type="hidden" name="status" value="{{ sale_status }}">{% endif %}
         <div class="district-filter property-type-filter">
             <span class="property-type-label" id="district-filter-label">District</span>
@@ -92,5 +93,5 @@
     <div class="empty-results" data-empty-results hidden><h2>No properties found</h2><p>Try a different district or property type.</p></div>
 </section>
 <script src="{{ url_for('static', filename='property-type-multiselect.js', v='2') }}" defer></script>
-<script src="{{ url_for('static', filename='listing-filters.js', v='4') }}" defer></script>
+<script src="{{ url_for('static', filename='listing-filters.js', v='5') }}" defer></script>
 {% endblock %}

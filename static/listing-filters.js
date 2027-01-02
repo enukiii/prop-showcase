@@ -11,6 +11,7 @@
     const school = (params.get('school') || '').trim().toLowerCase();
     const mrt = (params.get('mrt') || '').trim().toLowerCase();
     const category = (params.get('category') || '').trim().toLowerCase();
+    const area = (params.get('area') || '').trim().toLowerCase();
     const status = (params.get('status') || '').trim().toLowerCase();
     const pageTitle = document.querySelector('[data-listing-page-title]');
     const pageType = pageTitle?.dataset.listingPageType;
@@ -18,8 +19,10 @@
         selectedTypes.push('Condominium');
     }
 
-    if (pageType === 'listings' && (status === 'resale' || status === 'brand-new' || category === 'condo')) {
-        const titleText = status === 'resale'
+    if (pageType === 'listings' && (area === 'sentosa' || status === 'resale' || status === 'brand-new' || category === 'condo')) {
+        const titleText = area === 'sentosa'
+            ? 'Sentosa Cove Properties '
+            : status === 'resale'
             ? 'All Resale Properties '
             : category === 'landed'
                 ? status === 'brand-new' ? 'All Brand-New Landed Properties ' : 'All Condominium Properties '
@@ -30,7 +33,7 @@
         document.title = `${titleText.trim()} - SS Property`;
     }
 
-    for (const name of ['category', 'status']) {
+    for (const name of ['category', 'status', 'area']) {
         const value = params.get(name);
         if (!value || filterForm.querySelector(`input[type="hidden"][name="${name}"]`)) continue;
         const input = document.createElement('input');
@@ -84,6 +87,7 @@
             const matches = (!selectedDistricts.length || selectedDistricts.includes(district))
                 && (!selectedTypes.length || selectedTypes.includes(type))
                 && (!category || card.dataset.category === category)
+                && (area !== 'sentosa' || card.dataset.sentosa === 'true')
                 && (status !== 'resale' || card.dataset.brandNew !== 'true')
                 && (status !== 'brand-new' || card.dataset.brandNew === 'true')
                 && !(category === 'landed' && status === 'brand-new'
