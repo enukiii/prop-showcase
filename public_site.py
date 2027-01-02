@@ -335,6 +335,11 @@ def load_listings():
         built_up = _format_area(record.get("builtUpSqft"))
         district_code = str(record.get("districtCode", "")).upper()
         location = district_names.get(district_code, district_code)
+        name = record.get("address", "").strip() or record.get("displayName") or f"{house_number} {address}".strip()
+        is_sentosa = (
+            "sentosa" in f"{name} {location}".casefold()
+            or (district_code == "D04" and address.casefold() == "cove drive")
+        )
         price = _format_price(record.get("priceSgd"), record.get("priceText", ""))
         description = editorial.get("description", "")
         if not description:
@@ -355,10 +360,11 @@ def load_listings():
 
         listings.append({
             "id": listing_id,
-            "name": record.get("address", "").strip() or record.get("displayName") or f"{house_number} {address}".strip(),
+            "name": name,
             "location": location,
             "district_code": district_code,
             "address": address,
+            "is_sentosa": is_sentosa,
             "type": property_type,
             "condition": condition,
             "tenure": record.get("tenure", ""),
@@ -602,18 +608,19 @@ def listing_manager_preview():
 
 @app.route("/")
 def home():
-    available_listings = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_sold") and not listing.get("is_rental")]
-    launch_listings = [listing for listing in available_listings if listing.get("is_launch")]
+    available_listings = [listing for listing in reversed(LISTINGS) if listing.get("is_listed") and not listing.get("is_sold") and not listing.get("is_rental")]
+    gcb_listings = [listing for listing in available_listings if listing["type"] == "Good Class Bungalow"]
+    sentosa_listings = [listing for listing in available_listings if listing["is_sentosa"]]
+    dedicated_listing_ids = {listing["id"] for listing in gcb_listings + sentosa_listings}
+    general_listings = [listing for listing in available_listings if listing["id"] not in dedicated_listing_ids]
+    launch_listings = [listing for listing in general_listings if listing.get("is_launch")]
     brand_new_listings = [
-        listing for listing in available_listings
-        if listing.get("is_brand_new")
+        listing for listing in general_listings
+        if listing.get("is_brand_new") and listing["type"] in LANDED_TYPES
     ]
-    brand_new_listings.sort(key=lambda listing: not listing.get("is_featured", False))
-    homepage_brand_new_ids = {listing["id"] for listing in brand_new_listings[:4]}
     carousel_candidates = [
         listing for listing in brand_new_listings
-        if listing["id"] not in homepage_brand_new_ids
-        and listing["type"] in LANDED_TYPES
+        if listing["type"] in LANDED_TYPES
         and listing.get("image")
     ]
     carousel_listings = []
@@ -626,15 +633,9 @@ def home():
         if len(carousel_listings) == 4:
             break
     just_listed = [
-        listing for listing in reversed(available_listings)
+        listing for listing in general_listings
         if not listing.get("is_brand_new")
     ][:4]
-    gcb_listings = [listing for listing in available_listings if listing["type"] == "Good Class Bungalow"]
-    sentosa_listings = [
-        listing for listing in available_listings
-        if "sentosa" in f"{listing['name']} {listing['location']}".casefold()
-        or (listing["district_code"] == "D04" and listing["address"].casefold() == "cove drive")
-    ]
     return render_template(
         "index.html",
         **page_context("home", launch_listings=launch_listings, brand_new_listings=brand_new_listings, carousel_listings=carousel_listings, just_listed_listings=just_listed, gcb_listings=gcb_listings, sentosa_listings=sentosa_listings),
@@ -656,6 +657,9 @@ def listings():
     selected_mrt = request.args.get("mrt", "").strip()
     category_types = LANDED_TYPES if selected_category == "landed" else CONDO_TYPES if selected_category == "condo" else None
     filtered_listings = [listing for listing in LISTINGS if listing.get("is_listed") and not listing.get("is_rental") and (not selected_districts or listing["location"] in selected_districts) and (not selected_types or listing["type"] in selected_types) and (not category_types or listing["type"] in category_types) and (sale_status != "resale" or not listing.get("is_brand_new")) and (sale_status != "brand-new" or listing.get("is_brand_new")) and (not query or query.casefold() in " ".join(str(value) for value in listing.values()).casefold()) and (not selected_school or selected_school.casefold() in [school.casefold() for school in listing.get("schools_list", "").split("|")]) and (not selected_mrt or selected_mrt.casefold() in listing.get("mrt", "").casefold())]
+    if selected_category == "landed" and sale_status == "brand-new":
+        filtered_listings = [listing for listing in filtered_listings
+                             if listing["type"] != "Good Class Bungalow" and not listing["is_sentosa"]]
     return render_template("listings.html", **page_context("listings", listings=filtered_listings, districts=districts, property_types=property_types, selected_districts=selected_districts, selected_types=selected_types, selected_category=selected_category, query=query, selected_school=selected_school, selected_mrt=selected_mrt, sale_status=sale_status))
 
 

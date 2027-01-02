@@ -95,10 +95,111 @@ class ListingManagerPreviewTests(unittest.TestCase):
             home = client.get("/").get_data(as_text=True)
             all_gcbs = client.get("/good-class-bungalows").get_data(as_text=True)
         section = home.split('<section class="home-listing-section gcb-listing-section">', 1)[1].split("</section>", 1)[0]
-        for index in range(4):
+        for index in range(1, 5):
             self.assertIn(f'href="/property/gcb-{index}"', section)
-        self.assertNotIn('href="/property/gcb-4"', section)
+        self.assertNotIn('href="/property/gcb-0"', section)
         self.assertIn('href="/property/gcb-4"', all_gcbs)
+
+    def test_home_shows_newest_listings_first_in_each_section(self):
+        records = []
+        for index in range(5):
+            records.extend([
+                {"id": f"new-{index}", "address": f"New Road {index}", "listed": True,
+                 "listingType": "brand-new", "propertyType": "Detached House", "isFeatured": index == 0},
+                {"id": f"resale-{index}", "address": f"Resale Road {index}", "listed": True},
+                {"id": f"gcb-{index}", "address": f"GCB Road {index}", "listed": True,
+                 "propertyType": "Good Class Bungalow"},
+                {"id": f"sentosa-{index}", "address": "Cove Drive", "districtCode": "D04", "listed": True},
+            ])
+        records.append({"id": "hidden", "address": "Hidden Road", "listed": False})
+        records.append({"id": "sold", "address": "Sold Road", "listed": True, "isSold": True})
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            html = client.get("/").get_data(as_text=True)
+        for heading, prefix, expected in (
+            ("Brand-New Landed Properties", "new", [4, 3, 2, 1]),
+            ("Resale Properties", "resale", [4, 3, 2, 1]),
+            ("Good Class Bungalows", "gcb", [4, 3, 2, 1]),
+            ("Sentosa Cove Properties", "sentosa", [4, 3, 2, 1, 0]),
+        ):
+            section = html.split(f"<h2>{heading}", 1)[1].split("</section>", 1)[0]
+            ids = re.findall(r'href="/property/(' + prefix + r'-\d+)"', section)
+            self.assertEqual(ids, [f"{prefix}-{index}" for index in expected])
+        self.assertNotIn('href="/property/hidden"', html)
+        self.assertNotIn('href="/property/sold"', html)
+
+    def test_home_slideshow_starts_with_newest_eligible_home(self):
+        image_base = "https://res.cloudinary.com/demo/image/upload/v1/listings/"
+        records = [
+            {"id": "older", "address": "Older Road", "listed": True, "listingType": "brand-new",
+             "propertyType": "Detached House", "images": {"landing": f"{image_base}older.jpg"}},
+            {"id": "latest", "address": "Latest Road", "listed": True, "listingType": "brand-new",
+             "propertyType": "Detached House", "images": {"landing": f"{image_base}latest.jpg"}},
+            {"id": "no-photo", "address": "No Photo Road", "listed": True, "listingType": "brand-new",
+             "propertyType": "Detached House"},
+        ]
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            html = client.get("/").get_data(as_text=True)
+        carousel = html.split('<section class="home-image-carousel"', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(re.findall(r'href="/property/([^"]+)"', carousel), ["latest", "older"])
+        brand_new = html.split("<h2>Brand-New Landed Properties", 1)[1].split("</section>", 1)[0]
+        self.assertIn('href="/property/latest"', brand_new)
+
+    def test_home_keeps_gcb_and_sentosa_out_of_other_sections(self):
+        image_base = "https://res.cloudinary.com/demo/image/upload/v1/listings/"
+        records = [
+            {"id": f"normal-{index}", "address": f"Road {index}", "districtCode": "D10",
+             "listed": True, "listingType": "brand-new", "propertyType": "Detached House",
+             "images": {"landing": f"{image_base}{index}.jpg"}}
+            for index in range(6)
+        ]
+        records.extend([
+            {"id": "normal-resale", "address": "Other Road", "districtCode": "D04", "listed": True},
+            {"id": "gcb-new", "address": "GCB Road", "districtCode": "D10", "listed": True,
+             "listingType": "brand-new", "propertyType": "Good Class Bungalow", "isFeatured": True,
+             "images": {"landing": f"{image_base}gcb.jpg"}},
+            {"id": "gcb-resale", "address": "GCB Lane", "districtCode": "D10", "listed": True,
+             "propertyType": "Good Class Bungalow"},
+            {"id": "sentosa-new", "address": "Cove Drive", "districtCode": "D04", "listed": True,
+             "listingType": "brand-new", "propertyType": "Detached House", "isFeatured": True,
+             "images": {"landing": f"{image_base}sentosa.jpg"}},
+            {"id": "sentosa-resale", "address": "Cove Drive", "districtCode": "D04", "listed": True},
+            {"id": "new-condo", "address": "Condo Road", "districtCode": "D10", "listed": True,
+             "listingType": "brand-new", "propertyType": "Condominium"},
+        ])
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            home = client.get("/").get_data(as_text=True)
+            all_listings = client.get("/all-listings").get_data(as_text=True)
+            landed_listings = client.get("/all-listings", query_string={"category": "landed", "status": "brand-new"}).get_data(as_text=True)
+            new_gcbs = client.get("/all-listings", query_string={"status": "brand-new", "type": "Good Class Bungalow"}).get_data(as_text=True)
+            district_listings = client.get("/all-listings", query_string={"district": "D04 Harbourfront / Telok Blangah"}).get_data(as_text=True)
+        other_sections = home.split('<section class="home-listing-section sentosa-listing-section">', 1)[0]
+        sentosa_section = home.split('<section class="home-listing-section sentosa-listing-section">', 1)[1].split("</section>", 1)[0]
+        gcb_section = home.split('<section class="home-listing-section gcb-listing-section">', 1)[1].split("</section>", 1)[0]
+        for listing_id in ("gcb-new", "gcb-resale", "sentosa-new", "sentosa-resale"):
+            self.assertNotIn(f'href="/property/{listing_id}"', other_sections)
+            self.assertIn(f'href="/property/{listing_id}"', all_listings)
+        for listing_id in ("gcb-new", "gcb-resale"):
+            self.assertIn(f'href="/property/{listing_id}"', gcb_section)
+        for listing_id in ("sentosa-new", "sentosa-resale"):
+            self.assertIn(f'href="/property/{listing_id}"', sentosa_section)
+            self.assertIn(f'href="/property/{listing_id}"', district_listings)
+        for listing_id in ("gcb-new", "sentosa-new"):
+            self.assertNotIn(f'href="/property/{listing_id}"', landed_listings)
+        self.assertIn('href="/property/gcb-new"', new_gcbs)
+        self.assertIn('href="/property/normal-5"', landed_listings)
+        self.assertNotIn('href="/property/new-condo"', landed_listings)
+        brand_new_section = home.split("<h2>Brand-New Landed Properties", 1)[1].split("</section>", 1)[0]
+        self.assertIn('href="/all-listings?category=landed&amp;status=brand-new"', brand_new_section)
+        self.assertNotIn('href="/property/new-condo"', brand_new_section)
+        self.assertIn('href="/property/normal-resale"', other_sections)
+        self.assertIn('href="/property/normal-5"', other_sections)
+        self.assertIn('href="/property/normal-4"', other_sections)
 
     def test_new_launches_has_distinct_search_metadata(self):
         with app.test_client() as client:

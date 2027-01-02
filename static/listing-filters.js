@@ -86,6 +86,8 @@
                 && (!category || card.dataset.category === category)
                 && (status !== 'resale' || card.dataset.brandNew !== 'true')
                 && (status !== 'brand-new' || card.dataset.brandNew === 'true')
+                && !(category === 'landed' && status === 'brand-new'
+                    && (type === 'Good Class Bungalow' || card.dataset.sentosa === 'true'))
                 && (!query || text.includes(query))
                 && (!school || schools.includes(school))
                 && (!mrt || (card.dataset.mrt || '').toLowerCase().includes(mrt));
