@@ -359,7 +359,7 @@
     <main data-live-snapshot><div class="home-live-status" data-live-snapshot-status role="status" hidden><span>Live listings could not be refreshed. Showing the last published version.</span> <a href="">Try again</a></div>
 <section class="property-detail-page">
     <a class="back-link" href="/all-listings/">← Back to properties</a>
-    <div class="property-gallery" data-gallery>
+    <div class="property-gallery">
 
             <div class="gallery-slide wireframe-image active" style="background-image: url('https://res.cloudinary.com/d9x86xql/image/upload/f_auto,q_auto/v1797258121/listings/d13-34-mackerrow-road/landing-0386d552c1b5210ae2d7c0fee9146c799aecff8590b26ebf9e1367e2daf58cb6.jpg');"></div>
 
@@ -368,7 +368,6 @@
         <button class="property-share-button" type="button" data-share-property data-share-title="Mackerrow Road" aria-label="Share Mackerrow Road">
             <span aria-hidden="true">↗</span> Share
         </button>
-
     </div>
     <p class="property-share-status" data-share-status role="status" aria-live="polite" aria-atomic="true"></p>
     <section class="property-overview">
@@ -442,6 +441,7 @@
     const carousel = document.querySelector('[data-interior-carousel]');
     if (!carousel) return;
     const slides = [...carousel.querySelectorAll('.interior-carousel-slide')];
+    if (slides.length < 2) return;
     const dots = [...carousel.querySelectorAll('.interior-carousel-dots button')];
     const count = carousel.querySelector('.interior-carousel-count');
     let index = 0;
@@ -460,34 +460,6 @@
 })();
 </script>
 <script>
-(() => {
-    const gallery = document.querySelector('[data-gallery]');
-    if (!gallery) return;
-    const slides = [...gallery.querySelectorAll('.gallery-slide')];
-    const current = gallery.querySelector('.gallery-current');
-    const prev = gallery.querySelector('.gallery-prev');
-    const next = gallery.querySelector('.gallery-next');
-    const count = gallery.querySelector('.gallery-count');
-    let index = 0;
-    const syncControls = () => {
-        const showControls = slides.length > 1;
-        prev?.style.setProperty('display', showControls ? 'flex' : 'none');
-        next?.style.setProperty('display', showControls ? 'flex' : 'none');
-        count?.style.setProperty('display', showControls ? 'block' : 'none');
-    };
-    const show = (next) => {
-        if (!slides.length) return;
-        index = (next + slides.length) % slides.length;
-        slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
-        if (current) current.textContent = String(index + 1).padStart(2, '0');
-    };
-    prev?.addEventListener('click', () => show(index - 1));
-    next?.addEventListener('click', () => show(index + 1));
-    let startX = 0;
-    gallery.addEventListener('touchstart', event => { startX = event.touches[0].clientX; }, {passive: true});
-    gallery.addEventListener('touchend', event => { const distance = event.changedTouches[0].clientX - startX; if (Math.abs(distance) > 40) show(index + (distance < 0 ? 1 : -1)); }, {passive: true});
-    syncControls();
-})();
 (() => {
     const form = document.querySelector('[data-enquiry-form]');
     if (!form) return;
