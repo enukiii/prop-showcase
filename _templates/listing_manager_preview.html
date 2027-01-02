@@ -6,6 +6,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='listing-manager-preview.css', v='11') }}">
     <script src="../manager/config.js" defer></script>
     <script id="listing-manager-script" src="{{ url_for('static', filename='listing-manager-preview.js', v='20') }}" defer></script>
+    <script src="{{ url_for('static', filename='password-reset.js', v='1') }}" defer></script>
 {% endblock %}
 {% block content %}
 <div class="manager-preview">
@@ -33,12 +34,29 @@
                     <label>Username <input name="username" autocomplete="username" required></label>
                     <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
                     <button class="manager-button manager-button-primary" type="submit">Log in <span aria-hidden="true">→</span></button>
+                    <button class="manager-button manager-button-secondary" type="button" data-password-reset-open>Forgot password?</button>
                 </form>
                 <form data-login-code hidden>
                     <p class="manager-login-description">Enter the 6-digit code sent to your verified email. It expires in 10 minutes.</p>
                     <label>Verification code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
                     <button class="manager-button manager-button-primary" type="submit">Verify and log in <span aria-hidden="true">→</span></button>
                     <button class="manager-button manager-button-secondary" type="button" data-login-code-cancel>Back to login</button>
+                </form>
+                <form data-password-reset-request hidden>
+                    <h2>Reset your password.</h2>
+                    <p class="manager-login-description">Enter your username. If your account has a verified email, we will send a 6-digit reset code.</p>
+                    <label>Username <input name="username" autocomplete="username" maxlength="200" required></label>
+                    <button class="manager-button manager-button-primary" type="submit">Send reset code <span aria-hidden="true">→</span></button>
+                    <button class="manager-button manager-button-secondary" type="button" data-password-reset-back>Back to login</button>
+                </form>
+                <form data-password-reset-confirm hidden>
+                    <h2>Choose a new password.</h2>
+                    <p class="manager-login-description">Enter the code sent to your verified email and choose a password of at least 12 characters.</p>
+                    <label>6-digit code <input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
+                    <label>New password <input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required></label>
+                    <label>Confirm new password <input name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required></label>
+                    <button class="manager-button manager-button-primary" type="submit">Reset password <span aria-hidden="true">→</span></button>
+                    <button class="manager-button manager-button-secondary" type="button" data-password-reset-back>Back to login</button>
                 </form>
                 <p class="manager-login-note">For SS Property team members.</p>
             </div>

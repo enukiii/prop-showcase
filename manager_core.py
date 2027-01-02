@@ -398,6 +398,108 @@ def create_app(test_config=None):
                 smtp.login(config["SMTP_USERNAME"], config.get("SMTP_PASSWORD") or "")
             smtp.send_message(message)
 
+    @app.post("/api/password-reset/request")
+    def request_password_reset():
+        require_ajax()
+        username = json_body().get("username")
+        if not isinstance(username, str) or not username.strip() or len(username.strip()) > 200:
+            abort(400, "Enter a valid username.")
+        username = username.strip()
+        if limited("password-reset-ip", client_ip(), 30) or limited("password-reset-user", username, 5):
+            abort(429, "Too many password reset requests. Please try again later.")
+
+        challenge = secrets.token_urlsafe(32)
+        challenge_id = f"password-reset-code:{challenge}"
+        user = users.find_one({"username": username, "enabled": True})
+        if user and user.get("email_verified") is True:
+            email = user.get("email")
+            password_hash = user.get("password_hash")
+            if isinstance(email, str) and EMAIL_PATTERN.fullmatch(email) and isinstance(password_hash, str):
+                code = f"{secrets.randbelow(10 ** 6):06d}"
+                limits.insert_one({
+                    "_id": challenge_id,
+                    "username": username,
+                    "email": email,
+                    "password_fingerprint": fingerprint(password_hash),
+                    "code_hash": hash_code(challenge_id, code),
+                    "attempts": 0,
+                    "expires_at": datetime.now(timezone.utc) + timedelta(minutes=CODE_MINUTES),
+                })
+                try:
+                    send_code(email, code)
+                except (OSError, smtplib.SMTPException, ValueError, RuntimeError) as error:
+                    limits.delete_one({"_id": challenge_id})
+                    app.logger.error("Password reset email failed: %s", type(error).__name__)
+            else:
+                app.logger.error("A manager account has an invalid verified email or password hash")
+
+        return jsonify(challenge=challenge)
+
+    @app.post("/api/password-reset/confirm")
+    def confirm_password_reset():
+        require_ajax()
+        body = json_body()
+        challenge, code, new_password = body.get("challenge"), body.get("code"), body.get("new_password")
+        if (not isinstance(challenge, str) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", challenge)
+                or not isinstance(code, str) or not re.fullmatch(r"[0-9]{6}", code.strip())):
+            abort(400, "Invalid or expired reset code.")
+        if not isinstance(new_password, str) or not 12 <= len(new_password) <= 1024:
+            abort(400, "The new password must be between 12 and 1024 characters.")
+        if new_password == DEFAULT_PASSWORD:
+            abort(400, "Choose a password different from the default password.")
+        if limited("password-reset-code-ip", client_ip(), 60):
+            abort(429, "Too many verification attempts. Please try again later.")
+
+        challenge_id = f"password-reset-code:{challenge}"
+        now = datetime.now(timezone.utc)
+        pending = limits.find_one_and_update(
+            {"_id": challenge_id, "expires_at": {"$gt": now}, "attempts": {"$lt": 5}},
+            {"$inc": {"attempts": 1}},
+            return_document=ReturnDocument.AFTER,
+        )
+        if not pending or not hmac.compare_digest(hash_code(challenge_id, code.strip()), pending["code_hash"]):
+            abort(400, "Invalid or expired reset code.")
+
+        user = users.find_one({"username": pending["username"], "enabled": True, "email_verified": True})
+        if (not user or user.get("email") != pending["email"]
+                or not isinstance(user.get("password_hash"), str)
+                or not hmac.compare_digest(fingerprint(user["password_hash"]), pending["password_fingerprint"])):
+            limits.delete_one({"_id": challenge_id})
+            abort(400, "Invalid or expired reset code.")
+        try:
+            same_password = check_password_hash(user["password_hash"], new_password)
+        except ValueError:
+            same_password = False
+        if same_password:
+            abort(400, "Choose a password different from your current password.")
+
+        consumed = limits.find_one_and_delete({
+            "_id": challenge_id,
+            "code_hash": pending["code_hash"],
+            "expires_at": {"$gt": datetime.now(timezone.utc)},
+        })
+        if not consumed:
+            abort(400, "Invalid or expired reset code.")
+        result = users.update_one(
+            {
+                "username": user["username"],
+                "enabled": True,
+                "email_verified": True,
+                "email": pending["email"],
+                "password_hash": user["password_hash"],
+            },
+            {
+                "$set": {
+                    "password_hash": generate_password_hash(new_password),
+                    "password_changed_at": datetime.now(timezone.utc),
+                },
+                "$unset": {"must_change_password": "", "setup_required": ""},
+            },
+        )
+        if result.matched_count != 1:
+            abort(400, "Invalid or expired reset code.")
+        return jsonify(ok=True)
+
     @app.post("/api/login/verify")
     def verify_login():
         require_ajax()
