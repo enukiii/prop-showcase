@@ -27,9 +27,7 @@ property/d10-1a-tan-boon-chong-ave/index.html
 property/d10-2-jalan-elok/index.html
 property/d10-2-tan-sim-boh-road/index.html
 property/d10-21a-tan-sim-boh-road/index.html
-property/d10-22-fourth-avenue/index.html
 property/d10-25-namly-rise/index.html
-property/d10-26a-peirce-road/index.html
 property/d10-28-sian-tuan/index.html
 property/d10-2a-2b-tan-sim-boh-road/index.html
 property/d10-2c-tan-sim-boh-road/index.html
@@ -42,11 +40,8 @@ property/d10-65-duchess-avenue/index.html
 property/d10-7-coronation-road/index.html
 property/d10-7-mount-sinai-road/index.html
 property/d10-79-hillcrest-road/index.html
-property/d10-8-third-avenue/index.html
 property/d10-96-farrer-road/index.html
 property/d10-gallop-park-road-plot-2/index.html
-property/d10-highest-hilltop-gcb-bukit-timah/index.html
-property/d10-lewis-road/index.html
 property/d11-10-chancery-hill-road/index.html
 property/d11-103-watten-estate-road/index.html
 property/d11-10a-chancery-hill-road/index.html
