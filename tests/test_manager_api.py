@@ -79,6 +79,85 @@ class ManagerApiTests(unittest.TestCase):
         self.client.set_cookie("manager_session", "not-a-valid-token")
         self.assertEqual(self.client.get("/api/session").status_code, 401)
 
+    def test_password_reset_uses_verified_email_and_single_use_code(self):
+        self.user.update({
+            "email": "agent@example.com",
+            "email_verified": True,
+            "must_change_password": True,
+            "setup_required": True,
+        })
+        challenges = {}
+        self.limits.insert_one.side_effect = lambda document: challenges.__setitem__(document["_id"], dict(document))
+
+        def find_one_and_update(query, update, **kwargs):
+            challenge_id = query.get("_id", "")
+            if challenge_id.startswith("password-reset-code:"):
+                pending = challenges.get(challenge_id)
+                if not pending:
+                    return None
+                expiry = query["expires_at"]["$gt"]
+                if pending["expires_at"] <= expiry or pending["attempts"] >= query["attempts"]["$lt"]:
+                    return None
+                pending["attempts"] += update["$inc"]["attempts"]
+                return dict(pending)
+            return {"count": 1}
+
+        def find_one_and_delete(query):
+            pending = challenges.get(query["_id"])
+            if (pending and pending["code_hash"] == query["code_hash"]
+                    and pending["expires_at"] > query["expires_at"]["$gt"]):
+                return challenges.pop(query["_id"])
+            return None
+
+        self.limits.find_one_and_update.side_effect = find_one_and_update
+        self.limits.find_one_and_delete.side_effect = find_one_and_delete
+
+        def update_user(query, update, **kwargs):
+            for key, value in update["$set"].items():
+                self.user[key] = value
+            for key in update["$unset"]:
+                self.user.pop(key, None)
+            return MagicMock(matched_count=1)
+
+        self.users.update_one.side_effect = update_user
+        client = create_app({**self.config, "SMTP_HOST": "mail.test", "SMTP_FROM": "no-reply@test"}).test_client()
+        sent = []
+        with patch("manager_core.smtplib.SMTP") as smtp:
+            smtp.return_value.send_message.side_effect = lambda message: sent.append(message)
+            requested = client.post("/api/password-reset/request", json={"username": "agent"}, headers=AJAX)
+            self.assertEqual(requested.status_code, 200)
+            self.assertEqual(len(sent), 1)
+            challenge = requested.get_json()["challenge"]
+            code = sent[0].get_content().split("code is ")[1][:6]
+            wrong_code = "000000" if code != "000000" else "111111"
+            confirm_path = "/api/password-reset/confirm"
+            payload = {"challenge": challenge, "code": wrong_code, "new_password": "a-brand-new-password"}
+            self.assertEqual(client.post(confirm_path, json=payload, headers=AJAX).status_code, 400)
+            payload["code"] = code
+            self.assertEqual(client.post(confirm_path, json=payload, headers=AJAX).get_json(), {"ok": True})
+            self.assertEqual(client.post(confirm_path, json=payload, headers=AJAX).status_code, 400)
+
+            self.assertTrue(manager_core.check_password_hash(self.user["password_hash"], payload["new_password"]))
+            self.assertNotIn("must_change_password", self.user)
+            self.assertNotIn("setup_required", self.user)
+
+            expired = client.post("/api/password-reset/request", json={"username": "agent"}, headers=AJAX)
+            expired_challenge = expired.get_json()["challenge"]
+            challenges[f"password-reset-code:{expired_challenge}"]["expires_at"] = datetime.now(timezone.utc) - timedelta(minutes=1)
+            self.assertEqual(client.post(confirm_path, json={
+                "challenge": expired_challenge, "code": "123456", "new_password": "another-brand-new-password",
+            }, headers=AJAX).status_code, 400)
+
+    def test_password_reset_request_does_not_disclose_unverified_or_missing_users(self):
+        missing = self.client.post("/api/password-reset/request", json={"username": "missing"}, headers=AJAX)
+        self.user.update({"email": "agent@example.com", "email_verified": False})
+        unverified = self.client.post("/api/password-reset/request", json={"username": "agent"}, headers=AJAX)
+        self.assertEqual(missing.status_code, 200)
+        self.assertEqual(unverified.status_code, 200)
+        self.assertIn("challenge", missing.get_json())
+        self.assertIn("challenge", unverified.get_json())
+        self.limits.insert_one.assert_not_called()
+
     def test_cross_origin_session_and_logout(self):
         origin = "https://ssproperty.sg"
         client = create_app({**self.config, "MANAGER_ALLOWED_ORIGIN": origin}).test_client(use_cookies=False)
