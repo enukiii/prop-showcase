@@ -59,6 +59,47 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertEqual(sites[0]["name"], "SS Property")
         self.assertEqual(sites[0]["url"], "https://ssproperty.sg/")
 
+    def test_sentosa_section_shows_available_cove_drive_listings(self):
+        records = [
+            {"id": "cove-one", "address": "Cove Drive", "districtCode": "D04", "listed": True},
+            {"id": "cove-two", "address": "Cove Drive", "districtCode": "D04", "listed": True},
+            {"id": "other-d04", "address": "Telok Blangah Road", "districtCode": "D04", "listed": True},
+            {"id": "other-district", "address": "Cove Drive", "districtCode": "D10", "listed": True},
+            {"id": "sentosa-name", "address": "Sentosa Cove", "districtCode": "D04", "listed": True},
+            {"id": "sold-cove", "address": "Cove Drive", "districtCode": "D04", "listed": True, "isSold": True},
+            {"id": "rented-cove", "address": "Cove Drive", "districtCode": "D04", "listed": True, "listingType": "rent"},
+        ]
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            html = client.get("/").get_data(as_text=True)
+        section = html.split('<section class="home-listing-section sentosa-listing-section">', 1)[1].split("</section>", 1)[0]
+        self.assertIn('href="/property/cove-one"', section)
+        self.assertIn('href="/property/cove-two"', section)
+        self.assertIn('href="/property/sentosa-name"', section)
+        self.assertNotIn('href="/property/other-d04"', section)
+        self.assertNotIn('href="/property/other-district"', section)
+        self.assertNotIn('href="/property/sold-cove"', section)
+        self.assertNotIn('href="/property/rented-cove"', section)
+        self.assertNotIn("sentosa-enquiry-listing", section)
+
+    def test_home_shows_at_most_four_gcb_listings(self):
+        records = [
+            {"id": f"gcb-{index}", "address": f"Road {index}", "listed": True,
+             "propertyType": "Good Class Bungalow"}
+            for index in range(5)
+        ]
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            home = client.get("/").get_data(as_text=True)
+            all_gcbs = client.get("/good-class-bungalows").get_data(as_text=True)
+        section = home.split('<section class="home-listing-section gcb-listing-section">', 1)[1].split("</section>", 1)[0]
+        for index in range(4):
+            self.assertIn(f'href="/property/gcb-{index}"', section)
+        self.assertNotIn('href="/property/gcb-4"', section)
+        self.assertIn('href="/property/gcb-4"', all_gcbs)
+
     def test_new_launches_has_distinct_search_metadata(self):
         with app.test_client() as client:
             html = client.get("/new-launches").get_data(as_text=True)

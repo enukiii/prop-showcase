@@ -633,6 +633,7 @@ def home():
     sentosa_listings = [
         listing for listing in available_listings
         if "sentosa" in f"{listing['name']} {listing['location']}".casefold()
+        or (listing["district_code"] == "D04" and listing["address"].casefold() == "cove drive")
     ]
     return render_template(
         "index.html",
