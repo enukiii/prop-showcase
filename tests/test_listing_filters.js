@@ -52,3 +52,34 @@ test('sorts initial and newly refreshed listings by name, keeping sold last', ()
     assert.deepEqual(cards.map(item => item.name), ['Aardvark Road', 'New Road', 'Aardvark Sold']);
     assert.equal(count.textContent, '3 properties found');
 });
+
+test('brand-new landed filtering excludes GCB and Sentosa from snapshots and refreshes', () => {
+    const empty = {};
+    let cards = [
+        Object.assign(card('Regular'), {dataset: {category: 'landed', brandNew: 'true', type: 'Detached House'}}),
+        Object.assign(card('GCB'), {dataset: {category: 'landed', brandNew: 'true', type: 'Good Class Bungalow'}}),
+        Object.assign(card('Sentosa'), {dataset: {category: 'landed', brandNew: 'true', type: 'Detached House', sentosa: 'true'}}),
+    ];
+    const grid = {
+        querySelectorAll: () => cards,
+        querySelector: () => empty,
+        insertBefore(item) { cards = [...cards.filter(current => current !== item), item]; },
+    };
+    const form = {querySelectorAll: () => [], querySelector: () => ({})};
+    const count = {};
+    const listeners = {};
+    const document = {
+        querySelector(selector) {
+            return {'.listing-page-grid': grid, '.listing-filters': form, '[data-listing-count]': count}[selector] || null;
+        },
+        addEventListener(name, callback) { listeners[name] = callback; },
+    };
+    vm.runInNewContext(source, {
+        document, window: {location: {search: '?category=landed&status=brand-new'}}, URLSearchParams,
+    });
+    const visible = () => cards.filter(item => !item.hidden).map(item => item.name);
+    assert.deepEqual(visible(), ['Regular']);
+    listeners['live-listings-updated']();
+    assert.deepEqual(visible(), ['Regular']);
+    assert.equal(count.textContent, '1 property found');
+});
