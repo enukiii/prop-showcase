@@ -222,6 +222,7 @@
         values.videoUrl = editorial.videoUrl || '';
         values.status = record.isSold === true ? 'sold' : 'available';
         values.listed = String(record.listed !== false);
+        values.featured = String(record.isFeatured === true);
         values.listingType = saleType(record);
         return values;
     }
@@ -365,7 +366,7 @@
 
     function currentValues() {
         const values = {};
-        for (const field of [...Object.keys(basicFields), ...Object.keys(numericFields), ...Object.keys(storyFields), 'status', 'listed', 'listingType']) {
+        for (const field of [...Object.keys(basicFields), ...Object.keys(numericFields), ...Object.keys(storyFields), 'status', 'listed', 'featured', 'listingType']) {
             values[field] = form.elements[field].value.trim();
         }
         return values;
@@ -386,6 +387,7 @@
             if (!editing.id || values[field] !== String(baseline[field])) record[key] = values[field] === '' ? null : Number(values[field]);
         }
         if (!editing.id || values.listed !== String(baseline.listed)) record.listed = values.listed === 'true';
+        if (!editing.id || values.featured !== String(baseline.featured)) record.isFeatured = values.featured === 'true';
         if (!editing.id || values.listingType !== String(baseline.listingType)) record.listingType = values.listingType;
         if (!editing.id || values.status !== String(baseline.status)) record.isSold = values.status === 'sold';
         const editorial = record.editorial || {};

@@ -132,9 +132,9 @@ class ListingManagerPreviewTests(unittest.TestCase):
     def test_home_slideshow_starts_with_newest_eligible_home(self):
         image_base = "https://res.cloudinary.com/demo/image/upload/v1/listings/"
         records = [
-            {"id": "older", "address": "Older Road", "listed": True, "listingType": "brand-new",
+            {"id": "older", "address": "Older Road", "listed": True, "listingType": "brand-new", "isFeatured": True,
              "propertyType": "Detached House", "images": {"landing": f"{image_base}older.jpg"}},
-            {"id": "latest", "address": "Latest Road", "listed": True, "listingType": "brand-new",
+            {"id": "latest", "address": "Latest Road", "listed": True, "listingType": "brand-new", "isFeatured": True,
              "propertyType": "Detached House", "images": {"landing": f"{image_base}latest.jpg"}},
             {"id": "no-photo", "address": "No Photo Road", "listed": True, "listingType": "brand-new",
              "propertyType": "Detached House"},
@@ -147,6 +147,59 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertEqual(re.findall(r'href="/property/([^"]+)"', carousel), ["latest", "older"])
         brand_new = html.split("<h2>Brand-New Landed Properties", 1)[1].split("</section>", 1)[0]
         self.assertIn('href="/property/latest"', brand_new)
+
+    def test_home_slideshow_prioritizes_featured_then_highest_priced(self):
+        image_base = "https://res.cloudinary.com/demo/image/upload/v1/listings/"
+        base = {"listed": True, "listingType": "brand-new", "propertyType": "Detached House"}
+        records = [
+            {**base, "id": "featured-old", "address": "Featured Old", "isFeatured": True,
+             "priceSgd": 1, "images": {"landing": f"{image_base}shared.jpg"}},
+            {**base, "id": "low", "address": "Low Road", "priceSgd": 100,
+             "images": {"landing": f"{image_base}low.jpg"}},
+            {**base, "id": "high", "address": "High Road", "priceSgd": 300,
+             "images": {"landing": f"{image_base}high.jpg"}},
+            {**base, "id": "middle", "address": "Middle Road", "priceSgd": 200,
+             "images": {"landing": f"{image_base}middle.jpg"}},
+            {**base, "id": "featured-new", "address": "Featured New", "isFeatured": True,
+             "priceSgd": 2, "images": {"landing": f"{image_base}shared.jpg"}},
+            {**base, "id": "unknown", "address": "Unknown Price", "images": {"landing": f"{image_base}unknown.jpg"}},
+            {**base, "id": "featured-sold", "address": "Sold Road", "isFeatured": True, "isSold": True,
+             "images": {"landing": f"{image_base}sold.jpg"}},
+            {**base, "id": "featured-sentosa", "address": "Cove Drive", "districtCode": "D04", "isFeatured": True,
+             "images": {"landing": f"{image_base}sentosa.jpg"}},
+        ]
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            html = client.get("/").get_data(as_text=True)
+        carousel = html.split('<section class="home-image-carousel"', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(re.findall(r'href="/property/([^"]+)"', carousel),
+                         ["featured-new", "featured-old", "high", "middle"])
+
+    def test_listing_manager_offers_featured_setting(self):
+        with app.test_client() as client:
+            preview = client.get("/listing-manager-preview").get_data(as_text=True)
+        manager = (Path(__file__).resolve().parents[1] / "manager" / "index.html").read_text(encoding="utf-8")
+        for html in (preview, manager):
+            self.assertIn('name="featured"', html)
+
+    def test_home_slideshow_limits_featured_to_four_available_homes_with_photos(self):
+        image = "https://res.cloudinary.com/demo/image/upload/v1/listings/shared.jpg"
+        base = {"listed": True, "listingType": "brand-new", "propertyType": "Detached House",
+                "isFeatured": True, "images": {"landing": image}}
+        records = [{**base, "id": f"featured-{index}", "address": f"Road {index}"}
+                   for index in range(5)]
+        records.extend([
+            {**base, "id": "unlisted", "address": "Unlisted Road", "listed": False},
+            {**base, "id": "no-photo", "address": "No Photo Road", "images": {}},
+        ])
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            html = client.get("/").get_data(as_text=True)
+        carousel = html.split('<section class="home-image-carousel"', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(re.findall(r'href="/property/([^"]+)"', carousel),
+                         ["featured-4", "featured-3", "featured-2", "featured-1"])
 
     def test_home_keeps_gcb_and_sentosa_out_of_other_sections(self):
         image_base = "https://res.cloudinary.com/demo/image/upload/v1/listings/"
@@ -352,7 +405,7 @@ class ListingManagerPreviewTests(unittest.TestCase):
         self.assertNotIn('name="condition"', html)
         self.assertNotIn('name="top"', html)
         self.assertNotIn('name="floorPlanDescription"', html)
-        self.assertIn('listing-manager-preview.js?v=19', html)
+        self.assertIn('listing-manager-preview.js?v=20', html)
         self.assertIn('listing-manager-preview.css?v=11', html)
         self.assertIn('data-filter-form', html)
         self.assertIn('data-reference-rows', html)
@@ -434,6 +487,26 @@ class ListingManagerPreviewTests(unittest.TestCase):
 
 
 class ListingCategoryTests(unittest.TestCase):
+    def test_home_resale_button_opens_only_resale_listings(self):
+        records = [
+            {"id": "resale", "address": "Resale Road", "listed": True, "listingType": "resale"},
+            {"id": "sentosa", "address": "Cove Drive", "districtCode": "D04", "listed": True, "listingType": "resale"},
+            {"id": "new", "address": "New Road", "listed": True, "listingType": "brand-new"},
+            {"id": "rent", "address": "Rental Road", "listed": True, "listingType": "rent"},
+        ]
+        data = {"listings": {"schemaVersion": 1, "listings": records},
+                "siteData": {"schools": [], "mrt_lines": [], "psf_benchmarks": {}}}
+        with public_site.live_data(data), app.test_client() as client:
+            home = client.get("/").get_data(as_text=True)
+            section = home.split("<h2>Resale Properties", 1)[1].split("</section>", 1)[0]
+            link = re.search(r'<a class="button button-dark" href="([^"]+)"', section).group(1)
+            self.assertEqual(link, "/all-listings?status=resale")
+            page = client.get(link).get_data(as_text=True)
+        self.assertIn('href="/property/resale"', page)
+        self.assertIn('href="/property/sentosa"', page)
+        self.assertNotIn('href="/property/new"', page)
+        self.assertNotIn('href="/property/rent"', page)
+
     def test_categories_route_listings_and_preserve_legacy_tags(self):
         base = {"districtCode": "D10", "propertyType": "Good Class Bungalow", "listed": True, "images": {}}
         records = [

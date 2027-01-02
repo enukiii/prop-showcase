@@ -112,6 +112,10 @@ are not automatically available to Vercel. Use actual values, not the
 ## Day to day
 
 Log in and edit listings or reference data. Public pages fetch the latest data through Vercel.
+Set **Featured on homepage** to **Yes** to prioritize an available brand-new landed home with a
+cover photo in the homepage carousel. GCB and Sentosa homes stay in their own sections. Remaining
+carousel places are filled by eligible homes with the highest numerical asking prices. Non-featured
+homes without a numerical asking price cannot be ranked for these places.
 To refresh published snapshots, generated property URLs and the sitemap, run the `pages.yml` workflow manually from
 the Actions tab. The manager does not offer a publish button; API-triggered publishing is optional
 and requires `GITHUB_DISPATCH_TOKEN` and `GITHUB_REPOSITORY` on the server.

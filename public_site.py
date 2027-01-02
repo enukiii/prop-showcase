@@ -618,20 +618,15 @@ def home():
         listing for listing in general_listings
         if listing.get("is_brand_new") and listing["type"] in LANDED_TYPES
     ]
-    carousel_candidates = [
-        listing for listing in brand_new_listings
-        if listing["type"] in LANDED_TYPES
-        and listing.get("image")
-    ]
-    carousel_listings = []
-    seen_images = set()
-    for listing in carousel_candidates:
-        if listing["image"] in seen_images:
-            continue
-        seen_images.add(listing["image"])
-        carousel_listings.append(listing)
-        if len(carousel_listings) == 4:
-            break
+    carousel_candidates = [listing for listing in brand_new_listings if listing.get("image")]
+    featured = [listing for listing in carousel_candidates if listing.get("is_featured")]
+    fallback = sorted(
+        (listing for listing in carousel_candidates
+         if not listing.get("is_featured") and listing["price_sgd"] is not None),
+        key=lambda listing: int(listing["price_sgd"]),
+        reverse=True,
+    )
+    carousel_listings = (featured + fallback)[:4]
     just_listed = [
         listing for listing in general_listings
         if not listing.get("is_brand_new")
